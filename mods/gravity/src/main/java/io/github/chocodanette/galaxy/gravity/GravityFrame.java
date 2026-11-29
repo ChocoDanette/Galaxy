@@ -37,7 +37,8 @@ public final class GravityFrame {
     }
 
     public void setTrueUp(Vec3 up) {
-        trueUp = up;
+        trueUp = up != null && Double.isFinite(up.x) && Double.isFinite(up.y) && Double.isFinite(up.z)
+                && up.lengthSqr() > 1.0E-6 ? up : null;
     }
 
     /** Share of the way the view tilt moves toward its target each tick (smooths jumps). */
@@ -52,6 +53,14 @@ public final class GravityFrame {
             target.rotationTo(upVector(), to);
         }
         viewTilt.slerp(target, VIEW_TILT_FOLLOW).normalize();
+        if (!finite(viewTilt)) {
+            viewTilt.identity();
+            previousViewTilt.identity();
+        }
+    }
+
+    private static boolean finite(Quaternionf q) {
+        return Float.isFinite(q.x) && Float.isFinite(q.y) && Float.isFinite(q.z) && Float.isFinite(q.w);
     }
 
     /** True while the view is turned away from the frame (see {@link #viewTilt}). */
@@ -62,7 +71,8 @@ public final class GravityFrame {
     /** The rotation for the camera and aiming: the frame, plus the view tilt. */
     public Quaternionf viewRotation(float partialTick) {
         Quaternionf tilt = new Quaternionf(previousViewTilt).slerp(viewTilt, partialTick);
-        return tilt.mul(rotation(partialTick));
+        Quaternionf view = tilt.mul(rotation(partialTick));
+        return finite(view) ? view : rotation(partialTick);
     }
 
     /** On round planets: top turn speed, speed-up and ease, gentler than on cubes. */
