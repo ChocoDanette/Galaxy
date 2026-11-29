@@ -279,37 +279,31 @@ public final class GravityFrames {
         }
         var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
+        // Gravity uses block directions on every shape. On round planets (balls, hollow balls,
+        // donuts, plates) the camera turns more gently when it changes (see GravityFrame#tick).
+        frame.setGentleTurn(pull.isPresent() && pull.get().inField() && pull.get().field().isRound());
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.
             frame.setStepUp(null);
             return planetUp;
         }
-        // Round planets (balls, hollow balls, donuts, plates) tilt smoothly with your position;
-        // cube shapes use block directions.
-        boolean smooth = pull.isPresent() && pull.get().inField()
-                && pull.get().field().isRound();
         if (pull.isPresent() && pull.get().inField() && underground(entity, frame, pull.get().field())) {
             // In a mine, gravity stays put, like overworld caves, whatever the tunnel does.
             Vec3 kept = frame.keptUp();
             if (kept == null) {
-                kept = smooth
-                        ? (frame.gravityDown() != null ? frame.gravityDown().scale(-1) : planetUp)
-                        : (frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getUnitVec3();
+                kept = (frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getUnitVec3();
                 frame.setKeptUp(kept);
             }
             frame.updateKeptInAir(false);
-            if (!smooth) {
-                frame.setStepUp(Direction.getApproximateNearest(kept.x, kept.y, kept.z));
-            }
+            frame.setStepUp(Direction.getApproximateNearest(kept.x, kept.y, kept.z));
             return kept;
         }
         if (frame.keptUp() != null) {
             // Just out of a mine: keep the mine's down until the new down has ground right
             // under you, so a tunnel dug out through a planet's side doesn't pull you back in.
             Vec3 kept = frame.keptUp();
-            Vec3 next = smooth ? planetUp
-                    : GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
+            Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
             boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
                     || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z));
             int inAir = frame.updateKeptInAir(!entity.onGround());
@@ -318,10 +312,6 @@ public final class GravityFrames {
             }
             frame.setKeptUp(null);
             frame.updateKeptInAir(false);
-        }
-        if (smooth && world.mode() == GravityMode.STEPS) {
-            frame.setStepUp(null);
-            return planetUp;
         }
         if (world.mode() != GravityMode.STEPS) {
             frame.setStepUp(null);

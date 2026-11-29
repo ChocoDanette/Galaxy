@@ -65,7 +65,7 @@ class NewShapesTest {
     }
 
     @Test
-    void roundShapesTiltSmoothly() {
+    void roundShapesTurnGently() {
         for (GravityField.Shape shape : GravityField.Shape.values()) {
             boolean round = new GravityField(CENTER, 20, 40, 1.0, shape).isRound();
             boolean cubeLike = shape == GravityField.Shape.CUBE || shape == GravityField.Shape.ROUNDED_CUBE

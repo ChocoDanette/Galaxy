@@ -22,6 +22,18 @@ public final class GravityFrame {
     private static final float TURN_EASE = 0.3F;
     /** ... but at least this much, in degrees, so it does finish. */
     private static final float MIN_TURN_DEGREES = 1.5F;
+    /** On round planets: top turn speed, speed-up and ease, gentler than on cubes. */
+    public static final float GENTLE_MAX_TURN_DEGREES_PER_TICK = 3.5F;
+    public static final float GENTLE_TURN_ACCELERATION_DEGREES = 0.5F;
+    private static final float GENTLE_TURN_EASE = 0.12F;
+
+    /** True on a round planet: turns use the gentle numbers above. */
+    private boolean gentleTurn;
+
+    public void setGentleTurn(boolean gentle) {
+        gentleTurn = gentle;
+    }
+
     /** Below this angle from world up, the entity counts as upright and vanilla code runs untouched. */
     private static final float TILT_THRESHOLD_RADIANS = 0.002F;
 
@@ -200,9 +212,12 @@ public final class GravityFrame {
             }
         }
         // Speed up gently, slow down gently, and never go past the top speed.
-        float maxStep = Math.min(MAX_TURN_DEGREES_PER_TICK * Mth.DEG_TO_RAD,
-                Math.min(lastTurn + TURN_ACCELERATION_DEGREES * Mth.DEG_TO_RAD,
-                        Math.max(angle * TURN_EASE, MIN_TURN_DEGREES * Mth.DEG_TO_RAD)));
+        float top = gentleTurn ? GENTLE_MAX_TURN_DEGREES_PER_TICK : MAX_TURN_DEGREES_PER_TICK;
+        float speedUp = gentleTurn ? GENTLE_TURN_ACCELERATION_DEGREES : TURN_ACCELERATION_DEGREES;
+        float ease = gentleTurn ? GENTLE_TURN_EASE : TURN_EASE;
+        float maxStep = Math.min(top * Mth.DEG_TO_RAD,
+                Math.min(lastTurn + speedUp * Mth.DEG_TO_RAD,
+                        Math.max(angle * ease, MIN_TURN_DEGREES * Mth.DEG_TO_RAD)));
         lastTurn = Math.min(angle, maxStep);
         if (angle > maxStep) {
             turn = new Quaternionf().slerp(turn, maxStep / angle);
