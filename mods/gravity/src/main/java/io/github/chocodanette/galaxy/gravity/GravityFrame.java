@@ -87,15 +87,18 @@ public final class GravityFrame {
         gentleTurn = gentle;
     }
 
-    /** True while on a round planet (ball, hollow ball, donut, plate). */
-    private boolean onRound;
+    /**
+     * Share of a gravity switch's turn that the view does not follow, on the planet you are
+     * on (0 = the view turns fully with the body). See GravityFrames#lookShare.
+     */
+    private float lookShare;
 
-    public boolean onRound() {
-        return onRound;
+    public float lookShare() {
+        return lookShare;
     }
 
-    public void setOnRound(boolean round) {
-        onRound = round;
+    public void setLookShare(float share) {
+        lookShare = share;
     }
 
     /** Below this angle from world up, the entity counts as upright and vanilla code runs untouched. */

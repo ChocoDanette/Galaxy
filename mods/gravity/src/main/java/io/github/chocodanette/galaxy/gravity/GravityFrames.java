@@ -138,10 +138,10 @@ public final class GravityFrames {
             // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
             if (KEEPS_LOOK.test(entity)) {
                 keepLook(entity, before, frame.currentRotation(), 1.0F);
-            } else if (frame.onRound() && CAMERA_OWNER.test(entity)) {
-                // On a round planet you already look down the curve as you near the next side,
+            } else if (frame.lookShare() > 0.0F && CAMERA_OWNER.test(entity)) {
+                // You already look down the curve or over the edge as you near the next side,
                 // so the turn at the switch only moves your view part of the way.
-                keepLook(entity, before, frame.currentRotation(), ROUND_KEEP_LOOK);
+                keepLook(entity, before, frame.currentRotation(), frame.lookShare());
             }
         }
         frame.tickViewTilt();
@@ -181,10 +181,24 @@ public final class GravityFrames {
     public static java.util.function.Predicate<LivingEntity> CAMERA_OWNER = entity -> false;
 
     /**
-     * On round planets, the share of a gravity switch's turn that your view does NOT follow
-     * (0 = the view turns fully with your body, 1 = it keeps looking at the same spot).
+     * How many degrees of a 90 degree gravity switch the view does NOT follow, per planet
+     * shape: the rest it turns with your body. Round planets: 45 (the view turns 45). Cubes
+     * and rounded cubes: 15 (it turns 75). Hollow planets: 10 (it turns 80, so going in
+     * through the entrance still clearly turns you over).
      */
-    static final float ROUND_KEEP_LOOK = 0.5F;
+    static final float ROUND_LIGHTER_DEGREES = 45.0F;
+    static final float CUBE_LIGHTER_DEGREES = 15.0F;
+    static final float HOLLOW_LIGHTER_DEGREES = 10.0F;
+
+    /** The share of a switch's turn the view does not follow, for a planet. */
+    static float lookShare(GravityField field) {
+        float degrees = switch (field.shape()) {
+            case HOLLOW, HOLLOW_CUBE -> HOLLOW_LIGHTER_DEGREES;
+            case CUBE, ROUNDED_CUBE -> CUBE_LIGHTER_DEGREES;
+            default -> ROUND_LIGHTER_DEGREES;
+        };
+        return degrees / 90.0F;
+    }
 
     /**
      * Changes yaw and pitch so the entity keeps looking at the same spot while its frame turns
@@ -195,19 +209,27 @@ public final class GravityFrames {
             float share) {
         float yaw = entity.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
         float pitch = entity.getXRot() * net.minecraft.util.Mth.DEG_TO_RAD;
-        org.joml.Vector3f look = new org.joml.Vector3f(
+        org.joml.Vector3f old = new org.joml.Vector3f(
                 -net.minecraft.util.Mth.sin(yaw) * net.minecraft.util.Mth.cos(pitch),
                 -net.minecraft.util.Mth.sin(pitch),
                 net.minecraft.util.Mth.cos(yaw) * net.minecraft.util.Mth.cos(pitch));
-        before.transform(look);
-        after.transformInverse(look);
-        float newYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        // The look (in the new frame) that keeps looking at the same spot...
+        org.joml.Vector3f kept = new org.joml.Vector3f(old);
+        before.transform(kept);
+        after.transformInverse(kept);
+        // ... and only part of the way there: blend the two looks, not yaw and pitch, so it
+        // stays steady when looking steeply up or down.
+        org.joml.Vector3f look = new org.joml.Vector3f(old).lerp(kept, share);
+        if (look.lengthSquared() < 1.0E-8F) {
+            return;
+        }
+        look.normalize();
         float newPitch = (float) Math.toDegrees(Math.asin(Math.max(-1.0F, Math.min(1.0F, -look.y))));
-        float yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot()) * share;
-        newPitch = entity.getXRot() + (newPitch - entity.getXRot()) * share;
-        if (Math.abs(newPitch) > 89.5F) {
-            // Looking straight up or down: yaw is meaningless there, keep it.
-            yawChange = 0.0F;
+        float yawChange = 0.0F;
+        if (Math.abs(newPitch) <= 89.5F) {
+            // (Looking straight up or down, yaw is meaningless: keep it.)
+            float newYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+            yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot());
         }
         entity.setYRot(entity.getYRot() + yawChange);
         entity.setYHeadRot(entity.getYHeadRot() + yawChange);
@@ -302,7 +324,8 @@ public final class GravityFrames {
         // gravity switches. (The view tilt that followed a round planet's curve is off: it made
         // players feel sick. GravityFrame#setTrueUp can turn it back on.)
         frame.setTrueUp(null);
-        frame.setOnRound(pull.isPresent() && pull.get().inField() && pull.get().field().isRound());
+        frame.setLookShare(pull.isPresent() && pull.get().inField() && !pull.get().floating()
+                ? lookShare(pull.get().field()) : 0.0F);
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.
