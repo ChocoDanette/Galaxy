@@ -54,7 +54,7 @@ class GalaxyLayoutTest {
             smallest = Math.min(smallest, p.radius());
             biggest = Math.max(biggest, p.radius());
         }
-        assertEquals(EnumSet.of(GravityField.Shape.ROUNDED_CUBE, GravityField.Shape.CUBE, GravityField.Shape.HOLLOW), shapes);
+        assertEquals(EnumSet.allOf(GravityField.Shape.class), shapes);
         assertTrue(themes.size() >= 4, "themes: " + themes);
         assertTrue(biggest > smallest * 2, "sizes " + smallest + " to " + biggest);
     }

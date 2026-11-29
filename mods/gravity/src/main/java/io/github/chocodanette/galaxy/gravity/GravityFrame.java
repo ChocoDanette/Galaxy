@@ -22,6 +22,102 @@ public final class GravityFrame {
     private static final float TURN_EASE = 0.3F;
     /** ... but at least this much, in degrees, so it does finish. */
     private static final float MIN_TURN_DEGREES = 1.5F;
+    /**
+     * On round planets, an extra turn for the view only, from the frame's (block step) "up"
+     * to the planet's true "up" where you stand: the camera follows the curve while the body,
+     * hitbox and gravity stay on block steps. Identity elsewhere.
+     */
+    private final Quaternionf viewTilt = new Quaternionf();
+    private final Quaternionf previousViewTilt = new Quaternionf();
+    /** The planet's true "up" for the view, or null to use the frame as is. */
+    private Vec3 trueUp;
+
+    public Vec3 trueUp() {
+        return trueUp;
+    }
+
+    public void setTrueUp(Vec3 up) {
+        trueUp = up != null && Double.isFinite(up.x) && Double.isFinite(up.y) && Double.isFinite(up.z)
+                && up.lengthSqr() > 1.0E-6 ? up : null;
+    }
+
+    /** Share of the way the view tilt moves toward its target each tick (smooths jumps). */
+    private static final float VIEW_TILT_FOLLOW = 0.35F;
+
+    /** Updates the view tilt after this tick's frame turn. */
+    public void tickViewTilt() {
+        previousViewTilt.set(viewTilt);
+        Quaternionf target = new Quaternionf();
+        if (trueUp != null) {
+            Vector3f to = new Vector3f((float) trueUp.x, (float) trueUp.y, (float) trueUp.z).normalize();
+            target.rotationTo(upVector(), to);
+        }
+        viewTilt.slerp(target, VIEW_TILT_FOLLOW).normalize();
+        if (!finite(viewTilt)) {
+            viewTilt.identity();
+            previousViewTilt.identity();
+        }
+    }
+
+    private static boolean finite(Quaternionf q) {
+        return Float.isFinite(q.x) && Float.isFinite(q.y) && Float.isFinite(q.z) && Float.isFinite(q.w);
+    }
+
+    /** True while the view is turned away from the frame (see {@link #viewTilt}). */
+    public boolean hasViewTilt() {
+        return Math.abs(viewTilt.w) < 0.99999F || Math.abs(previousViewTilt.w) < 0.99999F;
+    }
+
+    /** The rotation for the camera and aiming: the frame, plus the view tilt. */
+    public Quaternionf viewRotation(float partialTick) {
+        Quaternionf tilt = new Quaternionf(previousViewTilt).slerp(viewTilt, partialTick);
+        Quaternionf view = tilt.mul(rotation(partialTick));
+        return finite(view) ? view : rotation(partialTick);
+    }
+
+    /** On round planets: top turn speed, speed-up and ease, gentler than on cubes. */
+    public static final float GENTLE_MAX_TURN_DEGREES_PER_TICK = 3.5F;
+    public static final float GENTLE_TURN_ACCELERATION_DEGREES = 0.5F;
+    private static final float GENTLE_TURN_EASE = 0.12F;
+
+    /** True on a round planet: turns use the gentle numbers above. */
+    private boolean gentleTurn;
+
+    public void setGentleTurn(boolean gentle) {
+        gentleTurn = gentle;
+    }
+
+    /**
+     * Share of a gravity switch's turn that the view does not follow, on the planet you are
+     * on (0 = the view turns fully with the body). See GravityFrames#lookShare.
+     */
+    private float lookShare;
+
+    /** The frame before this tick's turn, for the view turn done after the tick (null = none). */
+    private Quaternionf pendingLookFrom;
+    private float pendingLookShare;
+
+    public void setPendingLook(Quaternionf from, float share) {
+        pendingLookFrom = from;
+        pendingLookShare = share;
+    }
+
+    public Quaternionf pendingLookFrom() {
+        return pendingLookFrom;
+    }
+
+    public float pendingLookShare() {
+        return pendingLookShare;
+    }
+
+    public float lookShare() {
+        return lookShare;
+    }
+
+    public void setLookShare(float share) {
+        lookShare = share;
+    }
+
     /** Below this angle from world up, the entity counts as upright and vanilla code runs untouched. */
     private static final float TILT_THRESHOLD_RADIANS = 0.002F;
 
@@ -44,6 +140,25 @@ public final class GravityFrame {
 
     /** Block direction "up" points along in step gravity (null until first used). */
     private net.minecraft.core.Direction stepUp;
+
+    /** The "up" kept from going underground until the new down has ground under it (null = none). */
+    private Vec3 keptUp;
+    /** Ticks in the air while {@link #keptUp} is set. */
+    private int keptInAir;
+
+    public Vec3 keptUp() {
+        return keptUp;
+    }
+
+    public void setKeptUp(Vec3 up) {
+        keptUp = up;
+    }
+
+    /** Counts ticks in the air, back to 0 on the ground. Returns the new count. */
+    public int updateKeptInAir(boolean inAir) {
+        keptInAir = inAir ? Math.min(keptInAir + 1, 1000) : 0;
+        return keptInAir;
+    }
 
     public net.minecraft.core.Direction stepUp() {
         return stepUp;
@@ -181,9 +296,12 @@ public final class GravityFrame {
             }
         }
         // Speed up gently, slow down gently, and never go past the top speed.
-        float maxStep = Math.min(MAX_TURN_DEGREES_PER_TICK * Mth.DEG_TO_RAD,
-                Math.min(lastTurn + TURN_ACCELERATION_DEGREES * Mth.DEG_TO_RAD,
-                        Math.max(angle * TURN_EASE, MIN_TURN_DEGREES * Mth.DEG_TO_RAD)));
+        float top = gentleTurn ? GENTLE_MAX_TURN_DEGREES_PER_TICK : MAX_TURN_DEGREES_PER_TICK;
+        float speedUp = gentleTurn ? GENTLE_TURN_ACCELERATION_DEGREES : TURN_ACCELERATION_DEGREES;
+        float ease = gentleTurn ? GENTLE_TURN_EASE : TURN_EASE;
+        float maxStep = Math.min(top * Mth.DEG_TO_RAD,
+                Math.min(lastTurn + speedUp * Mth.DEG_TO_RAD,
+                        Math.max(angle * ease, MIN_TURN_DEGREES * Mth.DEG_TO_RAD)));
         lastTurn = Math.min(angle, maxStep);
         if (angle > maxStep) {
             turn = new Quaternionf().slerp(turn, maxStep / angle);

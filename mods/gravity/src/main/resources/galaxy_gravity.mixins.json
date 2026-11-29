@@ -26,6 +26,7 @@
   "client": [
     "client.CameraMixin",
     "client.ClientLevelMixin",
+    "client.FrustumMixin",
     "client.FreeParticleMixin",
     "client.ItemEntityRendererMixin",
     "client.LevelExtractorMixin",
