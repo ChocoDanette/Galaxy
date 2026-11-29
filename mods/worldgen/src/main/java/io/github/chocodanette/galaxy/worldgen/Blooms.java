@@ -226,7 +226,7 @@ public final class Blooms {
         sides.sort(Comparator.comparingDouble(d -> -d.getUnitVec3().dot(toFirst)));
         double offset = Math.min(OFFSET, planet.radius() * 0.35);
         for (Direction up : sides) {
-            if (planet.shape() == GravityField.Shape.HOLLOW && up.getAxis() == Direction.Axis.Y) {
+            if ((planet.shape() == GravityField.Shape.HOLLOW || planet.shape() == GravityField.Shape.HOLLOW_CUBE) && up.getAxis() == Direction.Axis.Y) {
                 continue; // the tunnel is there
             }
             // A few spots near the middle of the face, but not right on it (that's the landing spot).

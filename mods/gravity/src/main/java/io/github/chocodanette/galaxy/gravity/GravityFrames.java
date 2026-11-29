@@ -226,7 +226,8 @@ public final class GravityFrames {
      * floating planets don't count (their gravity must turn).
      */
     private static boolean underground(LivingEntity entity, GravityFrame frame, GravityField field) {
-        return field.shape() != GravityField.Shape.HOLLOW && !field.floats()
+        return field.shape() != GravityField.Shape.HOLLOW && field.shape() != GravityField.Shape.HOLLOW_CUBE
+                && !field.floats()
                 && field.distanceToSurface(entity.position()) <= -UNDERGROUND_DEPTH;
     }
 
@@ -284,9 +285,10 @@ public final class GravityFrames {
             frame.setStepUp(null);
             return planetUp;
         }
-        // Round planets tilt smoothly with your position; the other shapes use block directions.
+        // Round planets (balls, hollow balls, donuts, plates) tilt smoothly with your position;
+        // cube shapes use block directions.
         boolean smooth = pull.isPresent() && pull.get().inField()
-                && pull.get().field().shape() == GravityField.Shape.SPHERE;
+                && pull.get().field().isRound();
         if (pull.isPresent() && pull.get().inField() && underground(entity, frame, pull.get().field())) {
             // In a mine, gravity stays put, like overworld caves, whatever the tunnel does.
             Vec3 kept = frame.keptUp();
