@@ -134,9 +134,15 @@ public final class GravityFrames {
             // Turning now would push the hitbox into rock: wait until there's room.
             frame.undoTurn();
         }
-        if (!before.equals(frame.currentRotation(), 1.0E-6F) && KEEPS_LOOK.test(entity) && frame.trueUp() == null) {
+        if (!before.equals(frame.currentRotation(), 1.0E-6F) && frame.trueUp() == null) {
             // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
-            keepLook(entity, before, frame.currentRotation());
+            if (KEEPS_LOOK.test(entity)) {
+                keepLook(entity, before, frame.currentRotation(), 1.0F);
+            } else if (frame.onRound() && CAMERA_OWNER.test(entity)) {
+                // On a round planet you already look down the curve as you near the next side,
+                // so the turn at the switch only moves your view part of the way.
+                keepLook(entity, before, frame.currentRotation(), ROUND_KEEP_LOOK);
+            }
         }
         frame.tickViewTilt();
         float yawChange = frame.settleTwist();
@@ -171,12 +177,22 @@ public final class GravityFrames {
      */
     public static java.util.function.Predicate<LivingEntity> KEEPS_LOOK = entity -> false;
 
+    /** True for the entity the camera belongs to (your own player; set by the client). */
+    public static java.util.function.Predicate<LivingEntity> CAMERA_OWNER = entity -> false;
+
+    /**
+     * On round planets, the share of a gravity switch's turn that your view does NOT follow
+     * (0 = the view turns fully with your body, 1 = it keeps looking at the same spot).
+     */
+    static final float ROUND_KEEP_LOOK = 0.5F;
+
     /**
      * Changes yaw and pitch so the entity keeps looking at the same spot while its frame turns
      * from {@code before} to {@code after}: the world turns around the view instead of the
      * view sweeping with the body.
      */
-    private static void keepLook(LivingEntity entity, org.joml.Quaternionf before, org.joml.Quaternionf after) {
+    private static void keepLook(LivingEntity entity, org.joml.Quaternionf before, org.joml.Quaternionf after,
+            float share) {
         float yaw = entity.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
         float pitch = entity.getXRot() * net.minecraft.util.Mth.DEG_TO_RAD;
         org.joml.Vector3f look = new org.joml.Vector3f(
@@ -187,7 +203,8 @@ public final class GravityFrames {
         after.transformInverse(look);
         float newYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
         float newPitch = (float) Math.toDegrees(Math.asin(Math.max(-1.0F, Math.min(1.0F, -look.y))));
-        float yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot());
+        float yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot()) * share;
+        newPitch = entity.getXRot() + (newPitch - entity.getXRot()) * share;
         if (Math.abs(newPitch) > 89.5F) {
             // Looking straight up or down: yaw is meaningless there, keep it.
             yawChange = 0.0F;
@@ -285,6 +302,7 @@ public final class GravityFrames {
         // gravity switches. (The view tilt that followed a round planet's curve is off: it made
         // players feel sick. GravityFrame#setTrueUp can turn it back on.)
         frame.setTrueUp(null);
+        frame.setOnRound(pull.isPresent() && pull.get().inField() && pull.get().field().isRound());
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.

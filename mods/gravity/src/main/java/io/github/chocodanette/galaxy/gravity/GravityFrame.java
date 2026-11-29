@@ -87,6 +87,17 @@ public final class GravityFrame {
         gentleTurn = gentle;
     }
 
+    /** True while on a round planet (ball, hollow ball, donut, plate). */
+    private boolean onRound;
+
+    public boolean onRound() {
+        return onRound;
+    }
+
+    public void setOnRound(boolean round) {
+        onRound = round;
+    }
+
     /** Below this angle from world up, the entity counts as upright and vanilla code runs untouched. */
     private static final float TILT_THRESHOLD_RADIANS = 0.002F;
 
