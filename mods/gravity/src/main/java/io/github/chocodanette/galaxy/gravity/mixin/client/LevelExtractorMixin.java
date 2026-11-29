@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -36,16 +37,25 @@ public abstract class LevelExtractorMixin {
             cir.setReturnValue(null);
             return;
         }
+        // Test like vanilla, but around the hitbox as it really stands: the points must stay
+        // inside the box. (Turning them with the frame let them poke out of the box's corners
+        // into any wall you stood against, covering the screen with that wall's texture.)
         Vec3 eyes = player.getEyePosition();
         AABB nearPlane = frustum.getNearPlaneBounds().move(eyes);
+        Direction.Axis upAxis = GravityFrames.boxAxis(frame).getAxis();
+        Vec3 center = player.getBoundingBox().getCenter();
         double side = player.getBbWidth() * 0.8;
         double vertical = 0.1 * player.getScale();
         for (int i = 0; i < 8; i++) {
-            Vec3 local = new Vec3(
-                    ((i >> 0) % 2 - 0.5) * side,
-                    ((i >> 1) % 2 - 0.5) * vertical,
-                    ((i >> 2) % 2 - 0.5) * side);
-            BlockPos pos = BlockPos.containing(eyes.add(frame.toWorld(local)));
+            double a = ((i >> 0) % 2 - 0.5) * side;
+            double v = ((i >> 1) % 2 - 0.5) * vertical;
+            double b = ((i >> 2) % 2 - 0.5) * side;
+            Vec3 point = switch (upAxis) {
+                case X -> new Vec3(eyes.x + v, center.y + a, center.z + b);
+                case Y -> new Vec3(center.x + a, eyes.y + v, center.z + b);
+                case Z -> new Vec3(center.x + a, center.y + b, eyes.z + v);
+            };
+            BlockPos pos = BlockPos.containing(point);
             BlockState state = player.level().getBlockState(pos);
             if (state.getRenderShape() != RenderShape.INVISIBLE && state.isViewBlocking(player.level(), pos, nearPlane)) {
                 cir.setReturnValue(Pair.of(state, pos));
