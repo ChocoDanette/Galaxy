@@ -93,6 +93,23 @@ public final class GravityFrame {
      */
     private float lookShare;
 
+    /** The frame before this tick's turn, for the view turn done after the tick (null = none). */
+    private Quaternionf pendingLookFrom;
+    private float pendingLookShare;
+
+    public void setPendingLook(Quaternionf from, float share) {
+        pendingLookFrom = from;
+        pendingLookShare = share;
+    }
+
+    public Quaternionf pendingLookFrom() {
+        return pendingLookFrom;
+    }
+
+    public float pendingLookShare() {
+        return pendingLookShare;
+    }
+
     public float lookShare() {
         return lookShare;
     }

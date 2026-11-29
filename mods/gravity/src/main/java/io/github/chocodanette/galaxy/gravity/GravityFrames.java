@@ -39,6 +39,7 @@ public final class GravityFrames {
     static void register(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTickPost);
     }
 
     /** The entity's frame when it is tilted, otherwise null (vanilla behavior applies). */
@@ -110,6 +111,19 @@ public final class GravityFrames {
         return BlockPos.containing(entity.position().add(boxAxis(frame).getUnitVec3().scale(0.5)));
     }
 
+    /** Turns the view for this tick's frame turn (see onEntityTick), now that the tick is done. */
+    private static void onEntityTickPost(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity entity)) {
+            return;
+        }
+        GravityFrame frame = of(entity);
+        if (frame == null || frame.pendingLookFrom() == null) {
+            return;
+        }
+        keepLook(entity, frame.pendingLookFrom(), frame.currentRotation(), frame.pendingLookShare());
+        frame.setPendingLook(null, 0.0F);
+    }
+
     private static void onEntityTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) {
             return;
@@ -136,12 +150,15 @@ public final class GravityFrames {
         }
         if (!before.equals(frame.currentRotation(), 1.0E-6F) && frame.trueUp() == null) {
             // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
+            // Applied after the entity's tick (see onEntityTickPost): set now, the game would
+            // copy the new look into "last tick's look" and the view would jump back and forth
+            // every tick while the frame turns.
             if (KEEPS_LOOK.test(entity)) {
-                keepLook(entity, before, frame.currentRotation(), 1.0F);
+                frame.setPendingLook(before, 1.0F);
             } else if (frame.lookShare() > 0.0F && CAMERA_OWNER.test(entity)) {
                 // You already look down the curve or over the edge as you near the next side,
                 // so the turn at the switch only moves your view part of the way.
-                keepLook(entity, before, frame.currentRotation(), frame.lookShare());
+                frame.setPendingLook(before, frame.lookShare());
             }
         }
         frame.tickViewTilt();
@@ -272,8 +289,25 @@ public final class GravityFrames {
                 && field.distanceToSurface(entity.position()) <= -UNDERGROUND_DEPTH;
     }
 
-    /** Out of a mine with the old down kept, this many ticks in the air (two seconds) give up on it. */
-    private static final int KEPT_DOWN_AIR_TICKS = 40;
+    /** Out of a mine with the old down kept, this many ticks in the air (one second) give up on it. */
+    private static final int KEPT_DOWN_AIR_TICKS = 20;
+    /** Out past the planet's shape by this much (blocks), a kept down that leads away from it is dropped. */
+    private static final double KEPT_DOWN_OUTSIDE = 1.0;
+
+    /**
+     * True when the kept down would carry the entity away from the planet: it is outside the
+     * planet's shape and down does not point toward the planet. Then the planet's own down
+     * takes over at once, so nobody falls out of a planet's range from a cave mouth.
+     */
+    private static boolean fallingAway(LivingEntity entity, GravityField field, Vec3 keptUp) {
+        Vec3 pos = entity.position();
+        if (field.distanceToSurface(pos) <= KEPT_DOWN_OUTSIDE) {
+            return false;
+        }
+        Vec3 toPlanet = field.pullPoint(pos).subtract(pos);
+        double length = toPlanet.length();
+        return length < 1.0E-6 || keptUp.scale(-1).dot(toPlanet) < 0.5 * length;
+    }
     /** Old and new down closer than about 10 degrees count as the same. */
     private static final double KEPT_SAME_COS = Math.cos(Math.toRadians(10.0));
 
@@ -349,7 +383,8 @@ public final class GravityFrames {
             Vec3 kept = frame.keptUp();
             Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
             boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
-                    || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z));
+                    || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z))
+                    || fallingAway(entity, pull.get().field(), kept);
             int inAir = frame.updateKeptInAir(!entity.onGround());
             if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
                 return kept;
