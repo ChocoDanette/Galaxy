@@ -134,9 +134,11 @@ public final class GravityFrames {
             // Turning now would push the hitbox into rock: wait until there's room.
             frame.undoTurn();
         }
-        if (!before.equals(frame.currentRotation(), 1.0E-6F) && KEEPS_LOOK.test(entity)) {
+        if (!before.equals(frame.currentRotation(), 1.0E-6F) && KEEPS_LOOK.test(entity) && frame.trueUp() == null) {
+            // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
             keepLook(entity, before, frame.currentRotation());
         }
+        frame.tickViewTilt();
         float yawChange = frame.settleTwist();
         if (yawChange != 0.0F && entity.isLocalInstanceAuthoritative()) {
             turnYaw(entity, yawChange);
@@ -280,8 +282,9 @@ public final class GravityFrames {
         var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
         // Gravity uses block directions on every shape. On round planets (balls, hollow balls,
-        // donuts, plates) the camera turns more gently when it changes (see GravityFrame#tick).
-        frame.setGentleTurn(pull.isPresent() && pull.get().inField() && pull.get().field().isRound());
+        // donuts, plates) the view follows the curve instead (set below, see GravityFrame#viewRotation),
+        // so the camera never jumps when gravity switches.
+        frame.setTrueUp(null);
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.
@@ -323,6 +326,10 @@ public final class GravityFrames {
             }
             Direction step = GravityMath.stepUp(planetUp, frame.stepUp());
             frame.setStepUp(step);
+            if (pull.isPresent() && pull.get().inField() && pull.get().field().isRound()) {
+                // Round planet: the view follows the curve (see GravityFrame#viewRotation).
+                frame.setTrueUp(planetUp);
+            }
             return step.getUnitVec3();
         }
         if (world.mode() != GravityMode.GROUND || offGround > GROUND_GRACE_TICKS

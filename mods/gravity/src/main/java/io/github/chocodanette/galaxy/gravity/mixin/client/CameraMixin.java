@@ -66,11 +66,11 @@ public abstract class CameraMixin {
     /** Yaw and pitch are in the player's own frame; turn the result into world space. */
     @Inject(method = "setRotation(FFF)V", at = @At("TAIL"))
     private void galaxy$tiltRotation(float yRot, float xRot, float roll, CallbackInfo ci) {
-        GravityFrame frame = entity == null ? null : GravityFrames.tilted(entity);
-        if (frame == null) {
+        GravityFrame frame = entity == null ? null : GravityFrames.of(entity);
+        if (frame == null || !frame.isTilted() && !frame.hasViewTilt()) {
             return;
         }
-        rotation.premul(frame.rotation(galaxy$partialTick));
+        rotation.premul(frame.viewRotation(galaxy$partialTick));
         FORWARDS.rotate(rotation, forwards);
         UP.rotate(rotation, up);
         LEFT.rotate(rotation, left);

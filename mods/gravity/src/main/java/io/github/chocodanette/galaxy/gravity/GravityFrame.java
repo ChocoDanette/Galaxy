@@ -22,6 +22,49 @@ public final class GravityFrame {
     private static final float TURN_EASE = 0.3F;
     /** ... but at least this much, in degrees, so it does finish. */
     private static final float MIN_TURN_DEGREES = 1.5F;
+    /**
+     * On round planets, an extra turn for the view only, from the frame's (block step) "up"
+     * to the planet's true "up" where you stand: the camera follows the curve while the body,
+     * hitbox and gravity stay on block steps. Identity elsewhere.
+     */
+    private final Quaternionf viewTilt = new Quaternionf();
+    private final Quaternionf previousViewTilt = new Quaternionf();
+    /** The planet's true "up" for the view, or null to use the frame as is. */
+    private Vec3 trueUp;
+
+    public Vec3 trueUp() {
+        return trueUp;
+    }
+
+    public void setTrueUp(Vec3 up) {
+        trueUp = up;
+    }
+
+    /** Share of the way the view tilt moves toward its target each tick (smooths jumps). */
+    private static final float VIEW_TILT_FOLLOW = 0.35F;
+
+    /** Updates the view tilt after this tick's frame turn. */
+    public void tickViewTilt() {
+        previousViewTilt.set(viewTilt);
+        Quaternionf target = new Quaternionf();
+        if (trueUp != null) {
+            Vector3f to = new Vector3f((float) trueUp.x, (float) trueUp.y, (float) trueUp.z).normalize();
+            target.rotationTo(upVector(), to);
+        }
+        viewTilt.slerp(target, VIEW_TILT_FOLLOW).normalize();
+    }
+
+    /** True while the view is turned away from the frame (see {@link #viewTilt}). */
+    public boolean hasViewTilt() {
+        return Math.abs(viewTilt.w) < 0.99999F || Math.abs(previousViewTilt.w) < 0.99999F;
+    }
+
+    /** The rotation for the camera and aiming: the frame, plus the view tilt. */
+    public Quaternionf viewRotation(float partialTick) {
+        Quaternionf tilt = new Quaternionf(previousViewTilt).slerp(viewTilt, partialTick);
+        return tilt.mul(rotation(partialTick));
+    }
+
     /** On round planets: top turn speed, speed-up and ease, gentler than on cubes. */
     public static final float GENTLE_MAX_TURN_DEGREES_PER_TICK = 3.5F;
     public static final float GENTLE_TURN_ACCELERATION_DEGREES = 0.5F;
