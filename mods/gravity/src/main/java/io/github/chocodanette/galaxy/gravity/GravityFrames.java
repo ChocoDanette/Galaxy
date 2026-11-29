@@ -281,9 +281,9 @@ public final class GravityFrames {
         }
         var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
-        // Gravity uses block directions on every shape. On round planets (balls, hollow balls,
-        // donuts, plates) the view follows the curve instead (set below, see GravityFrame#viewRotation),
-        // so the camera never jumps when gravity switches.
+        // Gravity and the camera use block directions on every shape: the view only turns when
+        // gravity switches. (The view tilt that followed a round planet's curve is off: it made
+        // players feel sick. GravityFrame#setTrueUp can turn it back on.)
         frame.setTrueUp(null);
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
@@ -326,10 +326,6 @@ public final class GravityFrames {
             }
             Direction step = GravityMath.stepUp(planetUp, frame.stepUp());
             frame.setStepUp(step);
-            if (pull.isPresent() && pull.get().inField() && pull.get().field().isRound()) {
-                // Round planet: the view follows the curve (see GravityFrame#viewRotation).
-                frame.setTrueUp(planetUp);
-            }
             return step.getUnitVec3();
         }
         if (world.mode() != GravityMode.GROUND || offGround > GROUND_GRACE_TICKS
