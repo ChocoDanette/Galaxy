@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.GravityFrame;
@@ -89,6 +90,23 @@ public abstract class CameraMixin {
                 Mth.lerp(partialTicks, entity.yo, entity.getY()),
                 Mth.lerp(partialTicks, entity.zo, entity.getZ()));
         float eyes = Mth.lerp(partialTicks, eyeHeightOld, eyeHeight);
-        setPosition(feet.add(frame.up(partialTicks).scale(eyes)));
+        setPosition(galaxy$insideBox(feet, feet.add(frame.up(partialTicks).scale(eyes))));
+    }
+
+    /**
+     * Keeps the eyes a little inside the hitbox. The hitbox can't enter blocks, but the eyes
+     * follow the frame's "up", which during a turn (or while the box waits for room to turn)
+     * leans away from the box's own axis: the eyes then poked out of the box, into a nearby
+     * wall, and the camera saw through it.
+     */
+    @Unique
+    private Vec3 galaxy$insideBox(Vec3 feet, Vec3 eyes) {
+        AABB box = entity.getBoundingBox().move(feet.subtract(entity.position()));
+        double margin = Math.min(0.1, Math.min(box.getXsize(), Math.min(box.getYsize(), box.getZsize())) * 0.25);
+        box = box.deflate(margin);
+        return new Vec3(
+                Mth.clamp(eyes.x, box.minX, box.maxX),
+                Mth.clamp(eyes.y, box.minY, box.maxY),
+                Mth.clamp(eyes.z, box.minZ, box.maxZ));
     }
 }
