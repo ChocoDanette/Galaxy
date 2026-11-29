@@ -230,6 +230,37 @@ public final class GravityFrames {
                 && field.distanceToSurface(entity.position()) <= -UNDERGROUND_DEPTH;
     }
 
+    /** Out of a mine with the old down kept, this many ticks in the air (two seconds) give up on it. */
+    private static final int KEPT_DOWN_AIR_TICKS = 40;
+    /** Old and new down closer than about 10 degrees count as the same. */
+    private static final double KEPT_SAME_COS = Math.cos(Math.toRadians(10.0));
+
+    /**
+     * True if there is solid ground right next to the entity toward {@code down} (within
+     * about one block of its body), at its feet, middle or head.
+     */
+    private static boolean groundToward(LivingEntity entity, Direction down) {
+        AABB box = entity.getBoundingBox();
+        Vec3 step = down.getUnitVec3();
+        double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
+                + Math.abs(step.z) * box.getZsize() / 2;
+        Vec3 center = box.getCenter();
+        Vec3 along = entity.position().subtract(center);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        Level level = entity.level();
+        for (double part : new double[] {0.8, 0.0, -0.8}) {
+            Vec3 from = center.add(along.scale(part));
+            for (double d : new double[] {0.3, 1.0}) {
+                Vec3 at = from.add(step.scale(reach + d));
+                cursor.set(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
+                if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Ticks after leaving the ground during which "up" still follows the ground. */
     private static final int GROUND_GRACE_TICKS = 3;
 
@@ -253,11 +284,42 @@ public final class GravityFrames {
             frame.setStepUp(null);
             return planetUp;
         }
+        // Round planets tilt smoothly with your position; the other shapes use block directions.
+        boolean smooth = pull.isPresent() && pull.get().inField()
+                && pull.get().field().shape() == GravityField.Shape.SPHERE;
         if (pull.isPresent() && pull.get().inField() && underground(entity, frame, pull.get().field())) {
-            // In a cave, gravity stays put, like overworld caves, whatever the tunnel does.
-            Direction step = frame.stepUp() != null ? frame.stepUp() : boxAxis(frame);
-            frame.setStepUp(step);
-            return step.getUnitVec3();
+            // In a mine, gravity stays put, like overworld caves, whatever the tunnel does.
+            Vec3 kept = frame.keptUp();
+            if (kept == null) {
+                kept = smooth
+                        ? (frame.gravityDown() != null ? frame.gravityDown().scale(-1) : planetUp)
+                        : (frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getUnitVec3();
+                frame.setKeptUp(kept);
+            }
+            frame.updateKeptInAir(false);
+            if (!smooth) {
+                frame.setStepUp(Direction.getApproximateNearest(kept.x, kept.y, kept.z));
+            }
+            return kept;
+        }
+        if (frame.keptUp() != null) {
+            // Just out of a mine: keep the mine's down until the new down has ground right
+            // under you, so a tunnel dug out through a planet's side doesn't pull you back in.
+            Vec3 kept = frame.keptUp();
+            Vec3 next = smooth ? planetUp
+                    : GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
+            boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
+                    || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z));
+            int inAir = frame.updateKeptInAir(!entity.onGround());
+            if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
+                return kept;
+            }
+            frame.setKeptUp(null);
+            frame.updateKeptInAir(false);
+        }
+        if (smooth && world.mode() == GravityMode.STEPS) {
+            frame.setStepUp(null);
+            return planetUp;
         }
         if (world.mode() != GravityMode.STEPS) {
             frame.setStepUp(null);

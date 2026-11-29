@@ -45,6 +45,25 @@ public final class GravityFrame {
     /** Block direction "up" points along in step gravity (null until first used). */
     private net.minecraft.core.Direction stepUp;
 
+    /** The "up" kept from going underground until the new down has ground under it (null = none). */
+    private Vec3 keptUp;
+    /** Ticks in the air while {@link #keptUp} is set. */
+    private int keptInAir;
+
+    public Vec3 keptUp() {
+        return keptUp;
+    }
+
+    public void setKeptUp(Vec3 up) {
+        keptUp = up;
+    }
+
+    /** Counts ticks in the air, back to 0 on the ground. Returns the new count. */
+    public int updateKeptInAir(boolean inAir) {
+        keptInAir = inAir ? Math.min(keptInAir + 1, 1000) : 0;
+        return keptInAir;
+    }
+
     public net.minecraft.core.Direction stepUp() {
         return stepUp;
     }
