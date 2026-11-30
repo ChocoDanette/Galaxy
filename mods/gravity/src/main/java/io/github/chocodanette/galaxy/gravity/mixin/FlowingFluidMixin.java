@@ -190,7 +190,11 @@ public abstract class FlowingFluidMixin {
             BlockPos testPos = pos.relative(direction);
             BlockState testState = level.getBlockState(testPos);
             FluidState testFluid = testState.getFluidState();
-            if (!canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)) {
+            if (galaxy$same(testFluid) || !canMaybePassThrough(level, pos, state, direction, testPos, testState,
+                    testFluid)) {
+                // Liquid already there: nothing to spread into. Vanilla would still let it count
+                // as the nearest drop, which at a planet edge (where the next block falls another
+                // way) stopped the stream from spreading anywhere else.
                 continue;
             }
             FluidState newFluid = galaxy$newLiquid(level, world, testPos, testState);
@@ -265,13 +269,15 @@ public abstract class FlowingFluidMixin {
     /**
      * What liquid a block should hold, from what its neighbors feed it. A neighbor feeds it
      * when, by the neighbor's own down, the block is beside it (spreading) or under it
-     * (falling). Falling keeps the full amount only between blocks that fall the same way;
-     * anything else loses some on the way, so liquid can never feed itself in a loop.
+     * (falling). Falling makes a full falling block only between blocks that fall the same
+     * way; pouring over an edge onto another face keeps the amount, and spreading loses some,
+     * so liquid can never feed itself in a loop.
      */
     @Unique
     private FluidState galaxy$newLiquid(ServerLevel level, GravityWorld world, BlockPos pos, BlockState state) {
         Direction down = PlanetFluids.downAt(world, pos);
         int highest = 0;
+        int poured = 0;
         int sources = 0;
         boolean falling = false;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -291,8 +297,14 @@ public abstract class FlowingFluidMixin {
             if (!canPassThroughWall(direction, level, pos, state, neighborPos, neighborState)) {
                 continue;
             }
-            if (toward == neighborDown && neighborDown == down) {
-                falling = true;
+            if (toward == neighborDown) {
+                if (neighborDown == down) {
+                    falling = true;
+                } else {
+                    // Poured over a planet edge onto the next face: it keeps what it had, so a
+                    // stream reaching the edge always spills over instead of stopping there.
+                    poured = Math.max(poured, neighborFluid.getAmount());
+                }
                 continue;
             }
             if (neighborFluid.isSource() && EventHooks.canCreateFluidSource(level, neighborPos, neighborState)) {
@@ -309,7 +321,7 @@ public abstract class FlowingFluidMixin {
         if (falling) {
             return getFlowing(8, true);
         }
-        int amount = highest - getDropOff(level);
+        int amount = Math.max(highest - getDropOff(level), Math.min(poured, 8));
         return amount <= 0 ? Fluids.EMPTY.defaultFluidState() : getFlowing(amount, false);
     }
 

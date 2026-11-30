@@ -4,11 +4,13 @@
   "package": "io.github.chocodanette.galaxy.gravity.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BiomeFreezeMixin",
     "DefaultRandomPosMixin",
     "EntityMixin",
     "FallingBlockMixin",
     "FlowingFluidMixin",
     "GroundPathNavigationMixin",
+    "ItemAimMixin",
     "LandRandomPosMixin",
     "LineOfSightMixin",
     "LivingEntityAccess",
