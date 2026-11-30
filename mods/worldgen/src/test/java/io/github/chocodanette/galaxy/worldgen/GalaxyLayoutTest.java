@@ -66,6 +66,14 @@ class GalaxyLayoutTest {
             for (Planet p : planetsOfGalaxy(SEED, number)) {
                 Vec3 c = p.center();
                 double e = p.extent();
+                if (p.isGiant()) {
+                    double r = p.reach();
+                    assertEquals(group(c.x - r), group(c.x + r), "x crosses giant block: " + p);
+                    assertEquals(group(c.y - r), group(c.y + r), "y crosses giant block: " + p);
+                    assertEquals(group(c.z - r), group(c.z + r), "z crosses giant block: " + p);
+                    assertTrue(c.y - e >= GalaxyLayout.MIN_Y && c.y + e <= GalaxyLayout.MAX_Y, "outside height: " + p);
+                    continue;
+                }
                 assertEquals(GalaxyLayout.cellOf(c.x - e), GalaxyLayout.cellOf(c.x + e), "x crosses cell: " + p);
                 assertEquals(GalaxyLayout.cellOf(c.z - e), GalaxyLayout.cellOf(c.z + e), "z crosses cell: " + p);
                 assertEquals(GalaxyLayout.cellOf(c.y - e), GalaxyLayout.cellOf(c.y + e), "y crosses cell: " + p);
@@ -156,6 +164,38 @@ class GalaxyLayoutTest {
             }
         }
         assertTrue(ores > 100, "only " + ores + " ore blocks");
+    }
+
+    private static int group(double coordinate) {
+        return GalaxyLayout.groupOf(GalaxyLayout.cellOf(coordinate));
+    }
+
+    @Test
+    void giantPlanetsAppearAloneInTheirBlockOfCells() {
+        int giants = 0;
+        for (int number = 1; number <= 5; number++) {
+            List<Planet> planets = planetsOfGalaxy(SEED, number);
+            for (Planet giant : planets) {
+                if (!giant.isGiant()) {
+                    continue;
+                }
+                giants++;
+                assertTrue(giant.shape() == GravityField.Shape.SPHERE
+                        || giant.shape() == GravityField.Shape.ROUNDED_CUBE, giant.toString());
+                for (Planet other : planets) {
+                    if (other != giant) {
+                        assertTrue(other.center().distanceTo(giant.center()) > giant.reach() + other.reach(),
+                                "overlaps giant: " + other);
+                    }
+                }
+                // A chunk on the giant's ground, far from its center cell, still finds it.
+                int x = (int) Math.floor(giant.center().x + giant.radius() * 0.9);
+                int z = (int) Math.floor(giant.center().z);
+                assertTrue(GalaxyLayout.planetsTouching(SEED, x, z, x + 15, z + 15).contains(giant));
+                assertTrue(GalaxyLayout.planetsNear(SEED, new Vec3(x, giant.center().y, z), 1).contains(giant));
+            }
+        }
+        assertTrue(giants > 0, "no giant planets in 5 galaxies");
     }
 
     @Test

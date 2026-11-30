@@ -71,7 +71,29 @@ public final class PlanetCommands {
                         .then(Commands.literal("mode")
                                 .then(Commands.literal("ground").executes(ctx -> setMode(ctx, GravityMode.GROUND)))
                                 .then(Commands.literal("center").executes(ctx -> setMode(ctx, GravityMode.CENTER)))
-                                .then(Commands.literal("steps").executes(ctx -> setMode(ctx, GravityMode.STEPS))))));
+                                .then(Commands.literal("steps").executes(ctx -> setMode(ctx, GravityMode.STEPS)))))
+                .then(Commands.literal("debug")
+                        .then(Commands.literal("ground").executes(PlanetCommands::debugGround))));
+    }
+
+    /**
+     * What the server thinks about the ground under the player running it: whether they stand
+     * on something, which way their body is turned, and the block whose effects (magma, soul
+     * sand...) apply to them. For finding out why a block effect misses on some side.
+     */
+    private static int debugGround(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer player = ctx.getSource().getPlayerOrException();
+        GravityFrame frame = GravityFrames.of(player);
+        BlockPos on = player.getOnPosLegacy();
+        String text = String.format(java.util.Locale.ROOT,
+                "server: onGround=%s up=%s free=%s launched=%s pos=%.2f %.2f %.2f support=%s effects from %d %d %d (%s)",
+                player.onGround(), frame == null ? "none" : GravityFrames.boxAxis(frame), frame != null && frame.isFree(),
+                frame != null && frame.isLaunched(), player.getX(), player.getY(), player.getZ(),
+                player.mainSupportingBlockPos.map(BlockPos::toShortString).orElse("none"),
+                on.getX(), on.getY(), on.getZ(), player.level().getBlockState(on).getBlock().getName().getString())
+                + "; " + MoveDebug.describe(player);
+        ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
     }
 
     private static int add(CommandContext<CommandSourceStack> ctx, double strength) {

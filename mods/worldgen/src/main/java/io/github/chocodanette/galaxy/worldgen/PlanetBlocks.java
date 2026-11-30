@@ -13,26 +13,14 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+
 /**
- * Blocks made for planets, where there is no single "up".
- * Turf looks the same on every side, and the plants can grow out of any side of a block.
- * They reuse vanilla textures, so no new art is needed yet.
+ * Blocks made for planets: the Launch Bloom and Homeward Bloom parts. Planet ground and
+ * plants are plain vanilla blocks, turned to face the planet by the Gravity mod.
  */
 public final class PlanetBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(GalaxyWorldgen.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(GalaxyWorldgen.MODID);
-
-    /** Grass on every side, so a planet can be green all around. */
-    public static final DeferredBlock<Block> PLANET_TURF = BLOCKS.registerSimpleBlock("planet_turf",
-            props -> props.mapColor(MapColor.GRASS).strength(0.6F).sound(SoundType.GRASS));
-    /** Mycelium on every side, for fungal planets. */
-    public static final DeferredBlock<Block> FUNGAL_TURF = BLOCKS.registerSimpleBlock("fungal_turf",
-            props -> props.mapColor(MapColor.COLOR_PURPLE).strength(0.6F).sound(SoundType.GRASS));
-
-    public static final DeferredBlock<PlanetPlantBlock> PLANET_GRASS = BLOCKS.registerBlock("planet_grass",
-            PlanetPlantBlock::new, PlanetBlocks::plant);
-    public static final DeferredBlock<PlanetPlantBlock> STARBLOOM = BLOCKS.registerBlock("starbloom",
-            PlanetPlantBlock::new, PlanetBlocks::plant);
 
     // Launch Bloom parts (see Blooms). They can't be broken in survival, so links stay usable.
     public static final DeferredBlock<RotatedPillarBlock> BLOOM_STEM = BLOCKS.registerBlock("bloom_stem",
@@ -62,18 +50,9 @@ public final class PlanetBlocks {
         ITEMS.registerSimpleBlockItem(HOMEWARD_PAD);
         ITEMS.registerSimpleBlockItem(HOMEWARD_PETAL);
         ITEMS.registerSimpleBlockItem(HOMEWARD_CORE);
-        ITEMS.registerSimpleBlockItem(PLANET_TURF);
-        ITEMS.registerSimpleBlockItem(FUNGAL_TURF);
-        ITEMS.registerSimpleBlockItem(PLANET_GRASS);
-        ITEMS.registerSimpleBlockItem(STARBLOOM);
     }
 
     private PlanetBlocks() {
-    }
-
-    private static Block.Properties plant(Block.Properties props) {
-        return props.mapColor(MapColor.PLANT).replaceable().noCollision().instabreak()
-                .sound(SoundType.GRASS).pushReaction(PushReaction.POPPED);
     }
 
     private static Block.Properties bloom(Block.Properties props, MapColor color, int light) {
@@ -108,10 +87,6 @@ public final class PlanetBlocks {
 
     private static void onCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-            event.accept(PLANET_TURF.get());
-            event.accept(FUNGAL_TURF.get());
-            event.accept(PLANET_GRASS.get());
-            event.accept(STARBLOOM.get());
             event.accept(BLOOM_STEM.get());
             event.accept(BLOOM_LEAF.get());
             event.accept(BLOOM_PAD.get());

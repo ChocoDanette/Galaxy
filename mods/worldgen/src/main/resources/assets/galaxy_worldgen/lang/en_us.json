@@ -1,10 +1,6 @@
 {
   "galaxy_worldgen.bed.no_sleep_in_space": "Beds don't work out here. If you fall, you'll wake up on the station",
   "biome.galaxy_worldgen.space": "Space",
-  "block.galaxy_worldgen.planet_turf": "Planet Turf",
-  "block.galaxy_worldgen.fungal_turf": "Fungal Turf",
-  "block.galaxy_worldgen.planet_grass": "Planet Grass",
-  "block.galaxy_worldgen.starbloom": "Starbloom",
   "block.galaxy_worldgen.bloom_stem": "Launch Bloom Stem",
   "block.galaxy_worldgen.bloom_leaf": "Launch Bloom Leaf",
   "block.galaxy_worldgen.bloom_pad": "Launch Bloom Pad",

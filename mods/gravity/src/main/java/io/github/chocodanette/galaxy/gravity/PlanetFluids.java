@@ -1,6 +1,7 @@
 package io.github.chocodanette.galaxy.gravity;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,6 +82,7 @@ public final class PlanetFluids {
         if (cache.world != world) {
             cache.world = world;
             cache.downs.clear();
+            cache.heights.clear();
         } else if (cache.downs.size() > CACHE_LIMIT) {
             cache.downs.clear();
         }
@@ -92,6 +94,68 @@ public final class PlanetFluids {
         Direction down = computeDown(world, pos);
         cache.downs.put(key, (byte) down.get3DDataValue());
         return down;
+    }
+
+    /**
+     * How much higher than its own spot a liquid may still spread sideways, in blocks of
+     * height above the planet. Small, so water on a round planet stays put instead of climbing.
+     */
+    static final double CLIMB_TOLERANCE = 0.05;
+
+    /**
+     * How high a block's middle is above the planet it belongs to (world y away from planets).
+     * Liquids measure "level" with this: each block falls along a block side, but on a round
+     * planet a block beside you on the same layer is a little higher, which vanilla's rules
+     * can't see.
+     */
+    public static double heightAt(GravityWorld world, BlockPos pos) {
+        DownCache cache = CACHE.get();
+        if (cache.world != world) {
+            cache.world = world;
+            cache.downs.clear();
+            cache.heights.clear();
+        } else if (cache.heights.size() > CACHE_LIMIT) {
+            cache.heights.clear();
+        }
+        long key = pos.asLong();
+        float known = cache.heights.get(key);
+        if (!Float.isNaN(known)) {
+            return known;
+        }
+        float height = (float) computeHeight(world, pos);
+        cache.heights.put(key, height);
+        return height;
+    }
+
+    static double computeHeight(GravityWorld world, BlockPos pos) {
+        Vec3 middle = Vec3.atCenterOf(pos);
+        return GravityMath.pull(world, middle, Double.NaN)
+                .map(pull -> heightAbove(pull.field(), middle))
+                .orElse(middle.y);
+    }
+
+    private static double heightAbove(GravityField field, Vec3 pos) {
+        if (field.shape() != GravityField.Shape.CUBE) {
+            return field.distanceToSurface(pos);
+        }
+        // A sharp cube's faces are flat right up to the edge (its gravity rounds the edges,
+        // its ground doesn't), so water reaches the edge and pours over like in vanilla.
+        Vec3 c = field.center();
+        double r = field.radius();
+        double dx = Math.max(0.0, Math.abs(pos.x - c.x) - r);
+        double dy = Math.max(0.0, Math.abs(pos.y - c.y) - r);
+        double dz = Math.max(0.0, Math.abs(pos.z - c.z) - r);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /**
+     * Whether liquid spreading sideways from {@code from} into {@code to} would climb. A round
+     * sea's surface is a staircase of layers; without this, water at each step spilled onto the
+     * step above, made new source blocks there, and the sea kept growing outward until it left
+     * the planet's range and fell off in every direction.
+     */
+    public static boolean climbs(GravityWorld world, BlockPos from, BlockPos to) {
+        return heightAt(world, to) > heightAt(world, from) + CLIMB_TOLERANCE;
     }
 
     /** {@link #downAt} without the cache, for tests. */
@@ -148,9 +212,11 @@ public final class PlanetFluids {
     private static final class DownCache {
         private GravityWorld world;
         private final Long2ByteOpenHashMap downs = new Long2ByteOpenHashMap();
+        private final Long2FloatOpenHashMap heights = new Long2FloatOpenHashMap();
 
         private DownCache() {
             downs.defaultReturnValue((byte) -1);
+            heights.defaultReturnValue(Float.NaN);
         }
     }
 }

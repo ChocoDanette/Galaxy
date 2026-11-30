@@ -2,7 +2,10 @@ package io.github.chocodanette.galaxy.worldgen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.world.phys.Vec3;
 
@@ -68,6 +71,23 @@ public final class GalaxyLayout {
     private static final double MIN_CAVE_RADIUS = 9.0;
 
     /**
+     * Giant planets: one fills a block of this many cells along each axis (288 blocks), so
+     * it never overlaps a normal planet.
+     */
+    public static final int GIANT_CELLS = 3;
+    /** Share of the blocks of cells inside the galaxy that hold a giant planet. */
+    static final double GIANT_CHANCE = 0.25;
+    /** Giant planets are balls or rounded cubes at least this big (radius or half size). */
+    public static final double MIN_GIANT_RADIUS = 40.0;
+    static final double MAX_GIANT_SPHERE_RADIUS = 110.0;
+    static final double MAX_GIANT_ROUNDED_HALF = 90.0;
+    static final double GIANT_ROUND_CHANCE = 0.4;
+    /** Largest distance from a giant's center to its ground, so it and its trees stay in its block of cells. */
+    static final double MAX_GIANT_EXTENT = GIANT_CELLS * CELL_SIZE / 2.0 - CELL_MARGIN - Trees.MAX_HEIGHT;
+    /** Largest distance from a giant's center to anything of it. */
+    static final double MAX_GIANT_REACH = MAX_GIANT_EXTENT + Trees.MAX_HEIGHT;
+
+    /**
      * The planets in a cell: none, one, or a small group (two planets joined by tiny gateway
      * planets). Everything stays inside the cell, so neighbouring cells never collide.
      */
@@ -81,6 +101,13 @@ public final class GalaxyLayout {
         Galaxy galaxy = Galaxy.at(worldSeed, middleX);
         if (galaxy == null) {
             return List.of();
+        }
+        Planet giant = giantInGroup(worldSeed, groupOf(cellX), groupOf(cellY), groupOf(cellZ));
+        if (giant != null) {
+            // The giant belongs to the cell holding its center; the rest of its block stays empty.
+            Vec3 c = giant.center();
+            return cellOf(c.x) == cellX && cellOf(c.y) == cellY && cellOf(c.z) == cellZ
+                    ? List.of(giant) : List.of();
         }
         // How far out in the disc this cell is: 0 in the middle, 1 at the edge.
         double across = Math.hypot(middleX - galaxy.centerX(), middleZ) / galaxy.radius();
@@ -160,7 +187,98 @@ public final class GalaxyLayout {
                 }
             }
         }
+        // A giant reaches far past its own cell: add the ones whose block of cells is in view.
+        for (int gx = groupOf(cx - cells); gx <= groupOf(cx + cells); gx++) {
+            for (int gy = groupOf(cy - cells); gy <= groupOf(cy + cells); gy++) {
+                for (int gz = groupOf(cz - cells); gz <= groupOf(cz + cells); gz++) {
+                    Planet giant = giantInGroup(worldSeed, gx, gy, gz);
+                    if (giant != null && !planets.contains(giant)) {
+                        planets.add(giant);
+                    }
+                }
+            }
+        }
         return planets;
+    }
+
+    /** The block of giant-planet cells a cell belongs to, along one axis. */
+    public static int groupOf(int cell) {
+        return Math.floorDiv(cell, GIANT_CELLS);
+    }
+
+    private record GroupKey(long seed, int galaxy, int x, int y, int z) {
+    }
+
+    private static final Map<GroupKey, Optional<Planet>> GIANTS = new ConcurrentHashMap<>();
+    private static final int GIANT_CACHE_LIMIT = 4096;
+
+    /** The giant planet filling this block of cells, or null when it holds normal planets. */
+    public static Planet giantInGroup(long worldSeed, int gx, int gy, int gz) {
+        int x0 = gx * GIANT_CELLS * CELL_SIZE;
+        int span = GIANT_CELLS * CELL_SIZE;
+        int number = Galaxy.numberAt(x0 + 0.5);
+        if (number == 0 || Galaxy.numberAt(x0 + span - 0.5) != number) {
+            return null;
+        }
+        GroupKey key = new GroupKey(worldSeed, number, gx, gy, gz);
+        Optional<Planet> known = GIANTS.get(key);
+        if (known == null) {
+            if (GIANTS.size() > GIANT_CACHE_LIMIT) {
+                GIANTS.clear();
+            }
+            known = Optional.ofNullable(makeGiant(worldSeed, gx, gy, gz));
+            GIANTS.put(key, known);
+        }
+        return known.orElse(null);
+    }
+
+    private static Planet makeGiant(long worldSeed, int gx, int gy, int gz) {
+        int span = GIANT_CELLS * CELL_SIZE;
+        int x0 = gx * span;
+        int y0 = gy * span;
+        int z0 = gz * span;
+        if (y0 < MIN_Y || y0 + span - 1 > MAX_Y) {
+            return null;
+        }
+        Galaxy galaxy = Galaxy.at(worldSeed, x0 + span / 2.0);
+        if (galaxy == null) {
+            return null;
+        }
+        // Inside the disc (by the block's middle), away from where travellers arrive.
+        double middleX = x0 + span / 2.0;
+        double middleY = y0 + span / 2.0;
+        double middleZ = z0 + span / 2.0;
+        double across = Math.hypot(middleX - galaxy.centerX(), middleZ) / galaxy.radius();
+        double up = (middleY - Galaxy.CENTER_Y) / galaxy.thickness();
+        if (across * across + up * up > 1.0) {
+            return null;
+        }
+        if (groupOf(cellOf(galaxy.centerX())) == gx && groupOf(cellOf(Galaxy.CENTER_Y)) == gy && groupOf(0) == gz) {
+            return null;
+        }
+        long seed = Hashing.mix(galaxy.seed() ^ 0x61A47F1A2E7B3C5DL, gx, gy, gz);
+        SplittableRandom random = new SplittableRandom(seed);
+        if (random.nextDouble() >= GIANT_CHANCE) {
+            return null;
+        }
+        PlanetTheme theme = pickTheme(galaxy, random);
+        boolean round = random.nextDouble() < GIANT_ROUND_CHANCE;
+        double size = random.nextDouble();
+        double radius = round
+                ? MIN_GIANT_RADIUS + size * (MAX_GIANT_SPHERE_RADIUS - MIN_GIANT_RADIUS)
+                : MIN_GIANT_RADIUS + size * (MAX_GIANT_ROUNDED_HALF - MIN_GIANT_RADIUS);
+        double bumpiness = seaBumpiness(theme, random.nextDouble(), radius);
+        radius = Math.max(MIN_GIANT_RADIUS, Math.min(radius, MAX_GIANT_EXTENT / Planet.extentFactor(theme, bumpiness)));
+        double extent = radius * Planet.extentFactor(theme, bumpiness);
+        double strength = 0.8 + random.nextDouble() * 0.2;
+        boolean caves = random.nextDouble() < 0.8;
+        double room = Math.max(0.0, span - 2 * (extent + CELL_MARGIN + Trees.MAX_HEIGHT));
+        Vec3 center = new Vec3(
+                Math.floor(x0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5,
+                Math.floor(y0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5,
+                Math.floor(z0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5);
+        return new Planet(seed, center, radius,
+                round ? GravityField.Shape.SPHERE : GravityField.Shape.ROUNDED_CUBE, theme, bumpiness, strength, caves);
     }
 
     /** Share of single planets that are balls. */
@@ -396,11 +514,30 @@ public final class GalaxyLayout {
         for (int cx = cellOf(minX - reach); cx <= cellOf(maxX + reach); cx++) {
             for (int cz = cellOf(minZ - reach); cz <= cellOf(maxZ + reach); cz++) {
                 for (Planet planet : planetsInColumn(worldSeed, cx, cz)) {
+                    if (planet.isGiant()) {
+                        continue;
+                    }
                     double r = planet.reach();
                     Vec3 c = planet.center();
                     if (c.x + r >= minX && c.x - r <= maxX + 1
                             && c.z + r >= minZ && c.z - r <= maxZ + 1) {
                         planets.add(planet);
+                    }
+                }
+            }
+        }
+        int giantReach = (int) Math.ceil(MAX_GIANT_REACH) + 1;
+        for (int gx = groupOf(cellOf(minX - giantReach)); gx <= groupOf(cellOf(maxX + giantReach)); gx++) {
+            for (int gz = groupOf(cellOf(minZ - giantReach)); gz <= groupOf(cellOf(maxZ + giantReach)); gz++) {
+                for (int gy = groupOf(cellOf(MIN_Y)); gy <= groupOf(cellOf(MAX_Y)); gy++) {
+                    Planet giant = giantInGroup(worldSeed, gx, gy, gz);
+                    if (giant == null) {
+                        continue;
+                    }
+                    double r = giant.reach();
+                    Vec3 c = giant.center();
+                    if (c.x + r >= minX && c.x - r <= maxX + 1 && c.z + r >= minZ && c.z - r <= maxZ + 1) {
+                        planets.add(giant);
                     }
                 }
             }

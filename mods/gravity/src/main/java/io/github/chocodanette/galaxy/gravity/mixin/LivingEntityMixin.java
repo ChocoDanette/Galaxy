@@ -126,15 +126,16 @@ public abstract class LivingEntityMixin {
 
     /**
      * Vanilla step-up lifts you along world "up". On the top of a planet it is allowed one full
-     * block. When the hitbox lies on its side, vanilla stepping is off and EntityMixin steps
+     * block (for players only with Auto-Jump on, see {@link GravityFrames#BIG_STEP}). When the hitbox lies on its side, vanilla stepping is off and EntityMixin steps
      * along the box's own axis instead.
      */
     @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
     private void galaxy$planetStep(CallbackInfoReturnable<Float> cir) {
         GravityFrame frame = GravityFrames.tilted(galaxy$self());
         if (frame != null) {
+            boolean bigStep = GravityFrames.BIG_STEP.test(galaxy$self());
             cir.setReturnValue(GravityFrames.boxAxis(frame) == Direction.UP
-                    ? Math.max(cir.getReturnValueF(), 1.0F)
+                    ? (bigStep ? Math.max(cir.getReturnValueF(), 1.0F) : cir.getReturnValueF())
                     : 0.0F);
         }
     }

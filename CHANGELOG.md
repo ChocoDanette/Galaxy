@@ -3,6 +3,88 @@
 All four mods (Core, Gravity, Galaxy Generation, Ship) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.3.0
+
+### Added
+- `/galaxy debug ground` (operators): shows what the server thinks of the ground under you
+  (standing or not, which way you're turned, the block whose effects apply to you, what
+  your game last said and how often the server sent you back).
+- Giant planets: balls (radius 40 to 110) and rounded cubes (half size 40 to 90), each
+  filling a 288-block space of its own, about a dozen per galaxy. `/galaxy find giant` takes
+  you to the nearest one.
+- Blocks that face their planet can be turned when placed, like logs: the side you click
+  decides, so grass, crops or a furnace placed on a wall stand out of the wall. Blocks nobody
+  turned keep facing the planet. Turns are saved with the chunk and sent to every player;
+  a block moved by a piston faces its planet again.
+- Farming on every face of a planet: a hoe tills grass and dirt on a planet's side or
+  underside, and wheat, carrots, potatoes, beetroot and torchflowers planted there grow out
+  of the planet, with the usual drops.
+
+### Changed
+- Items from a block you break fall along your own down (in a mine, the down you kept when
+  you went in), not the planet's down at that block. Other drops keep the planet's down.
+- Grass, mycelium, podzol, farmland, crops, short grass, ferns and small flowers are plain
+  vanilla blocks turned to face the planet they are on (drawn, selected and behaving along the
+  planet's up). Other mods can add blocks to the `galaxy_gravity:faces_planet` block tag.
+- Grass and mycelium spread and die along the planet's up, so whole planets stay green.
+- Sheep eat grass and regrow their wool on every face of a planet.
+- Dune, rocky and canyon planets are covered in sand, gravel and red sand on every face, not
+  only on top.
+- Dropped items and experience orbs fall straight along the planet's down at their block
+  (the same down blocks, water and players use), instead of slanting toward the planet's
+  middle.
+- Sand, gravel and other falling blocks fall straight along the down of the block they are
+  in, the same down water uses.
+- Crafting tables, furnaces, blast furnaces, smokers, smithing, fletching and cartography
+  tables, looms, stonecutters, composters, pumpkins, jack o'lanterns and melons stand on the
+  planet and face the player who placed them.
+- Walking up a full block without jumping on a planet now only happens with Auto-Jump on,
+  like vanilla. With it off you step up half blocks only.
+- The gravity range of balls, cubes and rounded cubes follows the planet's shape: it reaches
+  the same distance past the ground everywhere, so the corners of big rounded cubes are no
+  longer outside it. The range bubble (`/galaxy planet ranges show`) shows that shape.
+- On round planets, water and lava only spread sideways when that isn't uphill from the
+  planet's point of view.
+
+### Removed
+- Planet Turf, Fungal Turf, Planet Grass and Starbloom (replaced by turned vanilla grass,
+  mycelium, short grass and cornflowers). Planets already generated keep air where they were.
+
+### Fixed
+- Lava, fire and magma damage on a planet's side or underside no longer flings you off the
+  planet. Being hurt makes the server send you its idea of your speed, which for players
+  on a planet was out of date; it now uses the speed your game last reported.
+- On a server, travelling fast between planets could stop you dead: the server's
+  "moved too quickly" check (about 10 blocks a tick) sent you back. It's skipped in
+  dimensions with planets, as in single player.
+- Players on a planet's side or underside now get block effects like magma burns even when
+  their game reports them as in the air: the server checks the ground along their down.
+- Far out in a big planet's range (about 17 blocks or more above its ground, so mostly on
+  giant planets) gravity could lose its direction and turn you to a random side, often
+  away from the planet, so you couldn't reach it. Down now always points at the planet.
+- Sand placed on the edge between two faces of a planet no longer keeps appearing and
+  disappearing.
+- Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,
+  and other mods' blocks) now work on every face of a planet, not only on top.
+- Mobs that spawn or load on a planet's side start standing on that side, instead of
+  starting upright half inside the ground and getting stuck.
+- Falling onto a planet's side or underside now hurts like falling onto its top. Coming down
+  from space or from a charged jump never hurts: the fall only counts once you have touched
+  ground.
+- During a charged jump, the planet you fly toward takes over as soon as it is the closer
+  one, instead of the planet you left holding on to you where their ranges overlap.
+- Jumping in a tunnel on a planet's side no longer hurts as if your head were in the wall.
+- Fire and lava damage no longer shoves you in a random direction (it could knock you off
+  the planet).
+- Water planets no longer overflow: their round sea kept making new water blocks on each
+  step of its surface, grew outward until it left the planet's range and then fell in every
+  direction.
+
+### Known issues
+- Crops in the galaxy need a torch or glowstone nearby to grow (there is no sun).
+- Saplings, sugar cane, bamboo, cactus, pumpkins, melons and mushrooms still grow toward the
+  world's up.
+
 ## 0.2.0
 
 ### Added

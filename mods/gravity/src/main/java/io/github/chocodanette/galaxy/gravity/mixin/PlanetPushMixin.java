@@ -43,6 +43,18 @@ public abstract class PlanetPushMixin {
             return;
         }
         ci.cancel();
+        if (source != null && source.getEntity() == null && source.getDirectEntity() == null
+                && source.getSourcePosition() == null) {
+            // Burning, lava, cactus, falling and the like have nothing to push you away from:
+            // vanilla shoves you a random way, which on a planet sent you flying off it with
+            // every tick of fire damage. Here they only hurt. The server also sends a hurt
+            // player its own idea of their motion, which isn't kept up to date for players on a
+            // planet, so make it the motion their game last reported.
+            if (self instanceof net.minecraft.server.level.ServerPlayer player) {
+                player.setDeltaMovement(player.getKnownMovement());
+            }
+            return;
+        }
         LivingKnockBackEvent event = CommonHooks.onLivingKnockBack(self, (float) power, xd, zd);
         if (event.isCanceled()) {
             return;

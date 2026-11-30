@@ -114,6 +114,40 @@ public abstract class EntityMixin {
         }
     }
 
+    /**
+     * "Is my head inside a block?" (suffocation damage) checked across the hitbox's own up.
+     * Vanilla tests a thin slab lying flat in world X/Z around the eyes. On a planet's side that
+     * slab stands upright and pokes 0.24 blocks past the eyes along your up, so jumping into
+     * the roof of a tunnel put it in the ceiling and hurt you. Here the slab lies flat across
+     * your up, and the eyes are kept inside the hitbox.
+     */
+    @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
+    private void galaxy$isInWallOnPlanet(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = galaxy$self();
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame == null || self.noPhysics) {
+            return;
+        }
+        Direction axis = GravityFrames.boxAxis(frame);
+        AABB box = self.getBoundingBox().deflate(1.0E-3);
+        Vec3 eye = self.getEyePosition();
+        eye = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY),
+                Mth.clamp(eye.z, box.minZ, box.maxZ));
+        double w = dimensions.width() * 0.8;
+        double thin = 1.0E-6;
+        AABB eyeBox = AABB.ofSize(eye, axis.getAxis() == Direction.Axis.X ? thin : w,
+                axis.getAxis() == Direction.Axis.Y ? thin : w, axis.getAxis() == Direction.Axis.Z ? thin : w);
+        Level level = self.level();
+        cir.setReturnValue(BlockPos.betweenClosedStream(eyeBox).anyMatch(pos -> {
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+            return !state.isAir() && state.isSuffocating(level, pos)
+                    && net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                            state.getCollisionShape(level, pos).move(pos),
+                            net.minecraft.world.phys.shapes.Shapes.create(eyeBox),
+                            net.minecraft.world.phys.shapes.BooleanOp.AND);
+        }));
+    }
+
     /** Eyes sit along the local "up" from the feet. */
     @Inject(method = "getEyePosition()Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
     private void galaxy$eyePosition(CallbackInfoReturnable<Vec3> cir) {
@@ -169,7 +203,9 @@ public abstract class EntityMixin {
         if (axis == Direction.UP) {
             return;
         }
-        double step = Math.max(living.getAttributeValue(Attributes.STEP_HEIGHT), GALAXY$PLANET_STEP);
+        double step = GravityFrames.BIG_STEP.test(self)
+                ? Math.max(living.getAttributeValue(Attributes.STEP_HEIGHT), GALAXY$PLANET_STEP)
+                : living.getAttributeValue(Attributes.STEP_HEIGHT);
         Vec3 a = axis.getUnitVec3();
         double wantUp = movement.dot(a);
         double gotUp = result.dot(a);
@@ -222,7 +258,24 @@ public abstract class EntityMixin {
             return;
         }
         GravityMath.Pull itemPull = pull.get();
-        if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
+        if (self instanceof FallingBlockEntity && itemPull.inField()) {
+            galaxy$fallStraight(world, itemPull, gravity);
+            ci.cancel();
+            return;
+        }
+        if ((self instanceof ItemEntity || self instanceof net.minecraft.world.entity.ExperienceOrb)
+                && itemPull.inField()) {
+            // Dropped items and experience fall straight along the planet's down at their
+            // block, the same down blocks, water and players use, so they land where you'd
+            // expect and lie flat on the face under you.
+            // Mined items fall along the miner's down instead (see MinedItems).
+            Direction cellDown = io.github.chocodanette.galaxy.gravity.MinedItems.downOf(self);
+            if (cellDown == null) {
+                cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
+                        BlockPos.containing(self.getBoundingBox().getCenter()));
+            }
+            itemPull = new GravityMath.Pull(cellDown.getUnitVec3(), itemPull.scale(), itemPull.field(), true);
+        } else if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
                 && itemPull.inField()) {
             // Resting on a block (or always, in step gravity), pull straight into a block face. Near a cube's
             // edge the true pull is slanted, and its sideways part would slide the item off
@@ -234,6 +287,32 @@ public abstract class EntityMixin {
         galaxy$itemPull = itemPull;
         setDeltaMovement(getDeltaMovement().add(itemPull.down().scale(gravity * itemPull.scale())));
         ci.cancel();
+    }
+
+    /**
+     * Sand, gravel and the like fall straight along the "down" of the block they are in (the
+     * same down the block uses when it decides to fall, see FallingBlockMixin), centered in
+     * that block's column. Falling along the slanted pull near an edge between two faces made
+     * them land half in one block and half in the next: the landed block saw open space below
+     * it, fell again, and so on forever.
+     */
+    @Unique
+    private void galaxy$fallStraight(io.github.chocodanette.galaxy.gravity.GravityWorld world,
+            GravityMath.Pull pull, double gravity) {
+        Entity self = galaxy$self();
+        Vec3 center = self.getBoundingBox().getCenter();
+        BlockPos cell = BlockPos.containing(center);
+        Direction down = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world, cell);
+        Vec3 d = down.getUnitVec3();
+        Vec3 middle = Vec3.atCenterOf(cell);
+        Vec3 shift = middle.subtract(center);
+        shift = shift.subtract(d.scale(shift.dot(d)));
+        if (shift.lengthSqr() > 1.0E-8) {
+            self.setPos(self.position().add(shift));
+        }
+        double along = Math.max(0.0, getDeltaMovement().dot(d));
+        galaxy$itemPull = new GravityMath.Pull(d, pull.scale(), pull.field(), true);
+        setDeltaMovement(d.scale(along + gravity * pull.scale()));
     }
 
     /**
@@ -269,8 +348,15 @@ public abstract class EntityMixin {
             setDeltaMovement(movement.subtract(along.scale(1.0 - slip)));
         }
         if (self instanceof FallingBlockEntity falling && self.level() instanceof ServerLevel level && falling.isAlive()) {
-            BlockPos pos = self.blockPosition();
+            BlockPos pos = BlockPos.containing(self.getBoundingBox().getCenter());
             BlockState state = falling.getBlockState();
+            Direction landDown = Direction.getApproximateNearest(down.x, down.y, down.z);
+            if (net.minecraft.world.level.block.FallingBlock.isFree(level.getBlockState(pos.relative(landDown)))) {
+                // Not resting on anything along its down yet: keep falling instead of landing
+                // somewhere it would only fall from again.
+                setOnGround(false);
+                return;
+            }
             if (level.getBlockState(pos).canBeReplaced() && level.setBlock(pos, state, 3)) {
                 falling.discard();
             } else {

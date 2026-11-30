@@ -26,9 +26,12 @@ public final class GalaxyGravity {
     public GalaxyGravity(IEventBus modEventBus, ModContainer modContainer) {
         PlanetSync.register(modEventBus);
         GravityFrames.register(modEventBus);
+        BlockFacings.register(modEventBus);
+        MinedItems.register(modEventBus);
         GravityApplier.register();
         PlanetCommands.register();
         CaveMoves.register();
+        PlanetTilling.register();
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, GravityConfig.SPEC);
         LOGGER.info("Galaxy Gravity loaded");
     }

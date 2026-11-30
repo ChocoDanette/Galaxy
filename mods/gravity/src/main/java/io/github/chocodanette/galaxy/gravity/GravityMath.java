@@ -157,7 +157,11 @@ public final class GravityMath {
             }
         }
         if (dominant != null) {
-            Vec3 down = sum.length() > 1.0E-6 * totalWeight ? sum.normalize()
+            // Average first: far from the ground the weights are tiny, and Minecraft's
+            // normalize() turns anything shorter than 1e-5 into zero (no down at all).
+            Vec3 average = sum.scale(1.0 / totalWeight);
+            double length = average.length();
+            Vec3 down = length > 1.0E-6 ? average.scale(1.0 / length)
                     : downDirection(dominant, pos, VANILLA_DOWN);
             force = force.scale(1.0 / totalWeight);
             // A floating planet may push (negative); a normal one only pulls.
@@ -188,7 +192,7 @@ public final class GravityMath {
     static double blendWeight(GravityField field, Vec3 pos, Vec3 holdCenter) {
         double distance = Math.max(0.0, Math.abs(field.distanceToSurface(pos)));
         double weight = 1.0 / Math.pow(distance + 1.0, BLEND_POWER);
-        double edge = (field.range() - pos.distanceTo(field.center())) / EDGE_FADE;
+        double edge = field.rangeDepth(pos) / EDGE_FADE;
         if (edge < 1.0) {
             double t = Math.max(0.0, edge);
             // Never quite zero, so a lone range still pulls right up to its edge.

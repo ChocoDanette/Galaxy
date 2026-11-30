@@ -1,28 +1,69 @@
 package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
+import io.github.chocodanette.galaxy.gravity.MoveDebug;
 
 /**
- * The server kicks players who stay in the air too long ("Flying is not enabled"), measured
- * against world down. In a dimension with planets, floating and coasting between planets is
- * normal, so don't count it there.
+ * Server checks on player movement that assume vanilla gravity.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
+    @Shadow
+    public ServerPlayer player;
+
+    /**
+     * The server kicks players who stay in the air too long ("Flying is not enabled"), measured
+     * against world down. In a dimension with planets, floating and coasting between planets is
+     * normal, so don't count it there.
+     */
     @Inject(method = "getMaximumFlyingTicks", at = @At("HEAD"), cancellable = true)
     private void galaxy$floatingInSpace(Entity entity, CallbackInfoReturnable<Integer> cir) {
-        GravityWorld world = GravityFrames.worldFor(entity);
-        if (!world.fields().isEmpty() || world.spacePull() > 0) {
+        if (galaxy$hasPlanets(entity)) {
             cir.setReturnValue(Integer.MAX_VALUE);
         }
+    }
+
+    /**
+     * The "moved too quickly" check sends players back (stopping them dead) above about 10
+     * blocks a tick. Falling between planets with little drag gets there, so in a dimension
+     * with planets skip that speed check, like single player does. Collision checks stay.
+     */
+    @Inject(method = "shouldCheckPlayerMovement", at = @At("HEAD"), cancellable = true)
+    private void galaxy$noSpeedCheckInSpace(boolean isFallFlying, CallbackInfoReturnable<Boolean> cir) {
+        if (galaxy$hasPlanets(player)) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    /** Remembers what the player's game last said about standing on ground (for /galaxy debug ground). */
+    @Inject(method = "handlePlayerPositionChange", at = @At("HEAD"))
+    private void galaxy$rememberMove(double x, double y, double z, float yRot, float xRot, boolean onGround,
+            boolean horizontalCollision, CallbackInfo ci) {
+        MoveDebug.packet(player, onGround);
+    }
+
+    /** Counts the times the server sent the player back (for /galaxy debug ground). */
+    @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;teleport(DDDFF)V"))
+    private void galaxy$countCorrection(double x, double y, double z, float yRot, float xRot, boolean onGround,
+            boolean horizontalCollision, CallbackInfo ci) {
+        MoveDebug.correction(player);
+    }
+
+    private static boolean galaxy$hasPlanets(Entity entity) {
+        GravityWorld world = GravityFrames.worldFor(entity);
+        return !world.fields().isEmpty() || world.spacePull() > 0;
     }
 }

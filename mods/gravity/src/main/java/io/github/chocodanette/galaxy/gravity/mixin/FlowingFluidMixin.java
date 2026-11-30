@@ -190,8 +190,8 @@ public abstract class FlowingFluidMixin {
             BlockPos testPos = pos.relative(direction);
             BlockState testState = level.getBlockState(testPos);
             FluidState testFluid = testState.getFluidState();
-            if (galaxy$same(testFluid) || !canMaybePassThrough(level, pos, state, direction, testPos, testState,
-                    testFluid)) {
+            if (galaxy$same(testFluid) || PlanetFluids.climbs(world, pos, testPos)
+                    || !canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)) {
                 // Liquid already there: nothing to spread into. Vanilla would still let it count
                 // as the nearest drop, which at a planet edge (where the next block falls another
                 // way) stopped the stream from spreading anywhere else.
@@ -203,7 +203,7 @@ public abstract class FlowingFluidMixin {
             }
             int distance = galaxy$isHole(level, testPos, testState, down)
                     ? 0
-                    : galaxy$slopeDistance(level, testPos, 1, direction.getOpposite(), testState, down);
+                    : galaxy$slopeDistance(level, world, testPos, 1, direction.getOpposite(), testState, down);
             if (distance < lowest) {
                 result.clear();
             }
@@ -219,8 +219,8 @@ public abstract class FlowingFluidMixin {
     }
 
     @Unique
-    private int galaxy$slopeDistance(LevelReader level, BlockPos pos, int pass, Direction from, BlockState state,
-            Direction down) {
+    private int galaxy$slopeDistance(LevelReader level, GravityWorld world, BlockPos pos, int pass, Direction from,
+            BlockState state, Direction down) {
         int lowest = 1000;
         for (Direction direction : PlanetFluids.sides(down)) {
             if (direction == from) {
@@ -229,7 +229,8 @@ public abstract class FlowingFluidMixin {
             BlockPos testPos = pos.relative(direction);
             BlockState testState = level.getBlockState(testPos);
             FluidState testFluid = testState.getFluidState();
-            if (!canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)
+            if (PlanetFluids.climbs(world, pos, testPos)
+                    || !canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)
                     || !canHoldSpecificFluid(level, testPos, testState, getFlowing())) {
                 continue;
             }
@@ -238,7 +239,8 @@ public abstract class FlowingFluidMixin {
             }
             if (pass < getSlopeFindDistance(level)) {
                 lowest = Math.min(lowest,
-                        galaxy$slopeDistance(level, testPos, pass + 1, direction.getOpposite(), testState, down));
+                        galaxy$slopeDistance(level, world, testPos, pass + 1, direction.getOpposite(), testState,
+                                down));
             }
         }
         return lowest;
@@ -305,6 +307,10 @@ public abstract class FlowingFluidMixin {
                     // stream reaching the edge always spills over instead of stopping there.
                     poured = Math.max(poured, neighborFluid.getAmount());
                 }
+                continue;
+            }
+            if (PlanetFluids.climbs(world, neighborPos, pos)) {
+                // Higher than the neighbor on a round planet: it wouldn't spread up here.
                 continue;
             }
             if (neighborFluid.isSource() && EventHooks.canCreateFluidSource(level, neighborPos, neighborState)) {

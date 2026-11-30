@@ -40,6 +40,37 @@ public final class GravityFrames {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTick);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTickPost);
+        NeoForge.EVENT_BUS.addListener(GravityFrames::onJoin);
+    }
+
+    /**
+     * A mob that appears on a planet's side (spawned, hatched, or loaded with its chunk) starts
+     * already standing on that side. Its frame isn't saved, so it used to start upright and
+     * turn over several ticks with its hitbox half inside the ground, getting stuck there.
+     */
+    private static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity instanceof net.minecraft.world.entity.player.Player) {
+            return;
+        }
+        GravityWorld world = worldFor(entity);
+        if (world.fields().isEmpty()) {
+            return;
+        }
+        var pull = GravityMath.pull(world, entity.position(), Double.NaN);
+        if (pull.isEmpty() || !pull.get().inField() || pull.get().floating()) {
+            return;
+        }
+        Vec3 down = pull.get().down();
+        Direction axis = Direction.getApproximateNearest(-down.x, -down.y, -down.z);
+        GravityFrame frame = entity.getData(FRAME);
+        if (frame.isFree() || boxAxis(frame) == axis) {
+            return;
+        }
+        frame.snapTo(new org.joml.Quaternionf().rotationTo(0.0F, 1.0F, 0.0F,
+                axis.getStepX(), axis.getStepY(), axis.getStepZ()));
+        frame.setStepUp(axis);
+        frame.setHoldCenter(pull.get().field().center());
+        standUpNewBox(entity, axis);
     }
 
     /** The entity's frame when it is tilted, otherwise null (vanilla behavior applies). */
@@ -167,8 +198,13 @@ public final class GravityFrames {
             turnYaw(entity, yawChange);
         }
         afterTurn(entity, axisBefore);
-        if (tilted(entity) != null || frame.isLaunched()) {
-            // Vanilla measures falls along world "down", which is wrong on a planet's side.
+        if (frame.isLaunched() || inOpenSpace(entity, world)) {
+            // A charged jump lands softly, and coming down from space isn't a fall: both stay
+            // harmless until you touch ground (see EntityGroundMixin, which also measures falls
+            // on a planet's sides along the entity's down).
+            frame.setArriving(true);
+        }
+        if (frame.isArriving()) {
             entity.resetFallDistance();
         }
     }
@@ -192,6 +228,13 @@ public final class GravityFrames {
      * True for entities whose view should stay on the same spot while their frame turns (the
      * "steady camera" option for your own player; set by the client).
      */
+    /**
+     * Whether this entity walks up a full block without jumping on a planet. Mobs always do.
+     * The player's own game sets this to follow Minecraft's Auto-Jump option; the server is
+     * lenient and allows it for everyone (it only double-checks moves).
+     */
+    public static java.util.function.Predicate<Entity> BIG_STEP = entity -> true;
+
     public static java.util.function.Predicate<LivingEntity> KEEPS_LOOK = entity -> false;
 
     /** True for the entity the camera belongs to (your own player; set by the client). */
@@ -377,7 +420,7 @@ public final class GravityFrames {
             frame.setStepUp(null);
             return frame.up();
         }
-        var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
+        var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenterForPull());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
         // Gravity and the camera use block directions on every shape: the view only turns when
         // gravity switches. (The view tilt that followed a round planet's curve is off: it made

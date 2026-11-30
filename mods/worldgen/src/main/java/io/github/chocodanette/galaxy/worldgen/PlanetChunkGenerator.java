@@ -96,9 +96,9 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                         }
                         Planet.PlantSpot plant = planet.plantAt(x, y, z);
                         if (plant != null) {
-                            Block block = plant.bloom() ? PlanetBlocks.STARBLOOM.get() : PlanetBlocks.PLANET_GRASS.get();
-                            chunk.setBlockState(cursor.set(x, y, z),
-                                    block.defaultBlockState().setValue(PlanetPlantBlock.FACING, plant.up()));
+                            // Vanilla plants; the Gravity mod turns them to grow out of the planet.
+                            Block block = plant.bloom() ? Blocks.CORNFLOWER : Blocks.SHORT_GRASS;
+                            chunk.setBlockState(cursor.set(x, y, z), block.defaultBlockState());
                             continue;
                         }
                         Direction lichen = planet.lichenAt(x, y, z);
