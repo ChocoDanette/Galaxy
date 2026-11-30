@@ -63,7 +63,15 @@ public enum PlanetTheme {
     LAVA("lava", () -> Blocks.SMOOTH_BASALT, () -> Blocks.SMOOTH_BASALT, () -> Blocks.BASALT,
             () -> Blocks.NETHERRACK, () -> Blocks.BLACKSTONE, () -> Blocks.MAGMA_BLOCK,
             0.030, new int[] {2, 3, 1, 4, 2, 0, 2, 6, 6, 3, 3},
-            () -> Blocks.LAVA, () -> Blocks.MAGMA_BLOCK, () -> Blocks.OBSIDIAN);
+            () -> Blocks.LAVA, () -> Blocks.MAGMA_BLOCK, () -> Blocks.OBSIDIAN),
+    /**
+     * Deep water planets: mostly water, to swim in. A small sandy core under a deep ocean,
+     * with sea lanterns glowing on the seabed and a prismarine heart.
+     */
+    WATER("water", () -> Blocks.SAND, () -> Blocks.SAND, () -> Blocks.CLAY,
+            () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.PRISMARINE,
+            0.020, new int[] {3, 4, 5, 3, 2, 6, 2},
+            () -> Blocks.WATER, () -> Blocks.SAND, () -> Blocks.SEA_LANTERN);
 
     private final String name;
     private final Supplier<Block> top;
@@ -118,6 +126,11 @@ public enum PlanetTheme {
     /** Whether this kind of planet is covered by a sea (water or lava). */
     public boolean hasSea() {
         return liquid != null;
+    }
+
+    /** Whether the sea is deep: most of the planet is water, over a small core. */
+    public boolean deepSea() {
+        return this == WATER;
     }
 
     /** The sea's liquid block (water or lava); only for themes with a sea. */

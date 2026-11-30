@@ -5,6 +5,8 @@ import java.util.Optional;
 import net.minecraft.resources.Identifier;
 
 import io.github.chocodanette.galaxy.gravity.mixin.LivingEntityAccess;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,6 +37,11 @@ public final class GravityApplier {
     static final double WATER_PULL = 1.0 / 16.0;
     /** Share of the pull felt in lava (vanilla sinks a bit faster there). */
     static final double LAVA_PULL = 1.0 / 4.0;
+    /** Share of the pull felt with Slow Falling (vanilla caps gravity at 0.01 of its 0.08). */
+    static final double SLOW_FALL_PULL = 0.01 / 0.08;
+    /** Levitation's rising speed per level, and how fast you reach it (as in vanilla). */
+    private static final double LEVITATION_SPEED = 0.05;
+    private static final double LEVITATION_EASE = 0.2;
 
     private GravityApplier() {
     }
@@ -116,6 +123,22 @@ public final class GravityApplier {
             scale *= WATER_PULL;
         } else if (entity.isInLava()) {
             scale *= LAVA_PULL;
+        }
+        MobEffectInstance levitation = entity.getEffect(MobEffects.LEVITATION);
+        if (levitation != null) {
+            // Floats you up off the planet instead of being pulled down. Upright, vanilla already
+            // lifts you along world up; tilted, lift along your own up the same way.
+            if (GravityFrames.tilted(entity) != null) {
+                Vec3 motion = entity.getDeltaMovement();
+                double rise = -motion.dot(down);
+                double target = LEVITATION_SPEED * (levitation.getAmplifier() + 1);
+                entity.setDeltaMovement(motion.add(down.scale(-(target - rise) * LEVITATION_EASE)));
+            }
+            return;
+        }
+        if (entity.hasEffect(MobEffects.SLOW_FALLING) && entity.getDeltaMovement().dot(down) >= 0.0) {
+            // Drift down gently, as vanilla does with its gravity capped at 0.01.
+            scale = Math.min(scale, SLOW_FALL_PULL);
         }
         entity.setDeltaMovement(entity.getDeltaMovement().add(down.scale(gravity.getBaseValue() * scale)));
     }

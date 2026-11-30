@@ -304,4 +304,30 @@ class PlanetFeaturesTest {
         assertFalse(planet.liquidAt(x, y, z), "landed in lava");
         assertNotNull(planet.materialAt(x, y - 1, z));
     }
+
+    @Test
+    void deepWaterPlanetIsMostlyWater() {
+        Planet planet = new Planet(SEED, CENTER, 12, GravityField.Shape.ROUNDED_CUBE, PlanetTheme.WATER, 0.06, 1.0,
+                true);
+        assertTrue(planet.hasSea());
+        assertEquals(12 * 1.8, planet.extent(), 1.0e-9);
+        int water = 0;
+        int ground = 0;
+        int r = (int) Math.ceil(planet.extent()) + 1;
+        for (int x = -r; x <= r; x++) {
+            for (int y = -r; y <= r; y++) {
+                for (int z = -r; z <= r; z++) {
+                    if (planet.liquidAt(x, 100 + y, z)) {
+                        water++;
+                    } else if (planet.materialAt(x, 100 + y, z) != null) {
+                        ground++;
+                    }
+                }
+            }
+        }
+        assertTrue(water > 2 * ground, "water " + water + ", ground " + ground);
+        Vec3 spot = planet.landingSpot();
+        assertTrue(planet.liquidAt((int) Math.floor(spot.x), (int) Math.floor(spot.y) - 1, (int) Math.floor(spot.z)),
+                "arrive on the ocean's surface");
+    }
 }

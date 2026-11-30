@@ -46,8 +46,16 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     /** Farthest a block of this planet's ground can be from its center along any axis. */
     public double extent() {
         return shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE
-                ? radius * (1.0 + bumpiness)
+                ? radius * extentFactor(theme, bumpiness)
                 : radius;
+    }
+
+    /**
+     * How far a sphere or rounded cube reaches, as a multiple of its radius: its hills, or for
+     * a deep water planet, its ocean.
+     */
+    static double extentFactor(PlanetTheme theme, double bumpiness) {
+        return 1.0 + Math.max(bumpiness, theme.deepSea() ? DEEP_SEA : 0.0);
     }
 
     /** Farthest anything of this planet reaches, trees included. */
@@ -310,6 +318,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * hills taller than this rise out of the sea as islands.
      */
     static final double SEA_LEVEL = 0.15;
+    /** How deep a deep water planet's ocean is above its plain ground, as a share of its radius. */
+    static final double DEEP_SEA = 0.8;
     /** A ground block with at least this much sea above its middle is seabed, not grass. */
     private static final double SEABED_COVER = 0.5;
     /** Share of the seabed that is the theme's other seabed block (clay, obsidian). */
@@ -329,15 +339,16 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * has the same shape as the planet without its hills.
      */
     double seaGap(double dx, double dy, double dz) {
+        double rise = theme.deepSea() ? radius * DEEP_SEA : bumpiness * radius * SEA_LEVEL;
         if (shape == GravityField.Shape.ROUNDED_CUBE) {
             double bevel = GravityField.roundedBevel(radius);
             double core = radius - bevel;
             double ex = dx - clamp(dx, core);
             double ey = dy - clamp(dy, core);
             double ez = dz - clamp(dz, core);
-            return bevel + bumpiness * radius * SEA_LEVEL - Math.sqrt(ex * ex + ey * ey + ez * ez);
+            return bevel + rise - Math.sqrt(ex * ex + ey * ey + ez * ez);
         }
-        return radius * (1.0 + bumpiness * SEA_LEVEL) - Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return radius + rise - Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /**
@@ -628,6 +639,15 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         } else if (shape == GravityField.Shape.DONUT) {
             // On top of the ring, not in the hole.
             x += (int) Math.round(radius - GravityField.donutTube(radius));
+        }
+        if (hasSea() && theme.deepSea()) {
+            // Mostly water: arrive floating on the ocean's surface, right above the middle.
+            int top = (int) Math.floor(center.y + extent()) + 1;
+            for (int y = top; y > center.y; y--) {
+                if (liquidAt(x, y, z) || materialAt(x, y, z) != null) {
+                    return new Vec3(x + 0.5, y + 1, z + 0.5);
+                }
+            }
         }
         if (hasSea()) {
             // On an island, not in the sea (which could be lava). Rings outward from the middle.

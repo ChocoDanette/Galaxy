@@ -205,20 +205,33 @@ public final class GalaxyLayout {
         if (special == GravityField.Shape.SPHERE) {
             radius = MIN_SPHERE_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_SPHERE_RADIUS);
             double roll = Hashing.unit(seed ^ 0xB0B0L, 0, 0, 0);
-            bumpiness = planet.theme().hasSea()
-                    // Big hills, so some rise out of the sea as islands.
-                    ? 0.16 + roll * 0.10
-                    : (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
-            // Tall island hills must still fit in the cell like any other planet.
-            radius = Math.min(radius, MAX_EXTENT / (1.0 + bumpiness));
+            bumpiness = seaBumpiness(planet.theme(), roll, radius);
+            // Tall island hills and deep oceans must still fit in the cell like any other planet.
+            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(planet.theme(), bumpiness));
         } else {
             radius = MIN_RING_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_RING_RADIUS);
         }
-        double extent = radius * (1.0 + bumpiness);
+        double extent = special == GravityField.Shape.SPHERE
+                ? radius * Planet.extentFactor(planet.theme(), bumpiness)
+                : radius;
         Vec3 center = placeInCell(new SplittableRandom(seed ^ 0xC3A5C85C97CB3127L), cellX, cellY, cellZ,
                 extent, extent, extent);
         boolean caves = special == GravityField.Shape.SPHERE && planet.caves();
         return new Planet(seed, center, radius, special, planet.theme(), bumpiness, planet.strength(), caves);
+    }
+
+    /**
+     * How hilly a planet is, from a roll between 0 and 1. Island seas need big hills so some
+     * rise out of the water, even on small planets; a deep ocean's floor stays gentle.
+     */
+    private static double seaBumpiness(PlanetTheme theme, double roll, double radius) {
+        if (theme.deepSea()) {
+            return 0.04 + roll * 0.06;
+        }
+        if (theme.hasSea()) {
+            return 0.16 + roll * 0.10;
+        }
+        return (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
     }
 
     private static Planet cubePlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
@@ -247,12 +260,10 @@ public final class GalaxyLayout {
             radius = MIN_ROUNDED_HALF + size * (MAX_ROUNDED_HALF - MIN_ROUNDED_HALF);
             // Hills, as a share of the half size; small planets stay smoother.
             double roll = random.nextDouble();
-            bumpiness = theme.hasSea()
-                    // Big hills, so some rise out of the sea as islands, even on small planets.
-                    ? 0.16 + roll * 0.10
-                    : (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
+            bumpiness = seaBumpiness(theme, roll, radius);
+            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(theme, bumpiness));
         }
-        double extent = cube ? radius : radius * (1.0 + bumpiness);
+        double extent = cube ? radius : radius * Planet.extentFactor(theme, bumpiness);
         double strength = 0.7 + random.nextDouble() * 0.3;
         // The arrival planet has no caves, so nobody lands in a hole.
         boolean caves = varied && radius >= MIN_CAVE_RADIUS && random.nextDouble() < 0.8;
@@ -341,8 +352,9 @@ public final class GalaxyLayout {
         }
         Vec3 middle = placeInCell(random, cellX, cellY, cellZ, halfX, halfY, halfZ);
 
-        PlanetTheme first = pickTheme(galaxy, random);
-        PlanetTheme last = pickTheme(galaxy, random);
+        // Gateway gaps are measured from the ground, so no deep ocean here (it would fill them).
+        PlanetTheme first = shallow(pickTheme(galaxy, random));
+        PlanetTheme last = shallow(pickTheme(galaxy, random));
         List<Planet> planets = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             double along = offsets[i] - length / 2.0;
@@ -408,6 +420,10 @@ public final class GalaxyLayout {
         // bias -1 squares the roll (more small planets), +1 square-roots it (more big ones).
         double power = Math.pow(2.0, -bias) * 1.6;
         return Math.pow(roll, power);
+    }
+
+    private static PlanetTheme shallow(PlanetTheme theme) {
+        return theme.deepSea() ? PlanetTheme.OCEAN : theme;
     }
 
     private static PlanetTheme pickTheme(Galaxy galaxy, SplittableRandom random) {

@@ -21,6 +21,7 @@
     "PathNavigationAccess",
     "PathNavigationMixin",
     "PlacementMixin",
+    "PlanetPushMixin",
     "PlayerMixin",
     "PlayerPickupMixin",
     "ServerGamePacketListenerImplMixin",
