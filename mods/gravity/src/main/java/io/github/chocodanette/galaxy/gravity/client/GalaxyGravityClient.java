@@ -18,5 +18,6 @@ public final class GalaxyGravityClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();
+        GravityFrames.CAMERA_OWNER = entity -> entity == Minecraft.getInstance().player;
     }
 }

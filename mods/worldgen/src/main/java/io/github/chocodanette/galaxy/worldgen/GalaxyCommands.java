@@ -31,11 +31,13 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  * /galaxy timer         how long until the galaxy collapses
  * /galaxy timer &lt;min&gt;   make it collapse in this many minutes (0 = right now)
  * /galaxy next          collapse it now: everyone inside goes home, a new galaxy forms
- * /galaxy find &lt;kind&gt;   jump to the nearest hollow planet, gateway planets, planet with
+ * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
  *                       caves or planet with trees in the galaxy you're in, or onto
  *                       the nearest linked Launch Bloom leaf ("bloom") or Homeward
  *                       Bloom leaf ("homeward"); "ember" finds an Ember planet with a
- *                       blaze shrine, "void" a Void planet (with its shrine)
+ *                       blaze shrine, "void" a Void planet (with its shrine),
+ *                       "ocean" an island sea planet, "lava" a lava planet and
+ *                       "water" a deep water planet
  * </pre>
  */
 public final class GalaxyCommands {
@@ -59,11 +61,18 @@ public final class GalaxyCommands {
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
                 .then(Commands.literal("find")
                         .then(Commands.literal("hollow").executes(ctx -> find(ctx, "hollow")))
+                        .then(Commands.literal("hollow_cube").executes(ctx -> find(ctx, "hollow_cube")))
+                        .then(Commands.literal("round").executes(ctx -> find(ctx, "round")))
+                        .then(Commands.literal("donut").executes(ctx -> find(ctx, "donut")))
+                        .then(Commands.literal("plate").executes(ctx -> find(ctx, "plate")))
                         .then(Commands.literal("gateway").executes(ctx -> find(ctx, "gateway")))
                         .then(Commands.literal("caves").executes(ctx -> find(ctx, "caves")))
                         .then(Commands.literal("trees").executes(ctx -> find(ctx, "trees")))
                         .then(Commands.literal("ember").executes(ctx -> find(ctx, "ember")))
                         .then(Commands.literal("void").executes(ctx -> find(ctx, "void")))
+                        .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
+                        .then(Commands.literal("lava").executes(ctx -> find(ctx, "lava")))
+                        .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
                         .then(Commands.literal("bloom").executes(ctx -> findBloom(ctx, false)))
                         .then(Commands.literal("homeward").executes(ctx -> findBloom(ctx, true)))));
     }
@@ -74,10 +83,17 @@ public final class GalaxyCommands {
     private static boolean matches(List<Planet> cell, String kind) {
         return switch (kind) {
             case "hollow" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW;
+            case "hollow_cube" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW_CUBE;
+            case "round" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.SPHERE;
+            case "donut" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.DONUT;
+            case "plate" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.PLATE;
             case "gateway" -> cell.size() > 1;
             case "caves" -> cell.stream().anyMatch(Planet::caves);
             case "ember" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.EMBER);
             case "void" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.VOID);
+            case "ocean" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.OCEAN && p.hasSea());
+            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea());
+            case "water" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WATER && p.hasSea());
             default -> cell.stream().anyMatch(p -> !p.trees().isEmpty());
         };
     }
@@ -107,6 +123,7 @@ public final class GalaxyCommands {
                     case "trees" -> cell.stream().filter(p -> !p.trees().isEmpty()).findFirst().orElseThrow();
                     case "ember" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.EMBER)
                             .findFirst().orElseThrow();
+                    case "ocean", "lava", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
                     default -> cell.get(0);
                 };
                 double distance = planet.center().distanceToSqr(player.position());

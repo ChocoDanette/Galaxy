@@ -106,9 +106,9 @@ public abstract class EntityMixin {
     /** Aiming (block breaking, attacking, using items) follows the tilted view. */
     @Inject(method = "getViewVector", at = @At("RETURN"), cancellable = true)
     private void galaxy$viewVector(float partialTick, CallbackInfoReturnable<Vec3> cir) {
-        GravityFrame frame = GravityFrames.tilted(galaxy$self());
-        if (frame != null) {
-            org.joml.Vector3f v = frame.rotation(partialTick).transform(new org.joml.Vector3f(
+        GravityFrame frame = GravityFrames.of(galaxy$self());
+        if (frame != null && (frame.isTilted() || frame.hasViewTilt())) {
+            org.joml.Vector3f v = frame.viewRotation(partialTick).transform(new org.joml.Vector3f(
                     (float) cir.getReturnValue().x, (float) cir.getReturnValue().y, (float) cir.getReturnValue().z));
             cir.setReturnValue(new Vec3(v.x, v.y, v.z));
         }

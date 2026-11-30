@@ -67,9 +67,17 @@ public final class Shrines {
         return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(GalaxyWorldgen.MODID, path));
     }
 
+    /** Shrines sit on a face: only on balls, cubes and rounded cubes. */
+    private static boolean isSolidShape(Planet planet) {
+        return switch (planet.shape()) {
+            case SPHERE, CUBE, ROUNDED_CUBE -> true;
+            default -> false;
+        };
+    }
+
     /** The kind of shrine on this planet, or null for none. Depends only on the planet. */
     public static Kind of(Planet planet) {
-        if (planet.shape() == GravityField.Shape.HOLLOW || planet.radius() < MIN_RADIUS || isArrival(planet)) {
+        if (!isSolidShape(planet) || planet.radius() < MIN_RADIUS || isArrival(planet)) {
             return null;
         }
         if (planet.theme() == PlanetTheme.VOID) {

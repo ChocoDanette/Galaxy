@@ -39,6 +39,7 @@ public final class GravityFrames {
     static void register(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTickPost);
     }
 
     /** The entity's frame when it is tilted, otherwise null (vanilla behavior applies). */
@@ -110,6 +111,19 @@ public final class GravityFrames {
         return BlockPos.containing(entity.position().add(boxAxis(frame).getUnitVec3().scale(0.5)));
     }
 
+    /** Turns the view for this tick's frame turn (see onEntityTick), now that the tick is done. */
+    private static void onEntityTickPost(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity entity)) {
+            return;
+        }
+        GravityFrame frame = of(entity);
+        if (frame == null || frame.pendingLookFrom() == null) {
+            return;
+        }
+        keepLook(entity, frame.pendingLookFrom(), frame.currentRotation(), frame.pendingLookShare());
+        frame.setPendingLook(null, 0.0F);
+    }
+
     private static void onEntityTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) {
             return;
@@ -134,9 +148,20 @@ public final class GravityFrames {
             // Turning now would push the hitbox into rock: wait until there's room.
             frame.undoTurn();
         }
-        if (!before.equals(frame.currentRotation(), 1.0E-6F) && KEEPS_LOOK.test(entity)) {
-            keepLook(entity, before, frame.currentRotation());
+        if (!before.equals(frame.currentRotation(), 1.0E-6F) && frame.trueUp() == null) {
+            // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
+            // Applied after the entity's tick (see onEntityTickPost): set now, the game would
+            // copy the new look into "last tick's look" and the view would jump back and forth
+            // every tick while the frame turns.
+            if (KEEPS_LOOK.test(entity)) {
+                frame.setPendingLook(before, 1.0F);
+            } else if (frame.lookShare() > 0.0F && CAMERA_OWNER.test(entity)) {
+                // You already look down the curve or over the edge as you near the next side,
+                // so the turn at the switch only moves your view part of the way.
+                frame.setPendingLook(before, frame.lookShare());
+            }
         }
+        frame.tickViewTilt();
         float yawChange = frame.settleTwist();
         if (yawChange != 0.0F && entity.isLocalInstanceAuthoritative()) {
             turnYaw(entity, yawChange);
@@ -169,26 +194,84 @@ public final class GravityFrames {
      */
     public static java.util.function.Predicate<LivingEntity> KEEPS_LOOK = entity -> false;
 
+    /** True for the entity the camera belongs to (your own player; set by the client). */
+    public static java.util.function.Predicate<LivingEntity> CAMERA_OWNER = entity -> false;
+
+    /**
+     * How many degrees of a 90 degree gravity switch the view does NOT follow, per planet
+     * shape: the rest it turns with your body. Round planets: 45 (the view turns 45). Cubes
+     * and rounded cubes: 15 (it turns 75). Hollow planets: 10 (it turns 80, so going in
+     * through the entrance still clearly turns you over).
+     */
+    static final float ROUND_LIGHTER_DEGREES = 45.0F;
+    static final float CUBE_LIGHTER_DEGREES = 15.0F;
+    static final float HOLLOW_LIGHTER_DEGREES = 10.0F;
+
+    /**
+     * The share of a switch's turn the view does not follow, for a planet at a position. On a
+     * hollow planet's surfaces (outside or inside) the camera feels like a normal planet of the
+     * same shape; only around the entrances through its top and bottom does it turn faster.
+     */
+    static float lookShare(GravityField field, Vec3 pos) {
+        float degrees = switch (field.shape()) {
+            case HOLLOW -> nearHollowEntrance(field, pos) ? HOLLOW_LIGHTER_DEGREES : ROUND_LIGHTER_DEGREES;
+            case HOLLOW_CUBE -> nearHollowEntrance(field, pos) ? HOLLOW_LIGHTER_DEGREES : CUBE_LIGHTER_DEGREES;
+            case CUBE, ROUNDED_CUBE -> CUBE_LIGHTER_DEGREES;
+            default -> ROUND_LIGHTER_DEGREES;
+        };
+        return degrees / 90.0F;
+    }
+
+    /** How far around a hollow planet's entrance (blocks) the faster camera turns still apply. */
+    static final double ENTRANCE_MARGIN = 3.0;
+
+    /**
+     * True near one of a hollow planet's entrances: close to the tunnel through its top and
+     * bottom, and in or near the shell (not out on the far inside or outside ground).
+     */
+    static boolean nearHollowEntrance(GravityField field, Vec3 pos) {
+        double thickness = GravityField.hollowShellThickness(field.radius());
+        double rx = pos.x - field.center().x;
+        double ry = pos.y - field.center().y;
+        double rz = pos.z - field.center().z;
+        double across = Math.sqrt(rx * rx + rz * rz);
+        if (across > GravityField.hollowTunnelRadius(field.radius()) + thickness + ENTRANCE_MARGIN) {
+            return false;
+        }
+        double height = Math.abs(ry);
+        return height >= field.innerRadius() - ENTRANCE_MARGIN && height <= field.radius() + ENTRANCE_MARGIN;
+    }
+
     /**
      * Changes yaw and pitch so the entity keeps looking at the same spot while its frame turns
      * from {@code before} to {@code after}: the world turns around the view instead of the
      * view sweeping with the body.
      */
-    private static void keepLook(LivingEntity entity, org.joml.Quaternionf before, org.joml.Quaternionf after) {
+    private static void keepLook(LivingEntity entity, org.joml.Quaternionf before, org.joml.Quaternionf after,
+            float share) {
         float yaw = entity.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
         float pitch = entity.getXRot() * net.minecraft.util.Mth.DEG_TO_RAD;
-        org.joml.Vector3f look = new org.joml.Vector3f(
+        org.joml.Vector3f old = new org.joml.Vector3f(
                 -net.minecraft.util.Mth.sin(yaw) * net.minecraft.util.Mth.cos(pitch),
                 -net.minecraft.util.Mth.sin(pitch),
                 net.minecraft.util.Mth.cos(yaw) * net.minecraft.util.Mth.cos(pitch));
-        before.transform(look);
-        after.transformInverse(look);
-        float newYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        // The look (in the new frame) that keeps looking at the same spot...
+        org.joml.Vector3f kept = new org.joml.Vector3f(old);
+        before.transform(kept);
+        after.transformInverse(kept);
+        // ... and only part of the way there: blend the two looks, not yaw and pitch, so it
+        // stays steady when looking steeply up or down.
+        org.joml.Vector3f look = new org.joml.Vector3f(old).lerp(kept, share);
+        if (look.lengthSquared() < 1.0E-8F) {
+            return;
+        }
+        look.normalize();
         float newPitch = (float) Math.toDegrees(Math.asin(Math.max(-1.0F, Math.min(1.0F, -look.y))));
-        float yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot());
-        if (Math.abs(newPitch) > 89.5F) {
-            // Looking straight up or down: yaw is meaningless there, keep it.
-            yawChange = 0.0F;
+        float yawChange = 0.0F;
+        if (Math.abs(newPitch) <= 89.5F) {
+            // (Looking straight up or down, yaw is meaningless: keep it.)
+            float newYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+            yawChange = net.minecraft.util.Mth.wrapDegrees(newYaw - entity.getYRot());
         }
         entity.setYRot(entity.getYRot() + yawChange);
         entity.setYHeadRot(entity.getYHeadRot() + yawChange);
@@ -212,29 +295,68 @@ public final class GravityFrames {
         return false;
     }
 
-    /** How far under a planet's surface you count as underground, in blocks. */
-    private static final double UNDERGROUND_DEPTH = 1.0;
-    /** How far above your head we look for a cave roof, in blocks. */
-    private static final int ROOF_SEARCH = 16;
+    /**
+     * How far inside a planet's shape (blocks) you count as underground. The shape is the
+     * planet's base outline ({@link GravityField#distanceToSurface}), which hills and dips
+     * leave out: they reach up to about 3 blocks either side of it, so this is deeper than
+     * the deepest dip and walking on the surface never counts.
+     */
+    private static final double UNDERGROUND_DEPTH = 3.0;
 
     /**
-     * True in a cave: under the planet's surface with rock above your head. Hollow planets
-     * don't count (their tunnels and insides have their own gravity, which must turn).
+     * True when inside a planet's shape: down then stays what it was when you went in, however
+     * you dig or wherever the tunnel goes. No roof check: an open pit counts too. Hollow and
+     * floating planets don't count (their gravity must turn).
      */
     private static boolean underground(LivingEntity entity, GravityFrame frame, GravityField field) {
-        if (field.shape() == GravityField.Shape.HOLLOW || field.floats()
-                || field.distanceToSurface(entity.position()) > -UNDERGROUND_DEPTH) {
+        return field.shape() != GravityField.Shape.HOLLOW && field.shape() != GravityField.Shape.HOLLOW_CUBE
+                && !field.floats()
+                && field.distanceToSurface(entity.position()) <= -UNDERGROUND_DEPTH;
+    }
+
+    /** Out of a mine with the old down kept, this many ticks in the air (one second) give up on it. */
+    private static final int KEPT_DOWN_AIR_TICKS = 20;
+    /** Out past the planet's shape by this much (blocks), a kept down that leads away from it is dropped. */
+    private static final double KEPT_DOWN_OUTSIDE = 1.0;
+
+    /**
+     * True when the kept down would carry the entity away from the planet: it is outside the
+     * planet's shape and down does not point toward the planet. Then the planet's own down
+     * takes over at once, so nobody falls out of a planet's range from a cave mouth.
+     */
+    private static boolean fallingAway(LivingEntity entity, GravityField field, Vec3 keptUp) {
+        Vec3 pos = entity.position();
+        if (field.distanceToSurface(pos) <= KEPT_DOWN_OUTSIDE) {
             return false;
         }
-        Vec3 up = frame.up();
-        Vec3 head = entity.position().add(up.scale(entity.getBbHeight()));
+        Vec3 toPlanet = field.pullPoint(pos).subtract(pos);
+        double length = toPlanet.length();
+        return length < 1.0E-6 || keptUp.scale(-1).dot(toPlanet) < 0.5 * length;
+    }
+    /** Old and new down closer than about 10 degrees count as the same. */
+    private static final double KEPT_SAME_COS = Math.cos(Math.toRadians(10.0));
+
+    /**
+     * True if there is solid ground right next to the entity toward {@code down} (within
+     * about one block of its body), at its feet, middle or head.
+     */
+    private static boolean groundToward(LivingEntity entity, Direction down) {
+        AABB box = entity.getBoundingBox();
+        Vec3 step = down.getUnitVec3();
+        double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
+                + Math.abs(step.z) * box.getZsize() / 2;
+        Vec3 center = box.getCenter();
+        Vec3 along = entity.position().subtract(center);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         Level level = entity.level();
-        for (int i = 0; i < ROOF_SEARCH; i++) {
-            Vec3 at = head.add(up.scale(i));
-            cursor.set(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
-            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) {
-                return true;
+        for (double part : new double[] {0.8, 0.0, -0.8}) {
+            Vec3 from = center.add(along.scale(part));
+            for (double d : new double[] {0.3, 1.0}) {
+                Vec3 at = from.add(step.scale(reach + d));
+                cursor.set(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
+                if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) {
+                    return true;
+                }
             }
         }
         return false;
@@ -257,6 +379,12 @@ public final class GravityFrames {
         }
         var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
+        // Gravity and the camera use block directions on every shape: the view only turns when
+        // gravity switches. (The view tilt that followed a round planet's curve is off: it made
+        // players feel sick. GravityFrame#setTrueUp can turn it back on.)
+        frame.setTrueUp(null);
+        frame.setLookShare(pull.isPresent() && pull.get().inField() && !pull.get().floating()
+                ? lookShare(pull.get().field(), entity.position()) : 0.0F);
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.
@@ -264,10 +392,30 @@ public final class GravityFrames {
             return planetUp;
         }
         if (pull.isPresent() && pull.get().inField() && underground(entity, frame, pull.get().field())) {
-            // In a cave, gravity stays put, like overworld caves, whatever the tunnel does.
-            Direction step = frame.stepUp() != null ? frame.stepUp() : boxAxis(frame);
-            frame.setStepUp(step);
-            return step.getUnitVec3();
+            // In a mine, gravity stays put, like overworld caves, whatever the tunnel does.
+            Vec3 kept = frame.keptUp();
+            if (kept == null) {
+                kept = (frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getUnitVec3();
+                frame.setKeptUp(kept);
+            }
+            frame.updateKeptInAir(false);
+            frame.setStepUp(Direction.getApproximateNearest(kept.x, kept.y, kept.z));
+            return kept;
+        }
+        if (frame.keptUp() != null) {
+            // Just out of a mine: keep the mine's down until the new down has ground right
+            // under you, so a tunnel dug out through a planet's side doesn't pull you back in.
+            Vec3 kept = frame.keptUp();
+            Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
+            boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
+                    || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z))
+                    || fallingAway(entity, pull.get().field(), kept);
+            int inAir = frame.updateKeptInAir(!entity.onGround());
+            if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
+                return kept;
+            }
+            frame.setKeptUp(null);
+            frame.updateKeptInAir(false);
         }
         if (world.mode() != GravityMode.STEPS) {
             frame.setStepUp(null);
