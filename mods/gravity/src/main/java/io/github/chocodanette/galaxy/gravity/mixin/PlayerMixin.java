@@ -48,6 +48,32 @@ public abstract class PlayerMixin {
         Player self = (Player) (Object) this;
         GravityFrame frame = GravityFrames.tilted(self);
         galaxy$flyUpSpeed = frame == null ? 0.0 : frame.toLocal(self.getDeltaMovement()).y;
+        if (frame != null && !self.isPassenger() && self.isSwimming()) {
+            galaxy$swimAlongLook(self, frame.up());
+        }
+    }
+
+    /**
+     * Swimming (sprinting under water) rises and dives toward where you look, along your own
+     * up. Vanilla does it along world up, which on a planet's side pushed you sideways.
+     */
+    @Unique
+    private static void galaxy$swimAlongLook(Player self, Vec3 up) {
+        double lookUp = self.getLookAngle().dot(up);
+        double multiplier = lookUp < -0.2 ? 0.085 : 0.06;
+        boolean waterAbove = !self.level().getFluidState(
+                net.minecraft.core.BlockPos.containing(self.position().add(up.scale(0.9)))).isEmpty();
+        if (lookUp <= 0.0 || ((LivingEntityAccess) self).galaxy$isJumping() || waterAbove) {
+            Vec3 movement = self.getDeltaMovement();
+            self.setDeltaMovement(movement.add(up.scale((lookUp - movement.dot(up)) * multiplier)));
+        }
+    }
+
+    /** Vanilla's world-up swimming step is replaced by {@link #galaxy$swimAlongLook} when tilted. */
+    @Redirect(method = "travel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;isSwimming()Z"))
+    private boolean galaxy$skipWorldUpSwim(Player self) {
+        return GravityFrames.tilted(self) == null && self.isSwimming();
     }
 
     /**

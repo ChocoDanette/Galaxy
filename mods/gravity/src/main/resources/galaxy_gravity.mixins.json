@@ -9,6 +9,7 @@
     "EntityMixin",
     "FallingBlockMixin",
     "FlowingFluidMixin",
+    "FluidEyesMixin",
     "GroundPathNavigationMixin",
     "ItemAimMixin",
     "LandRandomPosMixin",
