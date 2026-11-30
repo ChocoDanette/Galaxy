@@ -40,6 +40,37 @@ public final class GravityFrames {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTick);
         NeoForge.EVENT_BUS.addListener(GravityFrames::onEntityTickPost);
+        NeoForge.EVENT_BUS.addListener(GravityFrames::onJoin);
+    }
+
+    /**
+     * A mob that appears on a planet's side (spawned, hatched, or loaded with its chunk) starts
+     * already standing on that side. Its frame isn't saved, so it used to start upright and
+     * turn over several ticks with its hitbox half inside the ground, getting stuck there.
+     */
+    private static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity instanceof net.minecraft.world.entity.player.Player) {
+            return;
+        }
+        GravityWorld world = worldFor(entity);
+        if (world.fields().isEmpty()) {
+            return;
+        }
+        var pull = GravityMath.pull(world, entity.position(), Double.NaN);
+        if (pull.isEmpty() || !pull.get().inField() || pull.get().floating()) {
+            return;
+        }
+        Vec3 down = pull.get().down();
+        Direction axis = Direction.getApproximateNearest(-down.x, -down.y, -down.z);
+        GravityFrame frame = entity.getData(FRAME);
+        if (frame.isFree() || boxAxis(frame) == axis) {
+            return;
+        }
+        frame.snapTo(new org.joml.Quaternionf().rotationTo(0.0F, 1.0F, 0.0F,
+                axis.getStepX(), axis.getStepY(), axis.getStepZ()));
+        frame.setStepUp(axis);
+        frame.setHoldCenter(pull.get().field().center());
+        standUpNewBox(entity, axis);
     }
 
     /** The entity's frame when it is tilted, otherwise null (vanilla behavior applies). */

@@ -25,6 +25,9 @@ released together. Install all jars of the same version on both the server and t
 - Sheep eat grass and regrow their wool on every face of a planet.
 - Dune, rocky and canyon planets are covered in sand, gravel and red sand on every face, not
   only on top.
+- Dropped items and experience orbs fall straight along the planet's down at their block
+  (the same down blocks, water and players use), instead of slanting toward the planet's
+  middle.
 - Sand, gravel and other falling blocks fall straight along the down of the block they are
   in, the same down water uses.
 - Crafting tables, furnaces, blast furnaces, smokers, smithing, fletching and cartography
@@ -47,6 +50,8 @@ released together. Install all jars of the same version on both the server and t
   disappearing.
 - Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,
   and other mods' blocks) now work on every face of a planet, not only on top.
+- Mobs that spawn or load on a planet's side start standing on that side, instead of
+  starting upright half inside the ground and getting stuck.
 - Falling onto a planet's side or underside now hurts like falling onto its top. Coming down
   from space or from a charged jump never hurts: the fall only counts once you have touched
   ground.

@@ -263,7 +263,15 @@ public abstract class EntityMixin {
             ci.cancel();
             return;
         }
-        if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
+        if ((self instanceof ItemEntity || self instanceof net.minecraft.world.entity.ExperienceOrb)
+                && itemPull.inField()) {
+            // Dropped items and experience fall straight along the planet's down at their
+            // block, the same down blocks, water and players use, so they land where you'd
+            // expect and lie flat on the face under you.
+            Direction cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
+                    BlockPos.containing(self.getBoundingBox().getCenter()));
+            itemPull = new GravityMath.Pull(cellDown.getUnitVec3(), itemPull.scale(), itemPull.field(), true);
+        } else if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
                 && itemPull.inField()) {
             // Resting on a block (or always, in step gravity), pull straight into a block face. Near a cube's
             // edge the true pull is slanted, and its sideways part would slide the item off
