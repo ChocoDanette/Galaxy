@@ -14,7 +14,7 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
 /**
  * The rules that place planets. Space is cut into cube cells; each cell holds at most one
  * planet (or one small gateway group), which always fits inside its cell, so planets never
- * overlap. Cells stack up and down too, so a galaxy fills a thick disc, not a flat sheet.
+ * overlap. Cells stack up and down too, so the galaxy fills a thick layer, not a flat sheet.
  * A cell's planet depends only on the world seed and the cell's position, so any chunk can be
  * built on its own, in any order, on any thread, and always gets the same result.
  */
@@ -24,7 +24,7 @@ public final class GalaxyLayout {
     /** Space kept free between a planet and the edge of its cell, in blocks. */
     private static final int CELL_MARGIN = 6;
 
-    /** Lowest and highest block of the galaxy dimension; must match dimension_type/galaxy.json. */
+    /** Lowest and highest block of the overworld (the galaxy); must match dimension_type/overworld.json. */
     public static final int MIN_Y = -1024;
     public static final int MAX_Y = 1023;
     /**
@@ -75,7 +75,7 @@ public final class GalaxyLayout {
      * it never overlaps a normal planet.
      */
     public static final int GIANT_CELLS = 3;
-    /** Share of the blocks of cells inside the galaxy that hold a giant planet. */
+    /** Share of the blocks of cells inside the layer of planets that hold a giant planet. */
     static final double GIANT_CHANCE = 0.25;
     /** Giant planets are balls or rounded cubes at least this big (radius or half size). */
     public static final double MIN_GIANT_RADIUS = 40.0;
@@ -98,10 +98,7 @@ public final class GalaxyLayout {
         if (cellY * CELL_SIZE < MIN_Y || cellY * CELL_SIZE + CELL_SIZE - 1 > MAX_Y) {
             return List.of();
         }
-        Galaxy galaxy = Galaxy.at(worldSeed, middleX);
-        if (galaxy == null) {
-            return List.of();
-        }
+        Sector sector = Sector.at(worldSeed, middleX, middleZ);
         Planet giant = giantInGroup(worldSeed, groupOf(cellX), groupOf(cellY), groupOf(cellZ));
         if (giant != null) {
             // The giant belongs to the cell holding its center; the rest of its block stays empty.
@@ -109,58 +106,67 @@ public final class GalaxyLayout {
             return cellOf(c.x) == cellX && cellOf(c.y) == cellY && cellOf(c.z) == cellZ
                     ? List.of(giant) : List.of();
         }
-        // How far out in the disc this cell is: 0 in the middle, 1 at the edge.
-        double across = Math.hypot(middleX - galaxy.centerX(), middleZ) / galaxy.radius();
-        double up = (middleY - Galaxy.CENTER_Y) / galaxy.thickness();
-        double edge = Math.sqrt(across * across + up * up);
+        // How far up or down the sector's layer of planets this cell is: 0 in the middle, 1 at the edge.
+        double edge = Math.abs(middleY - Sector.CENTER_Y) / sector.thickness();
         if (edge > 1.0) {
             return List.of();
         }
 
-        long seed = Hashing.mix(galaxy.seed(), cellX, cellY, cellZ);
+        long seed = Hashing.mix(sector.seed(), cellX, cellY, cellZ);
         SplittableRandom random = new SplittableRandom(seed);
-        // Crowded in the middle of the galaxy, sparse at its edge.
-        double chance = galaxy.density() * STACKED_DENSITY * (1.0 - 0.6 * edge * edge);
-        // The very middle always has a planet, so there's somewhere to arrive.
-        boolean isArrivalCell = cellX == cellOf(galaxy.centerX()) && cellY == cellOf(Galaxy.CENTER_Y) && cellZ == 0;
+        // Crowded at the middle height, sparse toward the top and bottom of the layer.
+        double chance = sector.density() * STACKED_DENSITY * (1.0 - 0.6 * edge * edge);
+        // The spawn always has a planet, so there's somewhere to start.
+        boolean isArrivalCell = isArrivalCell(cellX, cellY, cellZ);
         if (!isArrivalCell && random.nextDouble() >= chance) {
             return List.of();
         }
         if (isArrivalCell) {
-            return List.of(singlePlanet(galaxy, random, seed, cellX, cellY, cellZ, false));
+            return List.of(singlePlanet(sector, random, seed, cellX, cellY, cellZ, false));
         }
         double kind = random.nextDouble();
-        if (kind < galaxy.gatewayChance()) {
-            return gatewayGroup(galaxy, random, cellX, cellY, cellZ);
+        if (kind < sector.gatewayChance()) {
+            return gatewayGroup(sector, random, cellX, cellY, cellZ);
         }
-        if (kind < galaxy.gatewayChance() + galaxy.hollowChance()) {
-            return List.of(hollowPlanet(galaxy, random, seed, cellX, cellY, cellZ));
+        if (kind < sector.gatewayChance() + sector.hollowChance()) {
+            return List.of(hollowPlanet(sector, random, seed, cellX, cellY, cellZ));
         }
-        return List.of(singlePlanet(galaxy, random, seed, cellX, cellY, cellZ, true));
+        return List.of(singlePlanet(sector, random, seed, cellX, cellY, cellZ, true));
     }
 
-    /** Every planet in a stack of cells, from the bottom of the galaxy to its top. */
+    /** Every planet in a stack of cells, from the bottom of the sector's layer of planets to its top. */
     public static List<Planet> planetsInColumn(long worldSeed, int cellX, int cellZ) {
-        Galaxy galaxy = Galaxy.at(worldSeed, cellX * (double) CELL_SIZE + CELL_SIZE / 2.0);
-        if (galaxy == null) {
-            return List.of();
-        }
+        Sector sector = Sector.at(worldSeed, cellX * (double) CELL_SIZE + CELL_SIZE / 2.0,
+                cellZ * (double) CELL_SIZE + CELL_SIZE / 2.0);
         List<Planet> planets = new ArrayList<>();
-        for (int cy = cellOf(Galaxy.CENTER_Y - galaxy.thickness()); cy <= cellOf(Galaxy.CENTER_Y + galaxy.thickness()); cy++) {
+        for (int cy = cellOf(Sector.CENTER_Y - sector.thickness()); cy <= cellOf(Sector.CENTER_Y + sector.thickness()); cy++) {
             planets.addAll(planetsInCell(worldSeed, cellX, cy, cellZ));
         }
         return planets;
     }
 
-    /** The planets of every non-empty cell of the current galaxy (slow: for tests and tools). */
+    /** How many cells around the spawn {@link #allCells} looks through, along x and z. */
+    static final int TEST_AREA_CELLS = 9;
+
+    /**
+     * The planets of every non-empty cell within {@link #TEST_AREA_CELLS} of the spawn
+     * (slow: for tests and tools; space goes on forever past it).
+     */
     static List<List<Planet>> allCells(long worldSeed) {
-        Galaxy galaxy = Galaxy.current(worldSeed);
-        int reach = galaxy.radius() / CELL_SIZE + 1;
-        int middle = cellOf(galaxy.centerX());
+        return allCells(worldSeed, 1);
+    }
+
+    /**
+     * Like {@link #allCells(long)}, around a different spot: area 1 is around the spawn, and
+     * each next area is three sectors further along x (for tests that want several different
+     * places).
+     */
+    static List<List<Planet>> allCells(long worldSeed, int area) {
+        int middle = (area - 1) * 3 * Sector.SIZE / CELL_SIZE;
         List<List<Planet>> cells = new ArrayList<>();
-        for (int cx = middle - reach; cx <= middle + reach; cx++) {
-            for (int cz = -reach; cz <= reach; cz++) {
-                for (int cy = cellOf(Galaxy.CENTER_Y - galaxy.thickness()); cy <= cellOf(Galaxy.CENTER_Y + galaxy.thickness()); cy++) {
+        for (int cx = middle - TEST_AREA_CELLS; cx <= middle + TEST_AREA_CELLS; cx++) {
+            for (int cz = -TEST_AREA_CELLS; cz <= TEST_AREA_CELLS; cz++) {
+                for (int cy = cellOf(MIN_Y); cy <= cellOf(MAX_Y); cy++) {
                     List<Planet> cell = planetsInCell(worldSeed, cx, cy, cz);
                     if (!cell.isEmpty()) {
                         cells.add(cell);
@@ -171,6 +177,11 @@ public final class GalaxyLayout {
         return cells;
     }
 
+    /** Whether this is the cell of the spawn planet, at the middle of the world. */
+    static boolean isArrivalCell(int cellX, int cellY, int cellZ) {
+        return cellX == 0 && cellY == cellOf(Sector.CENTER_Y) && cellZ == 0;
+    }
+
     /** Every planet in the cells up to {@code cells} away from the one holding this position, along each axis. */
     public static List<Planet> planetsNear(long worldSeed, Vec3 pos, int cells) {
         int cx = cellOf(pos.x);
@@ -178,9 +189,6 @@ public final class GalaxyLayout {
         int cz = cellOf(pos.z);
         List<Planet> planets = new ArrayList<>();
         for (int x = cx - cells; x <= cx + cells; x++) {
-            if (Galaxy.numberAt(x * (double) CELL_SIZE + CELL_SIZE / 2.0) == 0) {
-                continue;
-            }
             for (int y = cy - cells; y <= cy + cells; y++) {
                 for (int z = cz - cells; z <= cz + cells; z++) {
                     planets.addAll(planetsInCell(worldSeed, x, y, z));
@@ -206,7 +214,7 @@ public final class GalaxyLayout {
         return Math.floorDiv(cell, GIANT_CELLS);
     }
 
-    private record GroupKey(long seed, int galaxy, int x, int y, int z) {
+    private record GroupKey(long seed, int x, int y, int z) {
     }
 
     private static final Map<GroupKey, Optional<Planet>> GIANTS = new ConcurrentHashMap<>();
@@ -214,13 +222,7 @@ public final class GalaxyLayout {
 
     /** The giant planet filling this block of cells, or null when it holds normal planets. */
     public static Planet giantInGroup(long worldSeed, int gx, int gy, int gz) {
-        int x0 = gx * GIANT_CELLS * CELL_SIZE;
-        int span = GIANT_CELLS * CELL_SIZE;
-        int number = Galaxy.numberAt(x0 + 0.5);
-        if (number == 0 || Galaxy.numberAt(x0 + span - 0.5) != number) {
-            return null;
-        }
-        GroupKey key = new GroupKey(worldSeed, number, gx, gy, gz);
+        GroupKey key = new GroupKey(worldSeed, gx, gy, gz);
         Optional<Planet> known = GIANTS.get(key);
         if (known == null) {
             if (GIANTS.size() > GIANT_CACHE_LIMIT) {
@@ -240,28 +242,23 @@ public final class GalaxyLayout {
         if (y0 < MIN_Y || y0 + span - 1 > MAX_Y) {
             return null;
         }
-        Galaxy galaxy = Galaxy.at(worldSeed, x0 + span / 2.0);
-        if (galaxy == null) {
-            return null;
-        }
-        // Inside the disc (by the block's middle), away from where travellers arrive.
+        // Inside the sector's layer of planets (by the block's middle), away from the spawn.
         double middleX = x0 + span / 2.0;
         double middleY = y0 + span / 2.0;
         double middleZ = z0 + span / 2.0;
-        double across = Math.hypot(middleX - galaxy.centerX(), middleZ) / galaxy.radius();
-        double up = (middleY - Galaxy.CENTER_Y) / galaxy.thickness();
-        if (across * across + up * up > 1.0) {
+        Sector sector = Sector.at(worldSeed, middleX, middleZ);
+        if (Math.abs(middleY - Sector.CENTER_Y) / sector.thickness() > 1.0) {
             return null;
         }
-        if (groupOf(cellOf(galaxy.centerX())) == gx && groupOf(cellOf(Galaxy.CENTER_Y)) == gy && groupOf(0) == gz) {
+        if (groupOf(0) == gx && groupOf(cellOf(Sector.CENTER_Y)) == gy && groupOf(0) == gz) {
             return null;
         }
-        long seed = Hashing.mix(galaxy.seed() ^ 0x61A47F1A2E7B3C5DL, gx, gy, gz);
+        long seed = Hashing.mix(sector.seed() ^ 0x61A47F1A2E7B3C5DL, gx, gy, gz);
         SplittableRandom random = new SplittableRandom(seed);
         if (random.nextDouble() >= GIANT_CHANCE) {
             return null;
         }
-        PlanetTheme theme = pickTheme(galaxy, random);
+        PlanetTheme theme = pickTheme(sector, random);
         boolean round = random.nextDouble() < GIANT_ROUND_CHANCE;
         double size = random.nextDouble();
         double radius = round
@@ -309,9 +306,9 @@ public final class GalaxyLayout {
     }
 
     /** A rounded cube (most planets), a sharp-edged cube, a ball, a donut or a plate. */
-    private static Planet singlePlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
+    private static Planet singlePlanet(Sector sector, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ, boolean varied) {
-        Planet planet = cubePlanet(galaxy, random, seed, cellX, cellY, cellZ, varied);
+        Planet planet = cubePlanet(sector, random, seed, cellX, cellY, cellZ, varied);
         GravityField.Shape special = varied ? specialShape(seed) : null;
         if (special == null) {
             return planet;
@@ -352,11 +349,11 @@ public final class GalaxyLayout {
         return (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
     }
 
-    private static Planet cubePlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
+    private static Planet cubePlanet(Sector sector, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ, boolean varied) {
-        boolean cube = varied && random.nextDouble() < galaxy.cubeChance();
-        PlanetTheme theme = pickTheme(galaxy, random);
-        if (varied && isVoidCell(galaxy, cellX, cellY, cellZ)) {
+        boolean cube = varied && random.nextDouble() < sector.cubeChance();
+        PlanetTheme theme = pickTheme(sector, random);
+        if (varied && isVoidCell(sector, cellX, cellY, cellZ)) {
             theme = PlanetTheme.VOID;
         }
         if (theme.hasSea()) {
@@ -368,7 +365,12 @@ public final class GalaxyLayout {
                 cube = false;
             }
         }
-        double size = biasedSize(random, galaxy.sizeBias());
+        double size = biasedSize(random, sector.sizeBias());
+        if (!varied) {
+            // The spawn planet: a green, medium-sized planet with trees, to start surviving on.
+            theme = PlanetTheme.VERDANT;
+            size = Math.max(size, 0.5);
+        }
         double radius;
         double bumpiness;
         if (cube) {
@@ -390,31 +392,28 @@ public final class GalaxyLayout {
                 cube ? GravityField.Shape.CUBE : GravityField.Shape.ROUNDED_CUBE, theme, bumpiness, strength, caves);
     }
 
-    /** Share of the galaxy's radius, from its middle, inside which no Void planet appears. */
-    static final double VOID_MIN_DISTANCE = 0.5;
+    /** Distance from the spawn, across, inside which no Void planet appears, in blocks. */
+    static final double VOID_MIN_DISTANCE = 1500.0;
     /** Share of the far cells whose planet is a Void planet. */
     static final double VOID_CHANCE = 0.06;
 
     /**
-     * Whether a cell's single planet is a Void planet: only in the outer half of a galaxy,
-     * so you have to travel to reach one. Decided by its own hash, so the rest of the
+     * Whether a cell's single planet is a Void planet: only far from the spawn, so you have
+     * to travel to reach one. Decided by its own hash, so the rest of the
      * planet (size, place, caves) stays the same as before Void planets existed.
      */
-    static boolean isVoidCell(Galaxy galaxy, int cellX, int cellY, int cellZ) {
-        double across = Math.hypot((cellX + 0.5) * CELL_SIZE - galaxy.centerX(), (cellZ + 0.5) * CELL_SIZE)
-                / galaxy.radius();
-        double up = ((cellY + 0.5) * CELL_SIZE - Galaxy.CENTER_Y) / galaxy.thickness();
-        if (Math.sqrt(across * across + up * up) < VOID_MIN_DISTANCE) {
+    static boolean isVoidCell(Sector sector, int cellX, int cellY, int cellZ) {
+        if (Math.hypot((cellX + 0.5) * CELL_SIZE, (cellZ + 0.5) * CELL_SIZE) < VOID_MIN_DISTANCE) {
             return false;
         }
-        return Hashing.unit(galaxy.seed() ^ 0x7E3D1C0FFEEL, cellX, cellY, cellZ) < VOID_CHANCE;
+        return Hashing.unit(sector.seed() ^ 0x7E3D1C0FFEEL, cellX, cellY, cellZ) < VOID_CHANCE;
     }
 
     /** A big round or cube shell to explore inside, with a tunnel through its top and bottom. */
-    private static Planet hollowPlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
+    private static Planet hollowPlanet(Sector sector, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ) {
-        PlanetTheme theme = pickTheme(galaxy, random);
-        double size = biasedSize(random, galaxy.sizeBias());
+        PlanetTheme theme = pickTheme(sector, random);
+        double size = biasedSize(random, sector.sizeBias());
         double radius = MIN_HOLLOW_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_HOLLOW_RADIUS);
         double strength = 0.7 + random.nextDouble() * 0.3;
         Vec3 center = placeInCell(random, cellX, cellY, cellZ, radius, radius, radius);
@@ -428,7 +427,7 @@ public final class GalaxyLayout {
      * Two planets in a row with one or two tiny planets between them. The gaps are small
      * enough to jump: big planet, tiny planet, (tiny planet,) big planet.
      */
-    private static List<Planet> gatewayGroup(Galaxy galaxy, SplittableRandom random, int cellX, int cellY,
+    private static List<Planet> gatewayGroup(Sector sector, SplittableRandom random, int cellX, int cellY,
             int cellZ) {
         int tinyCount = random.nextDouble() < 0.4 ? 2 : 1;
         int count = tinyCount + 2;
@@ -471,8 +470,8 @@ public final class GalaxyLayout {
         Vec3 middle = placeInCell(random, cellX, cellY, cellZ, halfX, halfY, halfZ);
 
         // Gateway gaps are measured from the ground, so no deep ocean here (it would fill them).
-        PlanetTheme first = shallow(pickTheme(galaxy, random));
-        PlanetTheme last = shallow(pickTheme(galaxy, random));
+        PlanetTheme first = shallow(pickTheme(sector, random));
+        PlanetTheme last = shallow(pickTheme(sector, random));
         List<Planet> planets = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             double along = offsets[i] - length / 2.0;
@@ -545,10 +544,9 @@ public final class GalaxyLayout {
         return planets;
     }
 
-    /** The planet in the middle of a galaxy, where travellers arrive. */
+    /** The spawn planet, at the middle of the world, where new players start. */
     public static Planet arrivalPlanet(long worldSeed) {
-        Galaxy galaxy = Galaxy.current(worldSeed);
-        return planetsInCell(worldSeed, cellOf(galaxy.centerX()), cellOf(Galaxy.CENTER_Y), 0).get(0);
+        return planetsInCell(worldSeed, 0, cellOf(Sector.CENTER_Y), 0).get(0);
     }
 
     /** A size from 0 (smallest) to 1 (biggest): small planets are most common. */
@@ -563,14 +561,14 @@ public final class GalaxyLayout {
         return theme.deepSea() ? PlanetTheme.OCEAN : theme;
     }
 
-    private static PlanetTheme pickTheme(Galaxy galaxy, SplittableRandom random) {
+    private static PlanetTheme pickTheme(Sector sector, SplittableRandom random) {
         int total = 0;
         for (PlanetTheme theme : PlanetTheme.values()) {
-            total += galaxy.themeWeight(theme);
+            total += sector.themeWeight(theme);
         }
         int pick = random.nextInt(total);
         for (PlanetTheme theme : PlanetTheme.values()) {
-            pick -= galaxy.themeWeight(theme);
+            pick -= sector.themeWeight(theme);
             if (pick < 0) {
                 return theme;
             }

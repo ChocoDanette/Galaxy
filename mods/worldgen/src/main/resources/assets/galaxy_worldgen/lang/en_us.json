@@ -1,5 +1,4 @@
 {
-  "galaxy_worldgen.bed.no_sleep_in_space": "Beds don't work out here. If you fall, you'll wake up on the station",
   "biome.galaxy_worldgen.space": "Space",
   "block.galaxy_worldgen.bloom_stem": "Launch Bloom Stem",
   "block.galaxy_worldgen.bloom_leaf": "Launch Bloom Leaf",
@@ -13,11 +12,7 @@
   "block.galaxy_worldgen.homeward_petal": "Homeward Bloom Petal",
   "block.galaxy_worldgen.homeward_core": "Homeward Bloom Heart",
   "galaxy_worldgen.bloom.home_hint": "A Homeward Bloom! Crouch to see the way home, then jump",
-  "galaxy_worldgen.bloom.no_station": "This bloom has nowhere to send you (Galaxy Station isn't installed)",
-  "galaxy_worldgen.clock.bar": "Galaxy %s collapses in %s",
-  "galaxy_worldgen.clock.warning": "Galaxy %s collapses in %s! Anything left in it will be lost.",
-  "galaxy_worldgen.clock.final": "The galaxy collapses in %s...",
-  "galaxy_worldgen.clock.recalled": "Galaxy %s collapsed. You were pulled back home with what you carried.",
-  "galaxy_worldgen.clock.collapsed_away": "Galaxy %s collapsed while you were away. You were brought back home.",
-  "galaxy_worldgen.clock.collapsed": "Galaxy %s is gone. A new one formed: galaxy %s, where %s planets are common. It lasts %s."
+  "galaxy_worldgen.homeward": "The Homeward Bloom carried you back to the spawn planet",
+  "galaxy_worldgen.welcome": "Welcome to the galaxy! You start on the spawn planet, and space goes on forever in every direction. Blue Homeward Blooms on other planets throw you back here.",
+  "galaxy_worldgen.bed.no_sleep_in_space": "You can't sleep in space, but this bed is now where you'll wake up if you die"
 }

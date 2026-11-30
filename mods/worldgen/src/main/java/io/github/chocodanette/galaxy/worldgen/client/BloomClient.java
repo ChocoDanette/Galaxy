@@ -43,8 +43,11 @@ public final class BloomClient {
     private static @Nullable BlockPos lastPad;
     private static @Nullable BloomPath flight;
     private static int flightAge;
-    /** The world the flight started in: a Homeward Bloom's flight ends when you're moved to the station. */
+    /** The world the flight started in: the flight ends if you're moved to another one. */
     private static @Nullable Level flightLevel;
+
+    /** A jump this big (squared) from where the arc put you means the server moved you away. */
+    private static final double TELEPORTED_SQR = 16.0 * 16.0;
 
     private BloomClient() {
     }
@@ -129,8 +132,8 @@ public final class BloomClient {
         GravityFrame frame = player.getData(GravityFrames.FRAME);
         frame.setLaunched(true);
         player.resetFallDistance();
-        if (player.level() != flightLevel) {
-            // Moved to another world mid-flight (a Homeward Bloom reached the station): stop here.
+        if (player.level() != flightLevel || player.position().distanceToSqr(previous) > TELEPORTED_SQR) {
+            // Moved somewhere else mid-flight (a Homeward Bloom reached the spawn planet): stop here.
             flight = null;
             return;
         }

@@ -35,7 +35,7 @@ public final class BloomRides {
     /** How close to a pad a player must be for a request to count. */
     private static final double PAD_REACH = 4.0;
 
-    /** How high a Homeward Bloom throws you before you're carried off to the station. */
+    /** How high a Homeward Bloom throws you before you're carried off to the spawn planet. */
     static final double HOME_RISE = 40.0;
 
     private record Ride(BloomPath path, long startTick, boolean home) {
@@ -44,12 +44,12 @@ public final class BloomRides {
     private static final Map<UUID, Ride> RIDES = new ConcurrentHashMap<>();
 
     /**
-     * What happens at the top of a Homeward Bloom's throw. The Galaxy Station mod sets this to
-     * "bring them to the station"; without it, the throw just ends in space.
+     * What happens at the top of a Homeward Bloom's throw: back to the spawn planet. Another
+     * mod can change where it sends you.
      */
-    private static volatile Consumer<ServerPlayer> homeward;
+    private static volatile Consumer<ServerPlayer> homeward = SpawnPlanet::homeFromBloom;
 
-    /** Called by the Galaxy Station mod: where a Homeward Bloom sends you. */
+    /** Changes where a Homeward Bloom sends you. */
     public static void setHomeward(Consumer<ServerPlayer> action) {
         homeward = action;
     }
@@ -90,7 +90,7 @@ public final class BloomRides {
     }
 
     private static void onRequest(ServerPlayer player, BloomRequestPayload request) {
-        if (!(player.level() instanceof ServerLevel level) || !level.dimension().equals(PlanetGravityLink.GALAXY)) {
+        if (!(player.level() instanceof ServerLevel level) || !PlanetGravityLink.isGalaxy(level)) {
             return;
         }
         BlockPos pad = request.pad();
@@ -106,7 +106,7 @@ public final class BloomRides {
         boolean home = level.getBlockState(pad).is(PlanetBlocks.HOMEWARD_PAD.get());
         if (request.launch()) {
             if (home && homeward == null) {
-                player.sendOverlayMessage(Component.translatable("galaxy_worldgen.bloom.no_station"));
+                player.sendOverlayMessage(Component.translatable("galaxy_worldgen.bloom.no_partner"));
                 return;
             }
             if (!home) {
@@ -136,10 +136,10 @@ public final class BloomRides {
         }
         player.resetFallDistance();
         long age = player.level().getGameTime() - ride.startTick();
-        if (!player.level().dimension().equals(PlanetGravityLink.GALAXY)) {
+        if (!PlanetGravityLink.isGalaxy(player.level())) {
             RIDES.remove(player.getUUID());
         } else if (ride.home() && age >= ride.path().ticks()) {
-            // The top of a Homeward Bloom's throw: off to the station.
+            // The top of a Homeward Bloom's throw: off to the spawn planet.
             RIDES.remove(player.getUUID());
             Consumer<ServerPlayer> action = homeward;
             if (action != null) {

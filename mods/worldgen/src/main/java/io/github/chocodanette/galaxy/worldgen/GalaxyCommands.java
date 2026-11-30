@@ -3,7 +3,6 @@ package io.github.chocodanette.galaxy.worldgen;
 import java.util.List;
 import java.util.Set;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -11,10 +10,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -22,17 +19,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import io.github.chocodanette.galaxy.gravity.GravityField;
 
 /**
- * Operator commands to visit the galaxy for testing. Players get there by jumping off the station
- * (Galaxy Station mod). The commands:
+ * Operator commands to look around the galaxy (the overworld) for testing:
  * <pre>
- * /galaxy go            travel to the current galaxy, landing on its middle planet
- * /galaxy leave         go back to the overworld spawn
- * /galaxy info          what galaxy and planet you're near
- * /galaxy timer         how long until the galaxy collapses
- * /galaxy timer &lt;min&gt;   make it collapse in this many minutes (0 = right now)
- * /galaxy next          collapse it now: everyone inside goes home, a new galaxy forms
+ * /galaxy go            back to the spawn planet
+ * /galaxy info          what sector and planet you're near
  * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
- *                       caves or planet with trees in the galaxy you're in, or onto
+ *                       caves or planet with trees near you, or onto
  *                       the nearest linked Launch Bloom leaf ("bloom") or Homeward
  *                       Bloom leaf ("homeward"); "ember" finds an Ember planet with a
  *                       blaze shrine, "void" a Void planet (with its shrine),
@@ -52,12 +44,6 @@ public final class GalaxyCommands {
         event.getDispatcher().register(Commands.literal("galaxy")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("go").executes(GalaxyCommands::go))
-                .then(Commands.literal("timer")
-                        .executes(GalaxyCommands::timer)
-                        .then(Commands.argument("minutes", IntegerArgumentType.integer(0, 6 * 60))
-                                .executes(ctx -> setTimer(ctx, IntegerArgumentType.getInteger(ctx, "minutes")))))
-                .then(Commands.literal("next").executes(GalaxyCommands::next))
-                .then(Commands.literal("leave").executes(GalaxyCommands::leave))
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
                 .then(Commands.literal("find")
                         .then(Commands.literal("hollow").executes(ctx -> find(ctx, "hollow")))
@@ -103,8 +89,8 @@ public final class GalaxyCommands {
     private static int find(CommandContext<CommandSourceStack> ctx, String kind) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = ctx.getSource().getLevel();
-        if (!level.dimension().equals(PlanetGravityLink.GALAXY) || Galaxy.numberAt(player.getX()) == 0) {
-            ctx.getSource().sendFailure(Component.literal("Go to a galaxy first, with /galaxy go."));
+        if (!PlanetGravityLink.isGalaxy(level)) {
+            ctx.getSource().sendFailure(Component.literal("This world has no planets (is it the overworld?)."));
             return 0;
         }
         long seed = level.getSeed();
@@ -137,7 +123,7 @@ public final class GalaxyCommands {
             }
         }
         if (found == null) {
-            ctx.getSource().sendFailure(Component.literal("No " + kind + " planet near here. Try another galaxy."));
+            ctx.getSource().sendFailure(Component.literal("No " + kind + " planet near here. Travel further and try again."));
             return 0;
         }
         Vec3 spot = found.landingSpot();
@@ -160,8 +146,8 @@ public final class GalaxyCommands {
     private static int findBloom(CommandContext<CommandSourceStack> ctx, boolean home) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = ctx.getSource().getLevel();
-        if (!level.dimension().equals(PlanetGravityLink.GALAXY) || Galaxy.numberAt(player.getX()) == 0) {
-            ctx.getSource().sendFailure(Component.literal("Go to a galaxy first, with /galaxy go."));
+        if (!PlanetGravityLink.isGalaxy(level)) {
+            ctx.getSource().sendFailure(Component.literal("This world has no planets (is it the overworld?)."));
             return 0;
         }
         long seed = level.getSeed();
@@ -185,7 +171,7 @@ public final class GalaxyCommands {
         }
         if (found == null) {
             ctx.getSource().sendFailure(Component.literal((home ? "No Homeward Bloom" : "No Launch Bloom")
-                    + " near here. Try another galaxy."));
+                    + " near here. Travel further and try again."));
             return 0;
         }
         Vec3 spot = found.standSpot().add(found.up().getUnitVec3().scale(0.05));
@@ -206,76 +192,26 @@ public final class GalaxyCommands {
 
     private static int go(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        MinecraftServer server = ctx.getSource().getServer();
-        ServerLevel galaxyLevel = server.getLevel(PlanetGravityLink.GALAXY);
-        if (galaxyLevel == null) {
+        if (!SpawnPlanet.toSpawnPlanet(player)) {
             ctx.getSource().sendFailure(Component.literal(
-                    "The galaxy dimension isn't loaded. Is Galaxy Generation installed on the server?"));
+                    "The overworld has no planets. Is Galaxy Generation installed on the server, and was the world made with it?"));
             return 0;
         }
-        Planet planet = GalaxyLayout.arrivalPlanet(galaxyLevel.getSeed());
-        Vec3 spot = planet.landingSpot();
-        // Gravity first, so it's already there when the player arrives.
-        PlanetGravityLink.addPlanetsAround(galaxyLevel, spot, true);
-        player.teleportTo(galaxyLevel, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0.0F, true);
-        GalaxyClock.markInCurrentGalaxy(player);
-        Galaxy galaxy = Galaxy.current(galaxyLevel.getSeed());
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "Welcome to galaxy %d: %s planets are common here. You're on a %s planet.",
-                galaxy.number(), describe(galaxy), planet.theme().displayName())), false);
-        return 1;
-    }
-
-    private static int timer(CommandContext<CommandSourceStack> ctx) {
-        GalaxyCycle cycle = GalaxyCycle.get(ctx.getSource().getServer());
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "Galaxy %d collapses in %s (it lasts %s in all). The clock only runs while someone is online.",
-                GalaxyCycle.number(), GalaxyClock.duration(cycle.ticksLeft()), GalaxyClock.duration(cycle.life()))),
-                false);
-        return 1;
-    }
-
-    private static int setTimer(CommandContext<CommandSourceStack> ctx, int minutes) {
-        GalaxyClock.setTimeLeft(ctx.getSource().getServer(), Math.max(1, minutes * 60L * 20L));
-        ctx.getSource().sendSuccess(() -> Component.literal(minutes == 0
-                ? "The galaxy collapses now."
-                : "Galaxy " + GalaxyCycle.number() + " now collapses in " + minutes + " minutes."), true);
-        return 1;
-    }
-
-    private static int next(CommandContext<CommandSourceStack> ctx) {
-        GalaxyClock.collapse(ctx.getSource().getServer());
-        return 1;
-    }
-
-    private static int leave(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        MinecraftServer server = ctx.getSource().getServer();
-        ServerLevel overworld = server.overworld();
-        BlockPos spawn = server.getRespawnData().pos();
-        int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ());
-        player.teleportTo(overworld, spawn.getX() + 0.5, y, spawn.getZ() + 0.5, Set.of(), player.getYRot(), 0.0F, true);
+        ctx.getSource().sendSuccess(() -> Component.literal("Back on the spawn planet."), false);
         return 1;
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
-        if (!level.dimension().equals(PlanetGravityLink.GALAXY)) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "You're not in the galaxy. Use /galaxy go to travel there."), false);
+        if (!PlanetGravityLink.isGalaxy(level)) {
+            ctx.getSource().sendSuccess(() -> Component.literal("This world has no planets."), false);
             return 0;
         }
         Vec3 pos = ctx.getSource().getPosition();
-        int number = Galaxy.numberAt(pos.x);
-        if (number == 0) {
-            ctx.getSource().sendSuccess(() -> Component.literal("Deep space: no galaxy here."), false);
-            return 0;
-        }
-        Galaxy galaxy = Galaxy.current(level.getSeed());
+        Sector sector = Sector.at(level.getSeed(), pos.x, pos.z);
         StringBuilder text = new StringBuilder(String.format(
-                "Galaxy %d: %d blocks wide, %d tall, common planets: %s. Collapses in %s.", number,
-                galaxy.radius() * 2, galaxy.thickness() * 2, describe(galaxy),
-                GalaxyClock.duration(GalaxyCycle.get(ctx.getSource().getServer()).ticksLeft())));
+                "Sector %d, %d (%d blocks wide): planets reach %d blocks above and below y %d, common planets: %s.",
+                sector.x(), sector.z(), Sector.SIZE, sector.thickness(), Sector.CENTER_Y, describe(sector)));
         GalaxyLayout.planetsNear(level.getSeed(), pos, 1)
                 .stream()
                 .min(java.util.Comparator.comparingDouble(p -> p.gravityField().distanceToSurface(pos)))
@@ -289,7 +225,7 @@ public final class GalaxyCommands {
         return 1;
     }
 
-    static String describe(Galaxy galaxy) {
-        return String.join(", ", galaxy.favorites().stream().map(PlanetTheme::displayName).toList());
+    static String describe(Sector sector) {
+        return String.join(", ", sector.favorites().stream().map(PlanetTheme::displayName).toList());
     }
 }

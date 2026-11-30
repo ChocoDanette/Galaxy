@@ -33,7 +33,7 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  *
  * <b>Homeward Blooms</b> are a rarer, blue kind: about one big planet in
  * {@code 1 / HOMEWARD_CHANCE} grows one instead of a normal bloom (never the arrival planet).
- * One of its leaves throws you straight up, out of the galaxy and back to the station.
+ * One of its leaves throws you straight up, then back to the spawn planet.
  */
 public final class Blooms {
     /** Leaves per bloom, so the most links a planet can have. */
@@ -71,7 +71,7 @@ public final class Blooms {
      * One leaf of a bloom. {@code pad} is the middle block of the leaf: you stand on top of it.
      * For a linked leaf, {@code partner} is the other planet and {@code partnerLeaf} the index
      * of the leaf it lands on; for a plain leaf, partner is null. {@code home} is true for the
-     * leaf of a Homeward Bloom that throws you back to the station.
+     * leaf of a Homeward Bloom that throws you back to the spawn planet.
      */
     public record Leaf(BlockPos pad, Direction up, Planet partner, int partnerLeaf, boolean home) {
         public boolean linked() {

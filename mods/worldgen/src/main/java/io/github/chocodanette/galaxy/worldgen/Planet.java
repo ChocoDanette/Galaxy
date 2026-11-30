@@ -438,6 +438,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * Every tree block of this planet, leaves first and trunks last, so a trunk always wins
      * where two trees touch. Trees grow out of the ground along the planet's "up".
      */
+    /** Trees keep this far (along x and z) from the top middle of a planet. */
+    static final int LANDING_CLEARING = 4;
+
     public List<TreeBlock> trees() {
         if (!hasTrees()) {
             return List.of();
@@ -495,6 +498,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             int bz = root[2] + up.getStepZ();
             if (materialAt(bx, by, bz) != null || liquidAt(bx, by, bz) || upAt(bx, by, bz) != up
                     || tooClose(roots, root)) {
+                continue;
+            }
+            if (!inside && up == Direction.UP && Math.abs(root[0] - Math.floor(center.x)) <= LANDING_CLEARING
+                    && Math.abs(root[2] - Math.floor(center.z)) <= LANDING_CLEARING) {
+                // The top middle, where players land (the spawn, /galaxy find), stays clear of trees.
                 continue;
             }
 

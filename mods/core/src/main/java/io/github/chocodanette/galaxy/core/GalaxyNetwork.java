@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Single place where Galaxy mods register their network messages.
  *
- * The server is the authority for gravity, generation and ship state. Mods send
+ * The server is the authority for gravity, generation and world state. Mods send
  * that state to players with messages registered here, never the other way round
  * (except player input).
  */

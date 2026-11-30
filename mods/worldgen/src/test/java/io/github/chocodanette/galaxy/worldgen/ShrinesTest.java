@@ -19,9 +19,8 @@ class ShrinesTest {
     private static final long SEED = 123456789L;
 
     private static List<Planet> planetsOfGalaxy(long seed, int number) {
-        GalaxyCycle.setCurrentForTests(number, number);
         List<Planet> planets = new ArrayList<>();
-        GalaxyLayout.allCells(seed).forEach(planets::addAll);
+        GalaxyLayout.allCells(seed, number).forEach(planets::addAll);
         return planets;
     }
 
@@ -29,25 +28,23 @@ class ShrinesTest {
     void voidIsNeverACommonPick() {
         assertFalse(PlanetTheme.COMMON.contains(PlanetTheme.VOID));
         for (int number = 1; number <= 20; number++) {
-            assertFalse(Galaxy.of(SEED, number, number).favorites().contains(PlanetTheme.VOID));
+            assertFalse(Sector.of(SEED, number, -number).favorites().contains(PlanetTheme.VOID));
         }
     }
 
     @Test
     void everyGalaxyHasAFewFarVoidPlanetsAndEmberShrines() {
         int galaxiesWithEmber = 0;
-        for (int number = 1; number <= 5; number++) {
-            Galaxy galaxy = Galaxy.of(SEED, number, number);
+        // Area 1 is around the spawn, where Void planets never appear; the others are far out.
+        for (int number = 2; number <= 6; number++) {
             int voids = 0;
             int ember = 0;
             List<Planet> planets = planetsOfGalaxy(SEED, number);
             for (Planet p : planets) {
                 if (p.theme() == PlanetTheme.VOID) {
                     voids++;
-                    double across = Math.hypot(p.center().x - galaxy.centerX(), p.center().z) / galaxy.radius();
-                    double up = (p.center().y - Galaxy.CENTER_Y) / galaxy.thickness();
-                    assertTrue(Math.sqrt(across * across + up * up) > GalaxyLayout.VOID_MIN_DISTANCE - 0.2,
-                            "void planet too close to the middle: " + p);
+                    assertTrue(Math.hypot(p.center().x, p.center().z) > GalaxyLayout.VOID_MIN_DISTANCE - 100,
+                            "void planet too close to the spawn: " + p);
                     assertNotEquals(GravityField.Shape.HOLLOW, p.shape());
                 }
                 if (Shrines.of(p) == Shrines.Kind.EMBER) {
@@ -68,8 +65,7 @@ class ShrinesTest {
     @Test
     void arrivalPlanetNeverHasAShrine() {
         for (int number = 1; number <= 50; number++) {
-            GalaxyCycle.setCurrentForTests(number, number);
-            Planet arrival = GalaxyLayout.arrivalPlanet(SEED);
+            Planet arrival = GalaxyLayout.arrivalPlanet(SEED + number);
             assertEquals(null, Shrines.of(arrival), "galaxy " + number);
             assertNotEquals(PlanetTheme.VOID, arrival.theme());
         }

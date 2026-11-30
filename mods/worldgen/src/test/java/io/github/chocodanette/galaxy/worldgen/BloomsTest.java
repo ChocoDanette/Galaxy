@@ -25,8 +25,7 @@ class BloomsTest {
     private static List<Planet> planets(int first, int last) {
         List<Planet> planets = new ArrayList<>();
         for (int number = first; number <= last; number++) {
-            GalaxyCycle.setCurrentForTests(number, number);
-            GalaxyLayout.allCells(SEED).forEach(planets::addAll);
+            GalaxyLayout.allCells(SEED, number).forEach(planets::addAll);
         }
         return planets;
     }
@@ -129,7 +128,6 @@ class BloomsTest {
         int big = 0;
         int homeward = 0;
         for (int number = 1; number <= 3; number++) {
-          GalaxyCycle.setCurrentForTests(number, number);
           Planet arrival = GalaxyLayout.arrivalPlanet(SEED);
           for (Planet planet : planets(number, number)) {
             if (!Blooms.canGrowBloom(planet)) {

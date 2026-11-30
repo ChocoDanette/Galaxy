@@ -69,6 +69,15 @@ public final class PlanetGravityData extends SavedData {
         setDirty();
     }
 
+    /** Removes every planet that matches. Returns true when any was removed. */
+    public boolean removeIf(java.util.function.Predicate<GravityField> filter) {
+        boolean removed = fields.removeIf(filter);
+        if (removed) {
+            setDirty();
+        }
+        return removed;
+    }
+
     /** Removes the field at a 0-based index. Returns false when the index is out of range. */
     public boolean remove(int index) {
         if (index < 0 || index >= fields.size()) {
