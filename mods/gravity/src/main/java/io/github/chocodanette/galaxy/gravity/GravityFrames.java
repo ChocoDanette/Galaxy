@@ -207,14 +207,39 @@ public final class GravityFrames {
     static final float CUBE_LIGHTER_DEGREES = 15.0F;
     static final float HOLLOW_LIGHTER_DEGREES = 10.0F;
 
-    /** The share of a switch's turn the view does not follow, for a planet. */
-    static float lookShare(GravityField field) {
+    /**
+     * The share of a switch's turn the view does not follow, for a planet at a position. On a
+     * hollow planet's surfaces (outside or inside) the camera feels like a normal planet of the
+     * same shape; only around the entrances through its top and bottom does it turn faster.
+     */
+    static float lookShare(GravityField field, Vec3 pos) {
         float degrees = switch (field.shape()) {
-            case HOLLOW, HOLLOW_CUBE -> HOLLOW_LIGHTER_DEGREES;
+            case HOLLOW -> nearHollowEntrance(field, pos) ? HOLLOW_LIGHTER_DEGREES : ROUND_LIGHTER_DEGREES;
+            case HOLLOW_CUBE -> nearHollowEntrance(field, pos) ? HOLLOW_LIGHTER_DEGREES : CUBE_LIGHTER_DEGREES;
             case CUBE, ROUNDED_CUBE -> CUBE_LIGHTER_DEGREES;
             default -> ROUND_LIGHTER_DEGREES;
         };
         return degrees / 90.0F;
+    }
+
+    /** How far around a hollow planet's entrance (blocks) the faster camera turns still apply. */
+    static final double ENTRANCE_MARGIN = 3.0;
+
+    /**
+     * True near one of a hollow planet's entrances: close to the tunnel through its top and
+     * bottom, and in or near the shell (not out on the far inside or outside ground).
+     */
+    static boolean nearHollowEntrance(GravityField field, Vec3 pos) {
+        double thickness = GravityField.hollowShellThickness(field.radius());
+        double rx = pos.x - field.center().x;
+        double ry = pos.y - field.center().y;
+        double rz = pos.z - field.center().z;
+        double across = Math.sqrt(rx * rx + rz * rz);
+        if (across > GravityField.hollowTunnelRadius(field.radius()) + thickness + ENTRANCE_MARGIN) {
+            return false;
+        }
+        double height = Math.abs(ry);
+        return height >= field.innerRadius() - ENTRANCE_MARGIN && height <= field.radius() + ENTRANCE_MARGIN;
     }
 
     /**
@@ -359,7 +384,7 @@ public final class GravityFrames {
         // players feel sick. GravityFrame#setTrueUp can turn it back on.)
         frame.setTrueUp(null);
         frame.setLookShare(pull.isPresent() && pull.get().inField() && !pull.get().floating()
-                ? lookShare(pull.get().field()) : 0.0F);
+                ? lookShare(pull.get().field(), entity.position()) : 0.0F);
         Vec3 planetUp = pull.map(GravityMath.Pull::down).orElse(GravityMath.VANILLA_DOWN).scale(-1);
         if (pull.isPresent() && pull.get().floating()) {
             // Floating round a gateway planet: turn smoothly with it, no steps.
