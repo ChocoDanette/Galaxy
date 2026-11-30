@@ -168,8 +168,12 @@ public final class GravityFrames {
         }
         afterTurn(entity, axisBefore);
         if (frame.isLaunched() || inOpenSpace(entity, world)) {
-            // A charged jump lands softly, and drifting between planets isn't a fall.
-            // (Falls on a planet's sides are measured along the entity's down: EntityGroundMixin.)
+            // A charged jump lands softly, and coming down from space isn't a fall: both stay
+            // harmless until you touch ground (see EntityGroundMixin, which also measures falls
+            // on a planet's sides along the entity's down).
+            frame.setArriving(true);
+        }
+        if (frame.isArriving()) {
             entity.resetFallDistance();
         }
     }
@@ -385,7 +389,7 @@ public final class GravityFrames {
             frame.setStepUp(null);
             return frame.up();
         }
-        var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenter());
+        var pull = GravityMath.pull(world, entity.position(), Double.NaN, frame.holdCenterForPull());
         pull.filter(GravityMath.Pull::inField).ifPresent(p -> frame.setHoldCenter(p.field().center()));
         // Gravity and the camera use block directions on every shape: the view only turns when
         // gravity switches. (The view tilt that followed a round planet's curve is off: it made

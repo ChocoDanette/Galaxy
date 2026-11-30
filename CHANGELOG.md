@@ -47,8 +47,11 @@ released together. Install all jars of the same version on both the server and t
   disappearing.
 - Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,
   and other mods' blocks) now work on every face of a planet, not only on top.
-- Falling onto a planet's side or underside now hurts like falling onto its top. Drifting
-  between planets still doesn't count as a fall.
+- Falling onto a planet's side or underside now hurts like falling onto its top. Coming down
+  from space or from a charged jump never hurts: the fall only counts once you have touched
+  ground.
+- During a charged jump, the planet you fly toward takes over as soon as it is the closer
+  one, instead of the planet you left holding on to you where their ranges overlap.
 - Jumping in a tunnel on a planet's side no longer hurts as if your head were in the wall.
 - Fire and lava damage no longer shoves you in a random direction (it could knock you off
   the planet).

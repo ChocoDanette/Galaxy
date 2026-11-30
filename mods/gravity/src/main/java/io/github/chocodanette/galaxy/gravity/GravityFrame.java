@@ -212,6 +212,24 @@ public final class GravityFrame {
     private int chargeTicks;
     /** True from a charged jump until landing: half pull, little air drag. */
     private boolean launched;
+    /** Came from space or a charged jump and hasn't touched ground yet: landing doesn't hurt. */
+    private boolean arriving;
+
+    public boolean isArriving() {
+        return arriving;
+    }
+
+    public void setArriving(boolean arriving) {
+        this.arriving = arriving;
+    }
+
+    /**
+     * The planet to favor where ranges overlap: the one you were on, except during a charged
+     * jump, when the planet you fly toward should win as soon as it's the closer one.
+     */
+    public Vec3 holdCenterForPull() {
+        return launched ? null : holdCenter;
+    }
 
     /** Counts crouch ticks while charging, back to 0 otherwise. Returns the new count. */
     public int updateCharge(boolean charging) {

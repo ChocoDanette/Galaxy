@@ -93,7 +93,7 @@ public abstract class EntityGroundMixin {
         if (down != null) {
             ya = -position().subtract(galaxy$fallStart).dot(down.getUnitVec3());
         }
-        ((EntityAccess) self).galaxy$checkFallDamage(ya, onGround, state, pos);
+        galaxy$checkFall(self, ya, onGround, state, pos);
     }
 
     /** Same for players on the server, which get their moves from the player's game. */
@@ -105,6 +105,21 @@ public abstract class EntityGroundMixin {
         Direction down = galaxy$down();
         if (down != null) {
             ya = -new Vec3(xa, yaArg, za).dot(down.getUnitVec3());
+        }
+        galaxy$checkFall(self, ya, onGround, state, pos);
+    }
+
+    @Unique
+    private void galaxy$checkFall(Entity self, double ya, boolean onGround,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+        GravityFrame frame = GravityFrames.of(self);
+        if (frame != null && frame.isArriving()) {
+            // Down from space or a charged jump: no fall until you've touched ground.
+            self.resetFallDistance();
+            ya = 0.0;
+            if (onGround) {
+                frame.setArriving(false);
+            }
         }
         ((EntityAccess) self).galaxy$checkFallDamage(ya, onGround, state, pos);
     }
