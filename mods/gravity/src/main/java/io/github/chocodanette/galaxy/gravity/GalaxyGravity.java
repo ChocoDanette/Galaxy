@@ -26,6 +26,7 @@ public final class GalaxyGravity {
     public GalaxyGravity(IEventBus modEventBus, ModContainer modContainer) {
         PlanetSync.register(modEventBus);
         GravityFrames.register(modEventBus);
+        BlockFacings.register(modEventBus);
         GravityApplier.register();
         PlanetCommands.register();
         CaveMoves.register();

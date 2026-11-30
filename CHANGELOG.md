@@ -9,6 +9,10 @@ released together. Install all jars of the same version on both the server and t
 - Giant planets: balls (radius 40 to 110) and rounded cubes (half size 40 to 90), each
   filling a 288-block space of its own, about a dozen per galaxy. `/galaxy find giant` takes
   you to the nearest one.
+- Blocks that face their planet can be turned when placed, like logs: the side you click
+  decides, so grass, crops or a furnace placed on a wall stand out of the wall. Blocks nobody
+  turned keep facing the planet. Turns are saved with the chunk and sent to every player;
+  a block moved by a piston faces its planet again.
 - Farming on every face of a planet: a hoe tills grass and dirt on a planet's side or
   underside, and wheat, carrots, potatoes, beetroot and torchflowers planted there grow out
   of the planet, with the usual drops.

@@ -19,6 +19,12 @@ public final class GalaxyGravityClient {
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();
         GravityFrames.CAMERA_OWNER = entity -> entity == Minecraft.getInstance().player;
+        io.github.chocodanette.galaxy.gravity.BlockFacings.redraw = pos -> {
+            var level = Minecraft.getInstance().level;
+            if (level != null) {
+                level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+            }
+        };
         GravityFrames.BIG_STEP = entity -> entity != Minecraft.getInstance().player
                 || Minecraft.getInstance().options.autoJump().get();
     }

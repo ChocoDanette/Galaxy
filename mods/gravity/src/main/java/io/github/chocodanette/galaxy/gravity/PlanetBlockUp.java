@@ -39,9 +39,18 @@ public final class PlanetBlockUp {
     private PlanetBlockUp() {
     }
 
-    /** Which way is "down" for this block: toward the planet if it's tagged, otherwise world down. */
+    /**
+     * Which way is "down" for this block: the way a player turned it ({@link BlockFacings}),
+     * else toward the planet if it's tagged, otherwise world down.
+     */
     public static Direction downFor(BlockGetter level, BlockPos pos, BlockState state) {
-        // Planets first: block shapes are also asked for while the game starts, before tags exist.
+        // A real level first: block shapes are also asked for while the game starts, before tags exist.
+        if (level instanceof net.minecraft.world.level.Level real && state.is(FACES_PLANET)) {
+            Direction chosen = BlockFacings.get(real, pos);
+            if (chosen != null) {
+                return chosen;
+            }
+        }
         GravityWorld world = PlanetFluids.worldOf(level);
         if (world == null || !state.is(FACES_PLANET)) {
             return Direction.DOWN;

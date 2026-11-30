@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BiomeFreezeMixin",
+    "BlockItemFacingMixin",
     "BlockShapeMixin",
     "CropBlockMixin",
     "DefaultRandomPosMixin",
@@ -18,6 +19,7 @@
     "GroundPathNavigationMixin",
     "ItemAimMixin",
     "LandRandomPosMixin",
+    "LevelChunkFacingMixin",
     "LineOfSightMixin",
     "LivingEntityAccess",
     "LivingEntityMixin",
