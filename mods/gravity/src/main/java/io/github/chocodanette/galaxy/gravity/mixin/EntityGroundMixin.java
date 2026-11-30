@@ -208,6 +208,20 @@ public abstract class EntityGroundMixin {
         }
     }
 
+    /**
+     * When a player is hurt, the server sends them its own idea of their motion so knockback
+     * shows. For players the server doesn't move, that idea is stale: lava, fire and magma
+     * (which give no knockback) then flung the player off the planet. Use the motion their game
+     * last reported instead; knockback, when there is any, is added on top afterwards.
+     */
+    @Inject(method = "markHurt", at = @At("HEAD"))
+    private void galaxy$hurtWithKnownMotion(CallbackInfo ci) {
+        if (galaxy$self() instanceof net.minecraft.server.level.ServerPlayer player
+                && !GravityFrames.worldFor(player).fields().isEmpty()) {
+            player.setDeltaMovement(player.getKnownMovement());
+        }
+    }
+
     /** Footsteps count the distance walked across the ground under you, not across world x and z. */
     @Redirect(method = "applyMovementEmissionAndPlaySound", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/phys/Vec3;horizontalDistance()D"))

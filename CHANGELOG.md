@@ -51,6 +51,9 @@ released together. Install all jars of the same version on both the server and t
   mycelium, short grass and cornflowers). Planets already generated keep air where they were.
 
 ### Fixed
+- Lava, fire and magma damage on a planet's side or underside no longer flings you off the
+  planet. Being hurt makes the server send you its idea of your speed, which for players
+  on a planet was out of date; it now uses the speed your game last reported.
 - On a server, travelling fast between planets could stop you dead: the server's
   "moved too quickly" check (about 10 blocks a tick) sent you back. It's skipped in
   dimensions with planets, as in single player.
