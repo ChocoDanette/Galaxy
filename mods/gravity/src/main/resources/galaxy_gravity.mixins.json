@@ -5,10 +5,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BiomeFreezeMixin",
+    "BlockShapeMixin",
+    "CropBlockMixin",
     "DefaultRandomPosMixin",
     "EatBlockGoalMixin",
     "EntityMixin",
     "FallingBlockMixin",
+    "FarmlandBlockMixin",
     "FlowingFluidMixin",
     "FluidEyesMixin",
     "GroundPathNavigationMixin",
@@ -27,18 +30,21 @@
     "PlayerMixin",
     "PlayerPickupMixin",
     "ServerGamePacketListenerImplMixin",
+    "SpreadingSnowyBlockMixin",
     "SwimMixin",
-    "UseOnContextMixin"
+    "UseOnContextMixin",
+    "VegetationBlockMixin"
   ],
   "client": [
     "client.CameraMixin",
     "client.ClientLevelMixin",
     "client.FluidRendererMixin",
-    "client.FrustumMixin",
     "client.FreeParticleMixin",
+    "client.FrustumMixin",
     "client.ItemEntityRendererMixin",
     "client.LevelExtractorMixin",
     "client.LocalPlayerMixin",
+    "client.ModelBlockRendererMixin",
     "client.ParticleMixin",
     "client.SkyRendererMixin"
   ],

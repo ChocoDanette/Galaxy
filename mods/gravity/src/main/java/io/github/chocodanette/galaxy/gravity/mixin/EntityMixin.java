@@ -222,6 +222,11 @@ public abstract class EntityMixin {
             return;
         }
         GravityMath.Pull itemPull = pull.get();
+        if (self instanceof FallingBlockEntity && itemPull.inField()) {
+            galaxy$fallStraight(world, itemPull, gravity);
+            ci.cancel();
+            return;
+        }
         if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
                 && itemPull.inField()) {
             // Resting on a block (or always, in step gravity), pull straight into a block face. Near a cube's
@@ -234,6 +239,32 @@ public abstract class EntityMixin {
         galaxy$itemPull = itemPull;
         setDeltaMovement(getDeltaMovement().add(itemPull.down().scale(gravity * itemPull.scale())));
         ci.cancel();
+    }
+
+    /**
+     * Sand, gravel and the like fall straight along the "down" of the block they are in (the
+     * same down the block uses when it decides to fall, see FallingBlockMixin), centered in
+     * that block's column. Falling along the slanted pull near an edge between two faces made
+     * them land half in one block and half in the next: the landed block saw open space below
+     * it, fell again, and so on forever.
+     */
+    @Unique
+    private void galaxy$fallStraight(io.github.chocodanette.galaxy.gravity.GravityWorld world,
+            GravityMath.Pull pull, double gravity) {
+        Entity self = galaxy$self();
+        Vec3 center = self.getBoundingBox().getCenter();
+        BlockPos cell = BlockPos.containing(center);
+        Direction down = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world, cell);
+        Vec3 d = down.getUnitVec3();
+        Vec3 middle = Vec3.atCenterOf(cell);
+        Vec3 shift = middle.subtract(center);
+        shift = shift.subtract(d.scale(shift.dot(d)));
+        if (shift.lengthSqr() > 1.0E-8) {
+            self.setPos(self.position().add(shift));
+        }
+        double along = Math.max(0.0, getDeltaMovement().dot(d));
+        galaxy$itemPull = new GravityMath.Pull(d, pull.scale(), pull.field(), true);
+        setDeltaMovement(d.scale(along + gravity * pull.scale()));
     }
 
     /**
@@ -269,8 +300,15 @@ public abstract class EntityMixin {
             setDeltaMovement(movement.subtract(along.scale(1.0 - slip)));
         }
         if (self instanceof FallingBlockEntity falling && self.level() instanceof ServerLevel level && falling.isAlive()) {
-            BlockPos pos = self.blockPosition();
+            BlockPos pos = BlockPos.containing(self.getBoundingBox().getCenter());
             BlockState state = falling.getBlockState();
+            Direction landDown = Direction.getApproximateNearest(down.x, down.y, down.z);
+            if (net.minecraft.world.level.block.FallingBlock.isFree(level.getBlockState(pos.relative(landDown)))) {
+                // Not resting on anything along its down yet: keep falling instead of landing
+                // somewhere it would only fall from again.
+                setOnGround(false);
+                return;
+            }
             if (level.getBlockState(pos).canBeReplaced() && level.setBlock(pos, state, 3)) {
                 falling.discard();
             } else {

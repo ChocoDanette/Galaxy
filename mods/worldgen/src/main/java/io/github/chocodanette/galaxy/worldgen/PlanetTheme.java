@@ -10,20 +10,20 @@ import net.minecraft.world.level.block.Blocks;
  * What a planet is made of, from the outside in. Blocks are looked up lazily so the
  * generation rules can be unit tested without starting Minecraft.
  *
- * Blocks that fall (sand, gravel) only go on the top of a planet: elsewhere they would
- * drop off into space as soon as something next to them changed.
+ * Blocks that fall (sand, gravel) cover every face: they fall toward the planet, so they
+ * stay put. Grass, mycelium and plants are turned to face the planet by the Gravity mod.
  */
 public enum PlanetTheme {
-    VERDANT("verdant", () -> Blocks.GRASS_BLOCK, () -> PlanetBlocks.PLANET_TURF.get(), () -> Blocks.DIRT,
+    VERDANT("verdant", () -> Blocks.GRASS_BLOCK, () -> Blocks.GRASS_BLOCK, () -> Blocks.DIRT,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.020, new int[] {6, 5, 4, 2, 2, 2, 1}),
-    DUNE("dune", () -> Blocks.SAND, () -> Blocks.SANDSTONE, () -> Blocks.SANDSTONE,
+    DUNE("dune", () -> Blocks.SAND, () -> Blocks.SAND, () -> Blocks.SANDSTONE,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.SMOOTH_SANDSTONE,
             0.018, new int[] {3, 3, 2, 5, 2, 1, 1}),
     FROST("frost", () -> Blocks.SNOW_BLOCK, () -> Blocks.SNOW_BLOCK, () -> Blocks.PACKED_ICE,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.BLUE_ICE,
             0.016, new int[] {3, 5, 2, 1, 1, 4, 1}),
-    ROCKY("rocky", () -> Blocks.GRAVEL, () -> Blocks.ANDESITE, () -> Blocks.TUFF,
+    ROCKY("rocky", () -> Blocks.GRAVEL, () -> Blocks.GRAVEL, () -> Blocks.TUFF,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.028, new int[] {4, 7, 6, 2, 3, 1, 1}),
     EMBER("ember", () -> Blocks.BLACKSTONE, () -> Blocks.BLACKSTONE, () -> Blocks.BASALT,
@@ -32,10 +32,10 @@ public enum PlanetTheme {
     MOSSY("mossy", () -> Blocks.MOSS_BLOCK, () -> Blocks.MOSS_BLOCK, () -> Blocks.ROOTED_DIRT,
             () -> Blocks.TUFF, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.018, new int[] {4, 3, 7, 1, 1, 3, 1}),
-    CANYON("canyon", () -> Blocks.RED_SAND, () -> Blocks.TERRACOTTA, () -> Blocks.DYED_TERRACOTTA.orange(),
+    CANYON("canyon", () -> Blocks.RED_SAND, () -> Blocks.RED_SAND, () -> Blocks.DYED_TERRACOTTA.orange(),
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.DYED_TERRACOTTA.red(),
             0.020, new int[] {3, 3, 3, 6, 2, 1, 1}),
-    FUNGAL("fungal", () -> Blocks.MYCELIUM, () -> PlanetBlocks.FUNGAL_TURF.get(), () -> Blocks.DIRT,
+    FUNGAL("fungal", () -> Blocks.MYCELIUM, () -> Blocks.MYCELIUM, () -> Blocks.DIRT,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.018, new int[] {5, 4, 4, 2, 3, 2, 1}),
     CRYSTAL("crystal", () -> Blocks.CALCITE, () -> Blocks.CALCITE, () -> Blocks.CALCITE,
@@ -52,7 +52,7 @@ public enum PlanetTheme {
      * Water planets: a shallow ocean over every face, grassy islands where the hills rise out
      * of it, and a sandy seabed with clay. A prismarine heart deep inside.
      */
-    OCEAN("ocean", () -> Blocks.GRASS_BLOCK, () -> PlanetBlocks.PLANET_TURF.get(), () -> Blocks.DIRT,
+    OCEAN("ocean", () -> Blocks.GRASS_BLOCK, () -> Blocks.GRASS_BLOCK, () -> Blocks.DIRT,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.PRISMARINE,
             0.018, new int[] {5, 4, 6, 2, 2, 5, 1},
             () -> Blocks.WATER, () -> Blocks.SAND, () -> Blocks.CLAY),

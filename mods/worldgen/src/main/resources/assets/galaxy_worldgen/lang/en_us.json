@@ -1,10 +1,6 @@
 {
   "galaxy_worldgen.bed.no_sleep_in_space": "Beds don't work out here. If you fall, you'll wake up on the station",
   "biome.galaxy_worldgen.space": "Space",
-  "block.galaxy_worldgen.planet_turf": "Planet Turf",
-  "block.galaxy_worldgen.fungal_turf": "Fungal Turf",
-  "block.galaxy_worldgen.planet_grass": "Planet Grass",
-  "block.galaxy_worldgen.starbloom": "Starbloom",
   "block.galaxy_worldgen.bloom_stem": "Launch Bloom Stem",
   "block.galaxy_worldgen.bloom_leaf": "Launch Bloom Leaf",
   "block.galaxy_worldgen.bloom_pad": "Launch Bloom Pad",
@@ -23,11 +19,5 @@
   "galaxy_worldgen.clock.final": "The galaxy collapses in %s...",
   "galaxy_worldgen.clock.recalled": "Galaxy %s collapsed. You were pulled back home with what you carried.",
   "galaxy_worldgen.clock.collapsed_away": "Galaxy %s collapsed while you were away. You were brought back home.",
-  "galaxy_worldgen.clock.collapsed": "Galaxy %s is gone. A new one formed: galaxy %s, where %s planets are common. It lasts %s.",
-  "block.galaxy_worldgen.planet_grass_block": "Planet Grass Block",
-  "block.galaxy_worldgen.planet_farmland": "Planet Farmland",
-  "block.galaxy_worldgen.planet_wheat": "Wheat",
-  "block.galaxy_worldgen.planet_carrots": "Carrots",
-  "block.galaxy_worldgen.planet_potatoes": "Potatoes",
-  "block.galaxy_worldgen.planet_beetroots": "Beetroots"
+  "galaxy_worldgen.clock.collapsed": "Galaxy %s is gone. A new one formed: galaxy %s, where %s planets are common. It lasts %s."
 }

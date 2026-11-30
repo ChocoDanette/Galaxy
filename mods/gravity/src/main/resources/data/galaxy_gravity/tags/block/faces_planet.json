@@ -1,0 +1,16 @@
+{
+  "values": [
+    "minecraft:grass_block",
+    "minecraft:mycelium",
+    "minecraft:podzol",
+    "minecraft:farmland",
+    "minecraft:wheat",
+    "minecraft:carrots",
+    "minecraft:potatoes",
+    "minecraft:beetroots",
+    "minecraft:torchflower_crop",
+    "minecraft:short_grass",
+    "minecraft:fern",
+    "#minecraft:small_flowers"
+  ]
+}

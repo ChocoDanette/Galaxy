@@ -6,17 +6,33 @@ released together. Install all jars of the same version on both the server and t
 ## 0.3.0
 
 ### Added
-- Farming on every face of a planet: a hoe tills any open side of grass or dirt, and wheat,
-  carrots, potatoes and beetroot planted there grow out of that side with the usual drops.
-- Planet grass block: grass whose top faces any side. New planets use it on their sides and
-  underside, so they look grassy all around.
+- Farming on every face of a planet: a hoe tills grass and dirt on a planet's side or
+  underside, and wheat, carrots, potatoes, beetroot and torchflowers planted there grow out
+  of the planet, with the usual drops.
 
 ### Changed
+- Grass, mycelium, podzol, farmland, crops, short grass, ferns and small flowers are plain
+  vanilla blocks turned to face the planet they are on (drawn, selected and behaving along the
+  planet's up). Other mods can add blocks to the `galaxy_gravity:faces_planet` block tag.
+- Grass and mycelium spread and die along the planet's up, so whole planets stay green.
 - Sheep eat grass and regrow their wool on every face of a planet.
+- Dune, rocky and canyon planets are covered in sand, gravel and red sand on every face, not
+  only on top.
+- Sand, gravel and other falling blocks fall straight along the down of the block they are
+  in, the same down water uses.
+
+### Removed
+- Planet Turf, Fungal Turf, Planet Grass and Starbloom (replaced by turned vanilla grass,
+  mycelium, short grass and cornflowers). Planets already generated keep air where they were.
+
+### Fixed
+- Sand placed on the edge between two faces of a planet no longer keeps appearing and
+  disappearing.
 
 ### Known issues
 - Crops in the galaxy need a torch or glowstone nearby to grow (there is no sun).
-- Saplings, sugar cane, bamboo, cactus, pumpkins and melons still grow toward the world's up.
+- Saplings, sugar cane, bamboo, cactus, pumpkins, melons and mushrooms still grow toward the
+  world's up.
 
 ## 0.2.0
 
