@@ -6,6 +6,8 @@ released together. Install all jars of the same version on both the server and t
 ## 0.3.0
 
 ### Added
+- `/galaxy debug ground` (operators): shows what the server thinks of the ground under you
+  (standing or not, which way you're turned, the block whose effects apply to you).
 - Giant planets: balls (radius 40 to 110) and rounded cubes (half size 40 to 90), each
   filling a 288-block space of its own, about a dozen per galaxy. `/galaxy find giant` takes
   you to the nearest one.
@@ -46,6 +48,9 @@ released together. Install all jars of the same version on both the server and t
   mycelium, short grass and cornflowers). Planets already generated keep air where they were.
 
 ### Fixed
+- Far out in a big planet's range (about 17 blocks or more above its ground, so mostly on
+  giant planets) gravity could lose its direction and turn you to a random side, often
+  away from the planet, so you couldn't reach it. Down now always points at the planet.
 - Sand placed on the edge between two faces of a planet no longer keeps appearing and
   disappearing.
 - Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,

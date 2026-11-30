@@ -1,5 +1,6 @@
 package io.github.chocodanette.galaxy.gravity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,5 +24,16 @@ class GravityRangeTest {
         GravityField planet = new GravityField(Vec3.ZERO, 20, 60, 1);
         assertTrue(planet.contains(new Vec3(0, 0, 59.9)));
         assertFalse(planet.contains(new Vec3(35, 35, 35)));
+    }
+
+    @Test
+    void farOutInABigRangeDownStillPointsAtThePlanet() {
+        // 30 blocks above a giant's ground the blend weights are tiny; down must not vanish.
+        GravityField giant = new GravityField(Vec3.ZERO, 80, 115, 1, GravityField.Shape.ROUNDED_CUBE);
+        GravityWorld world = GravityWorld.of(java.util.List.of(giant));
+        for (double height : new double[] {85, 100, 110, 114}) {
+            Vec3 down = GravityMath.pull(world, new Vec3(0, height, 0), Double.NaN, null).orElseThrow().down();
+            assertEquals(-1.0, down.y, 1.0E-9, "at " + height);
+        }
     }
 }

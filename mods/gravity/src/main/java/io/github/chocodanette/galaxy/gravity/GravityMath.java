@@ -157,7 +157,11 @@ public final class GravityMath {
             }
         }
         if (dominant != null) {
-            Vec3 down = sum.length() > 1.0E-6 * totalWeight ? sum.normalize()
+            // Average first: far from the ground the weights are tiny, and Minecraft's
+            // normalize() turns anything shorter than 1e-5 into zero (no down at all).
+            Vec3 average = sum.scale(1.0 / totalWeight);
+            double length = average.length();
+            Vec3 down = length > 1.0E-6 ? average.scale(1.0 / length)
                     : downDirection(dominant, pos, VANILLA_DOWN);
             force = force.scale(1.0 / totalWeight);
             // A floating planet may push (negative); a normal one only pulls.
