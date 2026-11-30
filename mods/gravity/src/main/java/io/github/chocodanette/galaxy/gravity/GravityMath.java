@@ -188,7 +188,7 @@ public final class GravityMath {
     static double blendWeight(GravityField field, Vec3 pos, Vec3 holdCenter) {
         double distance = Math.max(0.0, Math.abs(field.distanceToSurface(pos)));
         double weight = 1.0 / Math.pow(distance + 1.0, BLEND_POWER);
-        double edge = (field.range() - pos.distanceTo(field.center())) / EDGE_FADE;
+        double edge = field.rangeDepth(pos) / EDGE_FADE;
         if (edge < 1.0) {
             double t = Math.max(0.0, edge);
             // Never quite zero, so a lone range still pulls right up to its edge.

@@ -167,8 +167,9 @@ public final class GravityFrames {
             turnYaw(entity, yawChange);
         }
         afterTurn(entity, axisBefore);
-        if (tilted(entity) != null || frame.isLaunched()) {
-            // Vanilla measures falls along world "down", which is wrong on a planet's side.
+        if (frame.isLaunched() || inOpenSpace(entity, world)) {
+            // A charged jump lands softly, and drifting between planets isn't a fall.
+            // (Falls on a planet's sides are measured along the entity's down: EntityGroundMixin.)
             entity.resetFallDistance();
         }
     }

@@ -101,7 +101,28 @@ public record GravityField(Vec3 center, double radius, double range, double stre
 
     /** True when the position is inside this field's reach. */
     public boolean contains(Vec3 pos) {
-        return pos.distanceToSqr(center) <= range * range;
+        return rangeDepth(pos) >= 0.0;
+    }
+
+    /**
+     * Whether the range follows the planet's shape: balls, cubes and rounded cubes reach the
+     * same distance past their ground everywhere, so a cube's corners are covered as well as its
+     * faces. Other shapes keep a ball-shaped range around their center.
+     */
+    public boolean shapedRange() {
+        return shape == Shape.SPHERE || shape == Shape.CUBE || shape == Shape.ROUNDED_CUBE;
+    }
+
+    /**
+     * How far inside the edge of the range a position is, in blocks (negative outside). For a
+     * shaped range the edge is {@code range - radius} blocks past the ground, which is exactly
+     * {@code range} from the center straight above a face.
+     */
+    public double rangeDepth(Vec3 pos) {
+        if (shapedRange()) {
+            return (range - radius) - distanceToSurface(pos);
+        }
+        return range - pos.distanceTo(center);
     }
 
     /**

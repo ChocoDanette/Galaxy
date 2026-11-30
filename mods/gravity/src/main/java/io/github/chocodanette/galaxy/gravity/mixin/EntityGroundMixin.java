@@ -73,6 +73,42 @@ public abstract class EntityGroundMixin {
         self.setOnGroundWithMovement(onGround, horizontalCollision, movement);
     }
 
+    @Unique
+    private Vec3 galaxy$fallStart = Vec3.ZERO;
+
+    @Inject(method = "move", at = @At("HEAD"))
+    private void galaxy$rememberStart(MoverType type, Vec3 delta, CallbackInfo ci) {
+        galaxy$fallStart = position();
+    }
+
+    /**
+     * Falls count along the entity's own down, so dropping onto a planet's side hurts like
+     * dropping onto its top. Vanilla is told the move along down as if it were world y.
+     */
+    @Redirect(method = "move", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
+    private void galaxy$fallAlongDown(Entity self, double ya, boolean onGround,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+        Direction down = galaxy$down();
+        if (down != null) {
+            ya = -position().subtract(galaxy$fallStart).dot(down.getUnitVec3());
+        }
+        ((EntityAccess) self).galaxy$checkFallDamage(ya, onGround, state, pos);
+    }
+
+    /** Same for players on the server, which get their moves from the player's game. */
+    @Redirect(method = "doCheckFallDamage", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
+    private void galaxy$playerFallAlongDown(Entity self, double ya, boolean onGround,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, double xa, double yaArg, double za,
+            boolean onGroundArg) {
+        Direction down = galaxy$down();
+        if (down != null) {
+            ya = -new Vec3(xa, yaArg, za).dot(down.getUnitVec3());
+        }
+        ((EntityAccess) self).galaxy$checkFallDamage(ya, onGround, state, pos);
+    }
+
     /** The block holding you up: the one touching the bottom of your hitbox, along your down. */
     @Inject(method = "checkSupportingBlock", at = @At("HEAD"), cancellable = true)
     private void galaxy$supportAlongDown(boolean onGround, @Nullable Vec3 movement, CallbackInfo ci) {

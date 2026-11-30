@@ -32,6 +32,9 @@ released together. Install all jars of the same version on both the server and t
   planet and face the player who placed them.
 - Walking up a full block without jumping on a planet now only happens with Auto-Jump on,
   like vanilla. With it off you step up half blocks only.
+- The gravity range of balls, cubes and rounded cubes follows the planet's shape: it reaches
+  the same distance past the ground everywhere, so the corners of big rounded cubes are no
+  longer outside it. The range bubble (`/galaxy planet ranges show`) shows that shape.
 - On round planets, water and lava only spread sideways when that isn't uphill from the
   planet's point of view.
 
@@ -44,6 +47,8 @@ released together. Install all jars of the same version on both the server and t
   disappearing.
 - Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,
   and other mods' blocks) now work on every face of a planet, not only on top.
+- Falling onto a planet's side or underside now hurts like falling onto its top. Drifting
+  between planets still doesn't count as a fall.
 - Jumping in a tunnel on a planet's side no longer hurts as if your head were in the wall.
 - Fire and lava damage no longer shoves you in a random direction (it could knock you off
   the planet).
