@@ -3,6 +3,21 @@
 All four mods (Core, Gravity, Galaxy Generation, Ship) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.3.0
+
+### Added
+- Farming on every face of a planet: a hoe tills any open side of grass or dirt, and wheat,
+  carrots, potatoes and beetroot planted there grow out of that side with the usual drops.
+- Planet grass block: grass whose top faces any side. New planets use it on their sides and
+  underside, so they look grassy all around.
+
+### Changed
+- Sheep eat grass and regrow their wool on every face of a planet.
+
+### Known issues
+- Crops in the galaxy need a torch or glowstone nearby to grow (there is no sun).
+- Saplings, sugar cane, bamboo, cactus, pumpkins and melons still grow toward the world's up.
+
 ## 0.2.0
 
 ### Added
