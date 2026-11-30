@@ -37,7 +37,7 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  *                       Bloom leaf ("homeward"); "ember" finds an Ember planet with a
  *                       blaze shrine, "void" a Void planet (with its shrine),
  *                       "ocean" an island sea planet, "lava" a lava planet and
- *                       "water" a deep water planet
+ *                       "water" a deep water planet and "giant" a giant planet
  * </pre>
  */
 public final class GalaxyCommands {
@@ -73,6 +73,7 @@ public final class GalaxyCommands {
                         .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
                         .then(Commands.literal("lava").executes(ctx -> find(ctx, "lava")))
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
+                        .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))
                         .then(Commands.literal("bloom").executes(ctx -> findBloom(ctx, false)))
                         .then(Commands.literal("homeward").executes(ctx -> findBloom(ctx, true)))));
     }
@@ -94,6 +95,7 @@ public final class GalaxyCommands {
             case "ocean" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.OCEAN && p.hasSea());
             case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea());
             case "water" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WATER && p.hasSea());
+            case "giant" -> cell.stream().anyMatch(Planet::isGiant);
             default -> cell.stream().anyMatch(p -> !p.trees().isEmpty());
         };
     }

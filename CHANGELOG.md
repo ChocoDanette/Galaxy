@@ -6,6 +6,9 @@ released together. Install all jars of the same version on both the server and t
 ## 0.3.0
 
 ### Added
+- Giant planets: balls (radius 40 to 110) and rounded cubes (half size 40 to 90), each
+  filling a 288-block space of its own, about a dozen per galaxy. `/galaxy find giant` takes
+  you to the nearest one.
 - Farming on every face of a planet: a hoe tills grass and dirt on a planet's side or
   underside, and wheat, carrots, potatoes, beetroot and torchflowers planted there grow out
   of the planet, with the usual drops.
@@ -35,6 +38,8 @@ released together. Install all jars of the same version on both the server and t
 ### Fixed
 - Sand placed on the edge between two faces of a planet no longer keeps appearing and
   disappearing.
+- Footstep sounds and the effects of the block you stand on (magma burns, soul sand slows,
+  and other mods' blocks) now work on every face of a planet, not only on top.
 - Jumping in a tunnel on a planet's side no longer hurts as if your head were in the wall.
 - Fire and lava damage no longer shoves you in a random direction (it could knock you off
   the planet).

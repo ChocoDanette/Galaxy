@@ -70,7 +70,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             // Stops short of the planets next to it, so their ground stays normal.
             return extent() + GalaxyLayout.GATEWAY_GAP - 1.5;
         }
-        return extent() + 10.0 + radius * 0.5;
+        return extent() + 10.0 + Math.min(radius * 0.5, 20.0);
+    }
+
+    /** A giant planet, filling a whole block of cells (see {@link GalaxyLayout#giantInGroup}). */
+    public boolean isGiant() {
+        return radius >= GalaxyLayout.MIN_GIANT_RADIUS;
     }
 
     /** The gravity field the Gravity mod uses to pull players and mobs toward this planet. */

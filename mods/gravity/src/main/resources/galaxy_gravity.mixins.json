@@ -9,6 +9,7 @@
     "CropBlockMixin",
     "DefaultRandomPosMixin",
     "EatBlockGoalMixin",
+    "EntityGroundMixin",
     "EntityMixin",
     "FallingBlockMixin",
     "FarmlandBlockMixin",
