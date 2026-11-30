@@ -59,7 +59,7 @@ public abstract class PlayerMixin {
      */
     @Unique
     private static void galaxy$swimAlongLook(Player self, Vec3 up) {
-        double lookUp = self.getLookAngle().dot(up);
+        double lookUp = self.getViewVector(1.0F).dot(up);
         double multiplier = lookUp < -0.2 ? 0.085 : 0.06;
         boolean waterAbove = !self.level().getFluidState(
                 net.minecraft.core.BlockPos.containing(self.position().add(up.scale(0.9)))).isEmpty();
