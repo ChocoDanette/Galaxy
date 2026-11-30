@@ -7,7 +7,8 @@ released together. Install all jars of the same version on both the server and t
 
 ### Added
 - `/galaxy debug ground` (operators): shows what the server thinks of the ground under you
-  (standing or not, which way you're turned, the block whose effects apply to you).
+  (standing or not, which way you're turned, the block whose effects apply to you, what
+  your game last said and how often the server sent you back).
 - Giant planets: balls (radius 40 to 110) and rounded cubes (half size 40 to 90), each
   filling a 288-block space of its own, about a dozen per galaxy. `/galaxy find giant` takes
   you to the nearest one.
@@ -20,6 +21,8 @@ released together. Install all jars of the same version on both the server and t
   of the planet, with the usual drops.
 
 ### Changed
+- Items from a block you break fall along your own down (in a mine, the down you kept when
+  you went in), not the planet's down at that block. Other drops keep the planet's down.
 - Grass, mycelium, podzol, farmland, crops, short grass, ferns and small flowers are plain
   vanilla blocks turned to face the planet they are on (drawn, selected and behaving along the
   planet's up). Other mods can add blocks to the `galaxy_gravity:faces_planet` block tag.
@@ -48,6 +51,11 @@ released together. Install all jars of the same version on both the server and t
   mycelium, short grass and cornflowers). Planets already generated keep air where they were.
 
 ### Fixed
+- On a server, travelling fast between planets could stop you dead: the server's
+  "moved too quickly" check (about 10 blocks a tick) sent you back. It's skipped in
+  dimensions with planets, as in single player.
+- Players on a planet's side or underside now get block effects like magma burns even when
+  their game reports them as in the air: the server checks the ground along their down.
 - Far out in a big planet's range (about 17 blocks or more above its ground, so mostly on
   giant planets) gravity could lose its direction and turn you to a random side, often
   away from the planet, so you couldn't reach it. Down now always points at the planet.

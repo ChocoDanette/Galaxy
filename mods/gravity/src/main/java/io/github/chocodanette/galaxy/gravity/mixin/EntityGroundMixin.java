@@ -185,6 +185,29 @@ public abstract class EntityGroundMixin {
         });
     }
 
+    /**
+     * A player's "on ground" on the server comes from their game, which judges it its own
+     * way. Before block effects (magma, soul sand...), a tilted player whose box touches solid
+     * ground right along their down counts as standing on it, whatever the game said.
+     */
+    @Inject(method = "applyEffectsFromBlocks(Ljava/util/List;)V", at = @At("HEAD"))
+    private void galaxy$playerGroundOnServer(java.util.List<?> movements, CallbackInfo ci) {
+        Entity self = galaxy$self();
+        if (!(self instanceof net.minecraft.world.entity.player.Player) || self.level().isClientSide()
+                || self.onGround()) {
+            return;
+        }
+        Direction down = galaxy$down();
+        if (down == null) {
+            return;
+        }
+        AABB box = getBoundingBox();
+        if (self.level().noCollision(self, box.deflate(1.0E-7))
+                && !self.level().noCollision(self, box.move(down.getUnitVec3().scale(1.0E-3)).deflate(1.0E-7))) {
+            self.setOnGroundWithMovement(true, self.horizontalCollision, Vec3.ZERO);
+        }
+    }
+
     /** Footsteps count the distance walked across the ground under you, not across world x and z. */
     @Redirect(method = "applyMovementEmissionAndPlaySound", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/phys/Vec3;horizontalDistance()D"))

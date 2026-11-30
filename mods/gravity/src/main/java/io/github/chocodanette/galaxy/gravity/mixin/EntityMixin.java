@@ -268,8 +268,12 @@ public abstract class EntityMixin {
             // Dropped items and experience fall straight along the planet's down at their
             // block, the same down blocks, water and players use, so they land where you'd
             // expect and lie flat on the face under you.
-            Direction cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
-                    BlockPos.containing(self.getBoundingBox().getCenter()));
+            // Mined items fall along the miner's down instead (see MinedItems).
+            Direction cellDown = io.github.chocodanette.galaxy.gravity.MinedItems.downOf(self);
+            if (cellDown == null) {
+                cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
+                        BlockPos.containing(self.getBoundingBox().getCenter()));
+            }
             itemPull = new GravityMath.Pull(cellDown.getUnitVec3(), itemPull.scale(), itemPull.field(), true);
         } else if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
                 && itemPull.inField()) {

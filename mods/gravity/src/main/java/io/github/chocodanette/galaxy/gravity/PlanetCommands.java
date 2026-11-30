@@ -90,7 +90,8 @@ public final class PlanetCommands {
                 player.onGround(), frame == null ? "none" : GravityFrames.boxAxis(frame), frame != null && frame.isFree(),
                 frame != null && frame.isLaunched(), player.getX(), player.getY(), player.getZ(),
                 player.mainSupportingBlockPos.map(BlockPos::toShortString).orElse("none"),
-                on.getX(), on.getY(), on.getZ(), player.level().getBlockState(on).getBlock().getName().getString());
+                on.getX(), on.getY(), on.getZ(), player.level().getBlockState(on).getBlock().getName().getString())
+                + "; " + MoveDebug.describe(player);
         ctx.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
