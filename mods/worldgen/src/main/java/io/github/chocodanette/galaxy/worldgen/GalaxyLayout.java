@@ -163,8 +163,65 @@ public final class GalaxyLayout {
         return planets;
     }
 
-    /** A rounded cube (most planets) or a sharp-edged cube. */
+    /** Share of single planets that are balls. */
+    static final double ROUND_CHANCE = 0.25;
+    /** Share of single planets that are donuts. */
+    static final double DONUT_CHANCE = 0.10;
+    /** Share of single planets that are plates. */
+    static final double PLATE_CHANCE = 0.10;
+    /** Smallest donut and plate (half their width), so the hole and the thickness stay walkable. */
+    static final double MIN_RING_RADIUS = 14.0;
+
+    /**
+     * The shape of a single planet other than a cube or rounded cube, or null for those.
+     * Rolled from its own hash, so the rest of the planet (size, place, caves) stays as before.
+     */
+    static GravityField.Shape specialShape(long seed) {
+        double roll = Hashing.unit(seed ^ 0x5EA5EDB0A11L, 0, 0, 0);
+        if (roll < ROUND_CHANCE) {
+            return GravityField.Shape.SPHERE;
+        }
+        if (roll < ROUND_CHANCE + DONUT_CHANCE) {
+            return GravityField.Shape.DONUT;
+        }
+        if (roll < ROUND_CHANCE + DONUT_CHANCE + PLATE_CHANCE) {
+            return GravityField.Shape.PLATE;
+        }
+        return null;
+    }
+
+    /** A rounded cube (most planets), a sharp-edged cube, a ball, a donut or a plate. */
     private static Planet singlePlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
+            int cellZ, boolean varied) {
+        Planet planet = cubePlanet(galaxy, random, seed, cellX, cellY, cellZ, varied);
+        GravityField.Shape special = varied ? specialShape(seed) : null;
+        if (special == null) {
+            return planet;
+        }
+        double size = (planet.radius() - MIN_ROUNDED_HALF) / (MAX_ROUNDED_HALF - MIN_ROUNDED_HALF);
+        size = Math.max(0.0, Math.min(1.0, size));
+        double radius;
+        double bumpiness = 0.0;
+        if (special == GravityField.Shape.SPHERE) {
+            radius = MIN_SPHERE_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_SPHERE_RADIUS);
+            double roll = Hashing.unit(seed ^ 0xB0B0L, 0, 0, 0);
+            bumpiness = planet.theme().hasSea()
+                    // Big hills, so some rise out of the sea as islands.
+                    ? 0.16 + roll * 0.10
+                    : (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
+            // Tall island hills must still fit in the cell like any other planet.
+            radius = Math.min(radius, MAX_EXTENT / (1.0 + bumpiness));
+        } else {
+            radius = MIN_RING_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_RING_RADIUS);
+        }
+        double extent = radius * (1.0 + bumpiness);
+        Vec3 center = placeInCell(new SplittableRandom(seed ^ 0xC3A5C85C97CB3127L), cellX, cellY, cellZ,
+                extent, extent, extent);
+        boolean caves = special == GravityField.Shape.SPHERE && planet.caves();
+        return new Planet(seed, center, radius, special, planet.theme(), bumpiness, planet.strength(), caves);
+    }
+
+    private static Planet cubePlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ, boolean varied) {
         boolean cube = varied && random.nextDouble() < galaxy.cubeChance();
         PlanetTheme theme = pickTheme(galaxy, random);
@@ -224,7 +281,7 @@ public final class GalaxyLayout {
         return Hashing.unit(galaxy.seed() ^ 0x7E3D1C0FFEEL, cellX, cellY, cellZ) < VOID_CHANCE;
     }
 
-    /** A big round shell to explore inside, with a tunnel through its top and bottom. */
+    /** A big round or cube shell to explore inside, with a tunnel through its top and bottom. */
     private static Planet hollowPlanet(Galaxy galaxy, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ) {
         PlanetTheme theme = pickTheme(galaxy, random);
@@ -232,7 +289,10 @@ public final class GalaxyLayout {
         double radius = MIN_HOLLOW_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_HOLLOW_RADIUS);
         double strength = 0.7 + random.nextDouble() * 0.3;
         Vec3 center = placeInCell(random, cellX, cellY, cellZ, radius, radius, radius);
-        return new Planet(seed, center, radius, GravityField.Shape.HOLLOW, theme, 0.0, strength, false);
+        // Half are hollow balls, half hollow cubes.
+        GravityField.Shape shape = Hashing.unit(seed ^ 0x4011011CL, 0, 0, 0) < 0.5
+                ? GravityField.Shape.HOLLOW : GravityField.Shape.HOLLOW_CUBE;
+        return new Planet(seed, center, radius, shape, theme, 0.0, strength, false);
     }
 
     /**

@@ -31,7 +31,7 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  * /galaxy timer         how long until the galaxy collapses
  * /galaxy timer &lt;min&gt;   make it collapse in this many minutes (0 = right now)
  * /galaxy next          collapse it now: everyone inside goes home, a new galaxy forms
- * /galaxy find &lt;kind&gt;   jump to the nearest hollow planet, gateway planets, planet with
+ * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
  *                       caves or planet with trees in the galaxy you're in, or onto
  *                       the nearest linked Launch Bloom leaf ("bloom") or Homeward
  *                       Bloom leaf ("homeward"); "ember" finds an Ember planet with a
@@ -60,6 +60,10 @@ public final class GalaxyCommands {
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
                 .then(Commands.literal("find")
                         .then(Commands.literal("hollow").executes(ctx -> find(ctx, "hollow")))
+                        .then(Commands.literal("hollow_cube").executes(ctx -> find(ctx, "hollow_cube")))
+                        .then(Commands.literal("round").executes(ctx -> find(ctx, "round")))
+                        .then(Commands.literal("donut").executes(ctx -> find(ctx, "donut")))
+                        .then(Commands.literal("plate").executes(ctx -> find(ctx, "plate")))
                         .then(Commands.literal("gateway").executes(ctx -> find(ctx, "gateway")))
                         .then(Commands.literal("caves").executes(ctx -> find(ctx, "caves")))
                         .then(Commands.literal("trees").executes(ctx -> find(ctx, "trees")))
@@ -77,6 +81,10 @@ public final class GalaxyCommands {
     private static boolean matches(List<Planet> cell, String kind) {
         return switch (kind) {
             case "hollow" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW;
+            case "hollow_cube" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW_CUBE;
+            case "round" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.SPHERE;
+            case "donut" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.DONUT;
+            case "plate" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.PLATE;
             case "gateway" -> cell.size() > 1;
             case "caves" -> cell.stream().anyMatch(Planet::caves);
             case "ember" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.EMBER);

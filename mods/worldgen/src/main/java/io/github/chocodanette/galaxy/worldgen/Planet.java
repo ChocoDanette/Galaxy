@@ -160,6 +160,39 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             onTop = depth == outerDepth && dy / distance > TOP_THRESHOLD;
             inner = Math.min(1.0, depth / (GravityField.hollowShellThickness(radius) / 2.0));
             soilDepth = HOLLOW_SOIL_DEPTH;
+        } else if (shape == GravityField.Shape.HOLLOW_CUBE || shape == GravityField.Shape.DONUT
+                || shape == GravityField.Shape.PLATE) {
+            // Solid within a set thickness of a middle shape (the gravity's pull point): a box
+            // shell, a ring or a flat disc.
+            boolean hollow = shape == GravityField.Shape.HOLLOW_CUBE;
+            if (hollow && Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) < CORE_SUN_RADIUS) {
+                return Material.GLOW;
+            }
+            GravityField field = gravityField();
+            Vec3 pos = new Vec3(x + 0.5, y + 0.5, z + 0.5);
+            Vec3 core = field.pullPoint(pos);
+            double thickness = pos.distanceTo(core) - field.distanceToSurface(pos);
+            depth = -field.distanceToSurface(pos);
+            if (depth < 0) {
+                return null;
+            }
+            Vec3 out = pos.subtract(core);
+            double outLength = out.length();
+            boolean insideBox = hollow && Math.max(Math.abs(core.x - center.x),
+                    Math.max(Math.abs(core.y - center.y), Math.abs(core.z - center.z)))
+                    > Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
+            if (hollow && insideBox && depth < 1.0) {
+                // The inner ground: lit here and there by glowing patches, since no light gets in.
+                if (Hashing.unit(seed ^ 0x3C6EF372FE94F82BL, x, y, z) < HOLLOW_GLOW_CHANCE) {
+                    return Material.GLOW;
+                }
+                return theme.topFalls() ? Material.SIDE : Material.TOP;
+            }
+            onTop = outLength > 1.0e-6 && out.y / outLength > TOP_THRESHOLD;
+            inner = Math.min(1.0, depth / Math.max(1.0, thickness));
+            if (hollow) {
+                soilDepth = HOLLOW_SOIL_DEPTH;
+            }
         } else {
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance > extent()) {
@@ -590,8 +623,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     public Vec3 landingSpot() {
         int x = (int) Math.floor(center.x);
         int z = (int) Math.floor(center.z);
-        if (shape == GravityField.Shape.HOLLOW) {
+        if (shape == GravityField.Shape.HOLLOW || shape == GravityField.Shape.HOLLOW_CUBE) {
             x += (int) Math.ceil(GravityField.hollowTunnelRadius(radius) + 2.0);
+        } else if (shape == GravityField.Shape.DONUT) {
+            // On top of the ring, not in the hole.
+            x += (int) Math.round(radius - GravityField.donutTube(radius));
         }
         if (hasSea()) {
             // On an island, not in the sea (which could be lava). Rings outward from the middle.

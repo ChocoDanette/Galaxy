@@ -117,6 +117,21 @@ public record GravityField(Vec3 center, double radius, double range, double stre
         if (shape == Shape.HOLLOW) {
             return hollowPullPoint(pos);
         }
+        if (shape == Shape.HOLLOW_CUBE) {
+            return hollowCubePullPoint(pos);
+        }
+        if (shape == Shape.DONUT || shape == Shape.PLATE) {
+            // Toward the nearest point of the donut's middle circle, or of the plate's middle disc.
+            double rx = pos.x - center.x;
+            double rz = pos.z - center.z;
+            double w = Math.sqrt(rx * rx + rz * rz);
+            double ring = shape == Shape.DONUT ? radius - donutTube(radius) : radius - plateHalfThickness(radius);
+            double reach = shape == Shape.DONUT ? ring : Math.min(w, ring);
+            if (w < 1.0E-6) {
+                return shape == Shape.DONUT ? new Vec3(center.x + ring, center.y, center.z) : new Vec3(pos.x, center.y, pos.z);
+            }
+            return new Vec3(center.x + rx / w * reach, center.y, center.z + rz / w * reach);
+        }
         double core = coreHalfSize();
         return new Vec3(
                 clamp(pos.x, center.x - core, center.x + core),
@@ -131,6 +146,15 @@ public record GravityField(Vec3 center, double radius, double range, double stre
         }
         if (shape == Shape.HOLLOW) {
             return pos.distanceTo(pullPoint(pos)) - CUBE_EDGE_ROUNDING;
+        }
+        if (shape == Shape.HOLLOW_CUBE) {
+            return pos.distanceTo(pullPoint(pos)) - hollowShellThickness(radius) / 2.0;
+        }
+        if (shape == Shape.DONUT) {
+            return pos.distanceTo(pullPoint(pos)) - donutTube(radius);
+        }
+        if (shape == Shape.PLATE) {
+            return pos.distanceTo(pullPoint(pos)) - plateHalfThickness(radius);
         }
         return pos.distanceTo(pullPoint(pos)) - (radius - coreHalfSize());
     }
@@ -147,7 +171,7 @@ public record GravityField(Vec3 center, double radius, double range, double stre
 
     /** For a hollow planet, the radius of the open space inside its shell. */
     public double innerRadius() {
-        return shape == Shape.HOLLOW ? radius - hollowShellThickness(radius) : 0.0;
+        return shape == Shape.HOLLOW || shape == Shape.HOLLOW_CUBE ? radius - hollowShellThickness(radius) : 0.0;
     }
 
     /**
@@ -219,6 +243,68 @@ public record GravityField(Vec3 center, double radius, double range, double stre
         return new Vec3(center.x + ux * bestW, center.y + bestS, center.z + uz * bestW);
     }
 
+    /** Half the thickness of a donut's tube (the donut's radius counts to the tube's outside). */
+    public static double donutTube(double radius) {
+        return Math.max(3.0, Math.round(radius * 0.32));
+    }
+
+    /** Half the thickness of a plate. */
+    public static double plateHalfThickness(double radius) {
+        return Math.max(3.0, Math.round(radius * 0.2));
+    }
+
+    /** True for shapes where gravity tilts smoothly (round ones); the others use block directions. */
+    public boolean isRound() {
+        return shape == Shape.SPHERE || shape == Shape.HOLLOW || shape == Shape.DONUT || shape == Shape.PLATE;
+    }
+
+    /**
+     * A hollow cube: a box shell with a round hole through the middle of its top and bottom.
+     * Outside the middle of the shell you are pulled in onto the outer faces; inside, out onto
+     * the inner walls; in a hole, sideways onto the hole's wall.
+     */
+    private Vec3 hollowCubePullPoint(Vec3 pos) {
+        double half = hollowShellThickness(radius) / 2.0;
+        double mid = radius - half;
+        double hole = hollowTunnelRadius(radius) + half;
+        double rx = pos.x - center.x;
+        double ry = pos.y - center.y;
+        double rz = pos.z - center.z;
+        double px;
+        double py;
+        double pz;
+        double ax = Math.abs(rx);
+        double ay = Math.abs(ry);
+        double az = Math.abs(rz);
+        if (Math.max(ax, Math.max(ay, az)) >= mid) {
+            px = clamp(rx, -mid, mid);
+            py = clamp(ry, -mid, mid);
+            pz = clamp(rz, -mid, mid);
+        } else {
+            px = rx;
+            py = ry;
+            pz = rz;
+            if (ax >= ay && ax >= az) {
+                px = Math.copySign(mid, rx);
+            } else if (ay >= az) {
+                py = Math.copySign(mid, ry);
+            } else {
+                pz = Math.copySign(mid, rz);
+            }
+        }
+        if (Math.abs(py) >= mid - 1.0E-9) {
+            double w = Math.sqrt(px * px + pz * pz);
+            if (w < hole) {
+                // The hole: the nearest shell is its rim.
+                double ux = w > 1.0E-6 ? px / w : 1.0;
+                double uz = w > 1.0E-6 ? pz / w : 0.0;
+                px = ux * hole;
+                pz = uz * hole;
+            }
+        }
+        return new Vec3(center.x + px, center.y + py, center.z + pz);
+    }
+
     private static double sq(double value) {
         return value * value;
     }
@@ -250,7 +336,10 @@ public record GravityField(Vec3 center, double radius, double range, double stre
          * A cube with wide rounded edges. On each face down points straight into the face, so
          * blocks and gravity line up like in the overworld; it only turns on the rounded edges.
          */
-        ROUNDED_CUBE("rounded_cube");
+        ROUNDED_CUBE("rounded_cube"),
+        HOLLOW_CUBE("hollow_cube"),
+        DONUT("donut"),
+        PLATE("plate");
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
         public static final StreamCodec<ByteBuf, Shape> STREAM_CODEC =
