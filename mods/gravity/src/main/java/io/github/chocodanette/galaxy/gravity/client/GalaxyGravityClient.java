@@ -19,5 +19,7 @@ public final class GalaxyGravityClient {
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();
         GravityFrames.CAMERA_OWNER = entity -> entity == Minecraft.getInstance().player;
+        GravityFrames.BIG_STEP = entity -> entity != Minecraft.getInstance().player
+                || Minecraft.getInstance().options.autoJump().get();
     }
 }

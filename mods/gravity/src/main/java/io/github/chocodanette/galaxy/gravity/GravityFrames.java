@@ -192,6 +192,13 @@ public final class GravityFrames {
      * True for entities whose view should stay on the same spot while their frame turns (the
      * "steady camera" option for your own player; set by the client).
      */
+    /**
+     * Whether this entity walks up a full block without jumping on a planet. Mobs always do.
+     * The player's own game sets this to follow Minecraft's Auto-Jump option; the server is
+     * lenient and allows it for everyone (it only double-checks moves).
+     */
+    public static java.util.function.Predicate<Entity> BIG_STEP = entity -> true;
+
     public static java.util.function.Predicate<LivingEntity> KEEPS_LOOK = entity -> false;
 
     /** True for the entity the camera belongs to (your own player; set by the client). */

@@ -3,6 +3,7 @@ package io.github.chocodanette.galaxy.gravity;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -73,5 +74,23 @@ class PlanetFluidsTest {
         assertEquals(Direction.SOUTH, PlanetFluids.computeDown(world, new BlockPos(-1, 0, -13)));
         // Away from every planet, vanilla.
         assertEquals(Direction.DOWN, PlanetFluids.computeDown(world, new BlockPos(500, 0, 0)));
+    }
+
+    @Test
+    void waterOnARoundSeaDoesNotClimbOntoTheStepAbove() {
+        GravityWorld world = new GravityWorld(List.of(new GravityField(Vec3.ZERO, 20, 60, 1)), 0.0, List.of());
+        // On top of the planet, the block one step out from the middle is a little higher.
+        assertTrue(PlanetFluids.climbs(world, new BlockPos(10, 20, 0), new BlockPos(11, 20, 0)));
+        // Toward the middle of the face it's downhill.
+        assertFalse(PlanetFluids.climbs(world, new BlockPos(11, 20, 0), new BlockPos(10, 20, 0)));
+    }
+
+    @Test
+    void waterOnACubeFaceSpreadsLevelRightToTheEdge() {
+        GravityWorld world = new GravityWorld(List.of(
+                new GravityField(new Vec3(0.5, 0.5, 0.5), 5.5, 25, 1, GravityField.Shape.CUBE)), 0.0, List.of());
+        // Top face spans x -5..5; the last block before the edge is still level.
+        assertFalse(PlanetFluids.climbs(world, new BlockPos(0, 6, 0), new BlockPos(1, 6, 0)));
+        assertFalse(PlanetFluids.climbs(world, new BlockPos(4, 6, 0), new BlockPos(5, 6, 0)));
     }
 }

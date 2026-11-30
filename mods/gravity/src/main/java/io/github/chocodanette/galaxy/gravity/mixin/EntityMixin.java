@@ -114,6 +114,40 @@ public abstract class EntityMixin {
         }
     }
 
+    /**
+     * "Is my head inside a block?" (suffocation damage) checked across the hitbox's own up.
+     * Vanilla tests a thin slab lying flat in world X/Z around the eyes. On a planet's side that
+     * slab stands upright and pokes 0.24 blocks past the eyes along your up, so jumping into
+     * the roof of a tunnel put it in the ceiling and hurt you. Here the slab lies flat across
+     * your up, and the eyes are kept inside the hitbox.
+     */
+    @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
+    private void galaxy$isInWallOnPlanet(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = galaxy$self();
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame == null || self.noPhysics) {
+            return;
+        }
+        Direction axis = GravityFrames.boxAxis(frame);
+        AABB box = self.getBoundingBox().deflate(1.0E-3);
+        Vec3 eye = self.getEyePosition();
+        eye = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY),
+                Mth.clamp(eye.z, box.minZ, box.maxZ));
+        double w = dimensions.width() * 0.8;
+        double thin = 1.0E-6;
+        AABB eyeBox = AABB.ofSize(eye, axis.getAxis() == Direction.Axis.X ? thin : w,
+                axis.getAxis() == Direction.Axis.Y ? thin : w, axis.getAxis() == Direction.Axis.Z ? thin : w);
+        Level level = self.level();
+        cir.setReturnValue(BlockPos.betweenClosedStream(eyeBox).anyMatch(pos -> {
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+            return !state.isAir() && state.isSuffocating(level, pos)
+                    && net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                            state.getCollisionShape(level, pos).move(pos),
+                            net.minecraft.world.phys.shapes.Shapes.create(eyeBox),
+                            net.minecraft.world.phys.shapes.BooleanOp.AND);
+        }));
+    }
+
     /** Eyes sit along the local "up" from the feet. */
     @Inject(method = "getEyePosition()Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
     private void galaxy$eyePosition(CallbackInfoReturnable<Vec3> cir) {
@@ -169,7 +203,9 @@ public abstract class EntityMixin {
         if (axis == Direction.UP) {
             return;
         }
-        double step = Math.max(living.getAttributeValue(Attributes.STEP_HEIGHT), GALAXY$PLANET_STEP);
+        double step = GravityFrames.BIG_STEP.test(self)
+                ? Math.max(living.getAttributeValue(Attributes.STEP_HEIGHT), GALAXY$PLANET_STEP)
+                : living.getAttributeValue(Attributes.STEP_HEIGHT);
         Vec3 a = axis.getUnitVec3();
         double wantUp = movement.dot(a);
         double gotUp = result.dot(a);

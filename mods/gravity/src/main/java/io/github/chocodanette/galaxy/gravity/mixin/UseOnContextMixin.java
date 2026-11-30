@@ -10,10 +10,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.GravityFrame;
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
+import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
 import io.github.chocodanette.galaxy.gravity.TiltedPlacement;
 
 /** "The way you face" for placed blocks (chests, furnaces, stairs) follows a tilted player's view. */
@@ -27,6 +32,28 @@ public abstract class UseOnContextMixin {
     private void galaxy$tiltedFacing(CallbackInfoReturnable<Direction> cir) {
         if (player == null) {
             return;
+        }
+        UseOnContext self = (UseOnContext) (Object) this;
+        if (self instanceof BlockPlaceContext place
+                && place.getItemInHand().getItem() instanceof BlockItem item) {
+            // A block that faces its planet: "the way you face" in the block's own upright frame,
+            // so a furnace's front ends up toward you on any side of the planet.
+            BlockState placed = item.getBlock().defaultBlockState();
+            Direction down = PlanetBlockUp.downFor(place.getLevel(), place.getClickedPos(), placed);
+            if (down != Direction.DOWN) {
+                Vec3 view = player.getViewVector(1.0F);
+                Direction best = null;
+                double bestDot = -Double.MAX_VALUE;
+                for (Direction d : Direction.values()) {
+                    double dot = view.dot(d.getUnitVec3());
+                    if (d.getAxis() != down.getAxis() && dot > bestDot) {
+                        bestDot = dot;
+                        best = d;
+                    }
+                }
+                cir.setReturnValue(PlanetBlockUp.unturn(down, best));
+                return;
+            }
         }
         GravityFrame frame = GravityFrames.tilted(player);
         if (frame != null) {

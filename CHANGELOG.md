@@ -20,6 +20,13 @@ released together. Install all jars of the same version on both the server and t
   only on top.
 - Sand, gravel and other falling blocks fall straight along the down of the block they are
   in, the same down water uses.
+- Crafting tables, furnaces, blast furnaces, smokers, smithing, fletching and cartography
+  tables, looms, stonecutters, composters, pumpkins, jack o'lanterns and melons stand on the
+  planet and face the player who placed them.
+- Walking up a full block without jumping on a planet now only happens with Auto-Jump on,
+  like vanilla. With it off you step up half blocks only.
+- On round planets, water and lava only spread sideways when that isn't uphill from the
+  planet's point of view.
 
 ### Removed
 - Planet Turf, Fungal Turf, Planet Grass and Starbloom (replaced by turned vanilla grass,
@@ -28,6 +35,12 @@ released together. Install all jars of the same version on both the server and t
 ### Fixed
 - Sand placed on the edge between two faces of a planet no longer keeps appearing and
   disappearing.
+- Jumping in a tunnel on a planet's side no longer hurts as if your head were in the wall.
+- Fire and lava damage no longer shoves you in a random direction (it could knock you off
+  the planet).
+- Water planets no longer overflow: their round sea kept making new water blocks on each
+  step of its surface, grew outward until it left the planet's range and then fell in every
+  direction.
 
 ### Known issues
 - Crops in the galaxy need a torch or glowstone nearby to grow (there is no sun).
