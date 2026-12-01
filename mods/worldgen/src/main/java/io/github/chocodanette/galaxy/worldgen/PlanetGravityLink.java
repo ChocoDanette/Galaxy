@@ -4,9 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -26,10 +23,18 @@ import io.github.chocodanette.galaxy.gravity.PlanetSync;
  * Only the server does this, about once a second, for the area around each player in the
  * galaxy. Players get the new planets through the Gravity mod's normal sync, so multiplayer
  * needs nothing extra.
+ *
+ * Space never ends, so the list can't keep every planet anyone ever passed: generated planets
+ * far from every player are dropped again (they're added back, the same, when someone returns).
+ * The spawn planet and planets added by hand with /galaxy planet stay.
  */
 public final class PlanetGravityLink {
-    public static final ResourceKey<Level> GALAXY = ResourceKey.create(Registries.DIMENSION,
-            Identifier.fromNamespaceAndPath(GalaxyWorldgen.MODID, "galaxy"));
+    /**
+     * Generated planets whose center is farther than this from every player in the galaxy
+     * lose their gravity until someone comes back (well past the area kept around a player,
+     * and past where the server simulates anything).
+     */
+    static final double FORGET_DISTANCE = 640.0;
 
     /** How many cells around a player get their gravity ready, along each axis (2 cells = about 190 blocks). */
     private static final int CELLS_AROUND_PLAYER = 2;
@@ -48,19 +53,56 @@ public final class PlanetGravityLink {
     }
 
     private static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !level.dimension().equals(GALAXY)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !isGalaxy(level)) {
             return;
         }
         if (level.getGameTime() % TICKS_BETWEEN_CHECKS != 0 || level.players().isEmpty()) {
             return;
         }
-        boolean added = false;
+        boolean changed = false;
         for (ServerPlayer player : level.players()) {
-            added |= addPlanetsAround(level, player.position(), false);
+            changed |= addPlanetsAround(level, player.position(), false);
         }
-        if (added) {
+        changed |= forgetFarPlanets(level);
+        if (changed) {
             PlanetSync.sendToDimension(level);
         }
+    }
+
+    /** Whether this world is built of planets (the overworld, with Galaxy Generation). */
+    public static boolean isGalaxy(Level level) {
+        return level instanceof ServerLevel server
+                && server.getChunkSource().getGenerator() instanceof PlanetChunkGenerator;
+    }
+
+    /** Drops the gravity of generated planets far from every player. Returns true when any was dropped. */
+    private static boolean forgetFarPlanets(ServerLevel level) {
+        PlanetGravityData data = PlanetGravityData.get(level);
+        long seed = level.getSeed();
+        Vec3 home = GalaxyLayout.arrivalPlanet(seed).center();
+        List<Vec3> players = level.players().stream().map(ServerPlayer::position).toList();
+        return data.removeIf(field -> {
+            Vec3 center = field.center();
+            if (center.equals(home)) {
+                return false;
+            }
+            for (Vec3 player : players) {
+                if (player.distanceToSqr(center) < FORGET_DISTANCE * FORGET_DISTANCE) {
+                    return false;
+                }
+            }
+            return isGenerated(seed, center);
+        });
+    }
+
+    /** Whether a planet center belongs to a generated planet (not one added by hand). */
+    private static boolean isGenerated(long seed, Vec3 center) {
+        for (Planet planet : GalaxyLayout.planetsNear(seed, center, 0)) {
+            if (planet.center().equals(center)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -85,15 +127,13 @@ public final class PlanetGravityLink {
             added = true;
         }
         long seed = level.getSeed();
-        int galaxy = Galaxy.numberAt(pos.x);
-        if (galaxy > 0) {
-            Planet home = GalaxyLayout.arrivalPlanet(seed);
-            if (known.add(home.center())) {
-                data.add(home.gravityField());
-                added = true;
-            }
-            added |= data.addAnchor(home.center());
+        // The spawn planet always has its gravity, and pulls a little harder from space.
+        Planet home = GalaxyLayout.arrivalPlanet(seed);
+        if (known.add(home.center())) {
+            data.add(home.gravityField());
+            added = true;
         }
+        added |= data.addAnchor(home.center());
 
         for (Planet planet : GalaxyLayout.planetsNear(seed, pos, CELLS_AROUND_PLAYER)) {
             if (known.add(planet.center())) {

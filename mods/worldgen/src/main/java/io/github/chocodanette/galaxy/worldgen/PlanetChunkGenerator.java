@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Builds the galaxy dimension: empty space, plus the blocks of every planet that
+ * Builds the galaxy (the overworld): empty space, plus the blocks of every planet that
  * {@link GalaxyLayout} places. Each chunk only asks which planets reach into it, so chunks
  * can be built in any order and always join up.
  */
@@ -216,7 +216,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
-        int number = Galaxy.numberAt(feetPos.getX());
-        result.add(number == 0 ? "Galaxy: none (empty space)" : "Galaxy: " + number + " (slot " + GalaxyCycle.slot() + ")");
+        Sector sector = Sector.at(randomState.seed(), feetPos.getX(), feetPos.getZ());
+        result.add("Galaxy sector: " + sector.x() + ", " + sector.z() + " (common: " + GalaxyCommands.describe(sector) + ")");
     }
 }

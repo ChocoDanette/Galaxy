@@ -2,15 +2,19 @@ package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
+import io.github.chocodanette.galaxy.gravity.GravityFrame;
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
 import io.github.chocodanette.galaxy.gravity.MoveDebug;
@@ -47,11 +51,35 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
     }
 
+    /** Where the player was before this move, to tell which way along their down they moved. */
+    @Unique
+    private Vec3 galaxy$moveStart = Vec3.ZERO;
+
     /** Remembers what the player's game last said about standing on ground (for /galaxy debug ground). */
     @Inject(method = "handlePlayerPositionChange", at = @At("HEAD"))
     private void galaxy$rememberMove(double x, double y, double z, float yRot, float xRot, boolean onGround,
             boolean horizontalCollision, CallbackInfo ci) {
         MoveDebug.packet(player, onGround);
+        galaxy$moveStart = player.position();
+    }
+
+    /**
+     * Vanilla forgets a fall whenever a move goes up in the world (y grows). On a planet's
+     * underside, or in a cave below a planet's middle, falling goes up in the world, so every
+     * fall there was forgotten: no fall damage. Forget it only when the move goes up along
+     * the player's own up.
+     */
+    @Redirect(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;resetFallDistance()V"))
+    private void galaxy$resetFallAlongUp(ServerPlayer self) {
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame != null) {
+            Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
+            if (self.position().subtract(galaxy$moveStart).dot(up) <= 0.0) {
+                return;
+            }
+        }
+        self.resetFallDistance();
     }
 
     /** Counts the times the server sent the player back (for /galaxy debug ground). */

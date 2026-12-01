@@ -23,9 +23,8 @@ class GalaxyLayoutTest {
     private static final long SEED = 123456789L;
 
     private static List<Planet> planetsOfGalaxy(long seed, int number) {
-        GalaxyCycle.setCurrentForTests(number, number);
         List<Planet> planets = new ArrayList<>();
-        GalaxyLayout.allCells(seed).forEach(planets::addAll);
+        GalaxyLayout.allCells(seed, number).forEach(planets::addAll);
         return planets;
     }
 
@@ -37,7 +36,7 @@ class GalaxyLayoutTest {
     @Test
     void differentSeedsAndGalaxiesDiffer() {
         assertNotEquals(planetsOfGalaxy(SEED, 1), planetsOfGalaxy(SEED + 1, 1));
-        assertNotEquals(Galaxy.of(SEED, 1, 1), Galaxy.of(SEED, 2, 1));
+        assertNotEquals(Sector.of(SEED, 0, 0), Sector.of(SEED, 1, 0));
         assertNotEquals(planetsOfGalaxy(SEED, 1).get(0).center().x, planetsOfGalaxy(SEED, 2).get(0).center().x);
     }
 
@@ -84,30 +83,48 @@ class GalaxyLayoutTest {
     }
 
     @Test
-    void nothingBetweenGalaxies() {
-        GalaxyCycle.setCurrentForTests(1, 1);
-        int between = GalaxyLayout.cellOf(Galaxy.SPACING * 1.5);
-        assertEquals(List.of(), GalaxyLayout.planetsInCell(SEED, between, 0, 0));
-        assertEquals(List.of(), GalaxyLayout.planetsInCell(SEED, 0, 0, 0));
-        // Only the current galaxy has planets: the old ones' slots are empty.
-        int oldMiddle = GalaxyLayout.cellOf(2 * Galaxy.SPACING);
-        assertEquals(List.of(), GalaxyLayout.planetsInCell(SEED, oldMiddle, 0, 0));
-        GalaxyCycle.setCurrentForTests(7, 2);
-        assertEquals(1, GalaxyLayout.planetsInCell(SEED, oldMiddle, 0, 0).size());
-        assertEquals(List.of(), GalaxyLayout.planetsInCell(SEED, GalaxyLayout.cellOf(Galaxy.SPACING), 0, 0));
+    void spaceGoesOnForever() {
+        // Planets far out in every direction, and the spawn cell always holds one.
+        assertEquals(1, GalaxyLayout.planetsInCell(SEED, 0, GalaxyLayout.cellOf(Sector.CENTER_Y), 0).size());
+        for (int far : new int[] {50_000, -200_000, 1_000_000}) {
+            int cell = GalaxyLayout.cellOf(far);
+            int found = 0;
+            for (int dx = 0; dx < 6; dx++) {
+                for (int dz = 0; dz < 6; dz++) {
+                    found += GalaxyLayout.planetsInColumn(SEED, cell + dx, cell - dz).size();
+                }
+            }
+            assertTrue(found > 10, "only " + found + " planets near " + far);
+        }
+        // Nothing far above or below the layer of planets.
+        assertEquals(List.of(), GalaxyLayout.planetsInCell(SEED, 3, GalaxyLayout.cellOf(GalaxyLayout.MAX_Y - 10), 3));
+    }
+
+    @Test
+    void sectorsCoverTheSpawnFromTheMiddle() {
+        assertEquals(0, Sector.sectorOf(0));
+        assertEquals(0, Sector.sectorOf(-Sector.SIZE / 2));
+        assertEquals(-1, Sector.sectorOf(-Sector.SIZE / 2 - 1));
+        assertEquals(1, Sector.sectorOf(Sector.SIZE / 2));
+        // A block of giant-planet cells never straddles two sectors.
+        assertEquals(0, (Sector.SIZE / 2) % (GalaxyLayout.GIANT_CELLS * GalaxyLayout.CELL_SIZE));
     }
 
     @Test
     void arrivalPlanetHasGroundAndGravity() {
         for (int number = 1; number <= 20; number++) {
-            GalaxyCycle.setCurrentForTests(number, number);
-            Planet planet = GalaxyLayout.arrivalPlanet(SEED);
+            Planet planet = GalaxyLayout.arrivalPlanet(SEED + number);
             Vec3 spot = planet.landingSpot();
             int x = (int) Math.floor(spot.x);
             int y = (int) Math.floor(spot.y);
             int z = (int) Math.floor(spot.z);
             assertNotNull(planet.materialAt(x, y - 1, z), "no ground under landing spot");
             assertFalse(planet.hasSea(), "nobody arrives in a sea");
+            assertEquals(PlanetTheme.VERDANT, planet.theme(), "the spawn planet is green");
+            for (Planet.TreeBlock tree : planet.trees()) {
+                boolean blocks = tree.x() == x && tree.z() == z && tree.y() >= y && tree.y() <= y + 2;
+                assertFalse(blocks, "a tree at the spawn: " + tree);
+            }
             assertNull(planet.materialAt(x, y, z));
             assertNull(planet.materialAt(x, y + 1, z));
             GravityField field = planet.gravityField();
@@ -200,7 +217,6 @@ class GalaxyLayoutTest {
 
     @Test
     void chunkQueryFindsEveryPlanetThatReachesIt() {
-        GalaxyCycle.setCurrentForTests(3, 3);
         Planet planet = GalaxyLayout.arrivalPlanet(SEED);
         int x = (int) Math.floor(planet.center().x);
         int z = (int) Math.floor(planet.center().z);

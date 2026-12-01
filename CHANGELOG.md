@@ -1,7 +1,43 @@
 # Changelog
 
-All four mods (Core, Gravity, Galaxy Generation, Ship) share one version number and are
+All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
+
+## 0.4.0
+
+The overworld is now the galaxy. **Make a new world**: existing worlds keep their old terrain
+and their galaxy dimension won't load any more.
+
+### Changed
+- The overworld is replaced by the galaxy: endless space full of planets, with the starry sky,
+  2,048 blocks tall (-1024 to 1023). It goes on forever in every direction, like vanilla
+  terrain, and is cut into sectors 1,152 blocks wide, each with its own common planet kinds,
+  sizes and crowding.
+- Players start on the spawn planet, a green planet with trees at the middle of the world,
+  and wake up there when they die without a bed.
+- Beds set where you wake up (you still can't sleep in space).
+- Homeward Blooms throw you back to the spawn planet.
+- Void planets appear more than 1,500 blocks from the spawn.
+- The top middle of every planet is kept free of trees, so landing there is safe.
+- Planets far from every player lose their gravity until someone comes back, so the server
+  doesn't keep the gravity of every planet ever visited.
+- `/galaxy go` takes you back to the spawn planet; `/galaxy info` shows your sector.
+- The overworld counts as space for the Gravity mod: no sun or moon, even lighting on every
+  face of a planet, and water no longer freezes.
+- New worlds turn off pillager patrols and wandering traders (`spawn_patrols`,
+  `spawn_wandering_traders`), which would only appear on top of whatever planet is above you.
+
+### Fixed
+- Falls on a planet's underside, and in caves below a planet's middle, now hurt. On a server,
+  vanilla forgot a player's fall whenever they moved up in the world, which is what falling
+  toward the planet does there.
+
+### Removed
+- The Galaxy Ship / Galaxy Station mod (`galaxy_ship`): the station, its dimension, player
+  stations, crews, the trader and space rocks. Remove its jar from your mods folder.
+- The separate galaxy dimension (`galaxy_worldgen:galaxy`).
+- Galaxy timers: galaxies no longer collapse, and `/galaxy timer` and `/galaxy next` are gone.
+  `/galaxy leave` is gone too.
 
 ## 0.3.0
 

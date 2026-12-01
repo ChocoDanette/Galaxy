@@ -13,9 +13,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Entry point for Galaxy Generation: the galaxy dimension and the planets in it.
+ * Entry point for Galaxy Generation: turns the overworld into the galaxy, endless space full of planets.
  *
- * The dimension itself is described in data/galaxy_worldgen (its sky, height and the
+ * The overworld is replaced in data/minecraft (its sky, height and the
  * generator to use). The Java side places the planets ({@link GalaxyLayout}), builds their
  * blocks ({@link PlanetChunkGenerator}) and hands each one to the Gravity mod
  * ({@link PlanetGravityLink}).
@@ -39,7 +39,7 @@ public final class GalaxyWorldgen {
         PlanetGravityLink.register();
         GalaxyCommands.register();
         VanillaDimensions.register();
-        GalaxyClock.register();
+        SpawnPlanet.register();
         LOGGER.info("Galaxy Generation loaded");
     }
 }

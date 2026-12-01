@@ -1,6 +1,6 @@
 # Galaxy
 
-Galaxy (working title) is a multiplayer survival and exploration modpack for **Minecraft 26.3 on NeoForge**. A crew flies a shared ship through generated galaxies of small planets with their own gravity, gathering resources to survive and keep the ship moving.
+Galaxy (working title) is a multiplayer survival and exploration modpack for **Minecraft 26.3 on NeoForge**. The overworld is replaced by an endless galaxy: space full of small planets with their own gravity, where players start on a planet and gather resources to survive.
 
 ## Repository layout
 
@@ -10,8 +10,7 @@ Every mod in the pack is its own Gradle project under `mods/`. They share one bu
 | --- | --- | --- |
 | `mods/core` | `galaxy_core` | Shared code: ids, networking and save data used by the other mods |
 | `mods/gravity` | `galaxy_gravity` | Planet gravity that pulls toward a planet's center |
-| `mods/worldgen` | `galaxy_worldgen` | Galaxy Generation: the galaxy dimension and its generated planets |
-| `mods/ship` | `galaxy_ship` | Galaxy Ship: the crew's shared ship, its console and fuel |
+| `mods/worldgen` | `galaxy_worldgen` | Galaxy Generation: turns the overworld into the galaxy and generates its planets |
 
 Planned next: Survival, Creatures.
 
@@ -72,47 +71,23 @@ What works so far (our own gravity, no other mods needed):
 
 Known limits: hitboxes must stay box-shaped along the world axes, so a player's hitbox lies along the nearest axis (for example sideways on a planet's east side). Auto step-up onto blocks and sneaking at edges only work on top of planets for now. There's no fall damage while tilted.
 
-## Visiting the galaxy
+## The galaxy
 
-Galaxy Generation adds a dimension of empty, starry space (`galaxy_worldgen:galaxy`). Planets in it are generated from rules, so every world and every galaxy is different:
+Galaxy Generation turns the overworld into the galaxy: empty, starry space full of planets, which goes on forever in every direction like vanilla terrain. Only new worlds get it (an existing world keeps the terrain it was made with). Planets are generated from rules, so every world is different:
 
-- Space is split into 96 by 96 block cells. Each cell holds at most one planet, which always fits inside it, so planets never overlap. Planets spread up and down between heights -64 and 383.
-- Each galaxy is a round area (1,300 to 2,500 blocks across) with its own personality: how crowded it is, which kinds of planets are common, whether planets tend to be small or big, and how many are cubes. Galaxy 1 is centered on x = 100,000, galaxy 2 on x = 200,000, and so on.
-- A planet is a sphere (6 to 28 blocks radius, with gentle hills) or a cube (11 to 27 blocks wide, flat faces). Its kind decides its blocks: verdant, dune, frost, rocky, ember, mossy, canyon, fungal or crystal. Every planet has a surface layer, soil, rock, a deep layer and a core, with ores in clusters. Gold, redstone and lapis only appear deeper in, diamonds only in the core.
-- Each planet gets its gravity automatically: the server adds it to the Gravity mod's planet list when a player comes within about 190 blocks, and players receive it like any other planet.
-
-Players travel with the ship (see below). For testing, operators can also use these commands:
-
-```
-/galaxy go [number]   travel to a galaxy (1 if no number), landing on the planet in its middle
-/galaxy info          the galaxy you're in and the planet nearest you
-/galaxy leave         back to the overworld spawn
-```
-
-Known limits: there's no gravity between planets, so falling off into open space drops you into the void. Planets have no plants, caves or structures yet.
-
-## The ship
-
-Galaxy Ship gives the crew one shared home: a ship floating in its own dimension of empty, starry space (`galaxy_ship:ship`). The ship never moves as blocks. It stays put while specks of starlight stream past the windows, and flying is done at the console.
-
-- The ship is built once per world, the first time the server starts with the mod: a white hull 25 blocks long with a glass cockpit at the nose, side windows, wings, glowing engines, two chests, a crafting table and a furnace.
-- New players start on board, and players who die without a bed wake up on board. A bed placed on the ship sets your spawn there (you can't sleep in space).
-- **Console** (at the front): right-click to open the flight screen. "Land on a planet" sends you to the arrival planet of the galaxy the ship is parked at. "Jump to galaxy N" flies the whole ship to the next galaxy for everyone on board.
-- **Fuel**: a jump burns 8 fuel; the tank holds 64 and a new ship starts with 16. Right-click the console holding coal or charcoal (1 fuel each) or coal blocks (9 each) to refuel.
-- **Return pad**: a glowing pad appears where you land. Right-click it to beam back up to the ship.
-- The console and pads can't be broken in survival. The server checks every button press (you must stand near a real console), so it works the same for every player in multiplayer.
+- Space is split into 96 by 96 block cells. Each cell holds at most one planet (or a small group joined by tiny gateway planets), which always fits inside it, so planets never overlap. The world is 2,048 blocks tall (-1024 to 1023), and planets fill a layer a few hundred blocks thick around height 0.
+- Space is cut into sectors 1,152 blocks wide. Each sector has its own personality: how crowded it is, which kinds of planets are common, whether planets tend to be small or big, and how many are cubes.
+- Players start on the spawn planet, a green planet with trees at the middle of the world. Players who die without a bed wake up there. Beds can't be slept in, but they set where you wake up.
+- Each planet gets its gravity automatically when a player comes near, and loses it again when everyone is far away (it comes back the same).
+- Rare blue Homeward Blooms throw you back to the spawn planet. Void planets only appear more than 1,500 blocks from the spawn.
 
 Operator commands for testing:
 
 ```
-/ship board             teleport to the ship
-/ship info              where the ship is parked and its fuel
-/ship fuel <amount>     set the fuel
-/ship galaxy <number>   park the ship at a galaxy without using fuel
-/ship rebuild           put the ship's blocks back as new
+/galaxy go            back to the spawn planet
+/galaxy info          the sector you're in and the planet nearest you
+/galaxy find <kind>   jump to the nearest planet of a kind (hollow, giant, ember, void, bloom...)
 ```
-
-Needs all four jars (core, gravity, worldgen, ship) on the client and the server.
 
 ## Adding a new mod
 
@@ -122,9 +97,8 @@ Needs all four jars (core, gravity, worldgen, ship) on the client and the server
 
 ## Multiplayer rules
 
-- The server decides everything: gravity, generation, ship state. Clients display it and predict their own movement.
-- Galaxies are generated on the server from a seed.
-- Ship and crew data live in the world save, not on one player.
+- The server decides everything: gravity, generation, world state. Clients display it and predict their own movement.
+- The galaxy is generated on the server from the world seed.
 - A feature is done only once it works on a dedicated server with two players.
 
 ## Content

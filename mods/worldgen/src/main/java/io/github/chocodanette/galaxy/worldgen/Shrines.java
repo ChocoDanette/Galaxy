@@ -90,14 +90,10 @@ public final class Shrines {
         return null;
     }
 
-    /** The middle planet of a galaxy, where everyone lands, stays peaceful. */
+    /** The spawn planet, where everyone starts, stays peaceful. */
     private static boolean isArrival(Planet planet) {
         Vec3 c = planet.center();
-        int slot = Galaxy.slotAt(c.x);
-        return slot != 0
-                && GalaxyLayout.cellOf(c.x) == GalaxyLayout.cellOf((double) slot * Galaxy.SPACING)
-                && GalaxyLayout.cellOf(c.y) == GalaxyLayout.cellOf(Galaxy.CENTER_Y)
-                && GalaxyLayout.cellOf(c.z) == 0;
+        return GalaxyLayout.isArrivalCell(GalaxyLayout.cellOf(c.x), GalaxyLayout.cellOf(c.y), GalaxyLayout.cellOf(c.z));
     }
 
     /** The middle of the shrine's platform: the ground block on top of the planet. */
