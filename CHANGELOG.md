@@ -3,6 +3,25 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.5.2
+
+### Added
+- Saplings can be planted on every side of a planet, and grow their tree along that side
+  (the same tree shapes as the planets' own trees, in the sapling's wood).
+- Torches, ladders, lanterns, buttons and levers placed while standing on a planet's side are
+  placed as you see them: a torch on the ground stands up from the ground, one on a wall
+  sticks out of the wall. They pop off when the block holding them goes, like upright ones.
+  Blocks you placed before this version keep their old (world-up) placement.
+
+### Fixed
+- The full charged jump did nothing on planet sides when looking slightly down: crouching's
+  "don't walk off the edge" check looked for ground along world down and held the launch
+  back. It now checks along your own down, and never holds back a charged jump.
+
+### Changed
+- Charged jumps only charge at a planet's surface, under open space: not in mines, caves or
+  inside hollow planets.
+
 ## 0.5.1
 
 Fixes from the first mob test. Install all three jars on the server and on your game.

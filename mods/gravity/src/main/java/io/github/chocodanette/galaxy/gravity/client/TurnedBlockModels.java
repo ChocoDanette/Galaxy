@@ -34,13 +34,16 @@ public final class TurnedBlockModels {
 
     /** Which way a block drawn here should hang, or DOWN to draw it as usual. */
     public static Direction downFor(net.minecraft.core.BlockPos pos, BlockState state) {
-        if (!state.is(PlanetBlockUp.FACES_PLANET)) {
+        if (!PlanetBlockUp.canTurn(state)) {
             return Direction.DOWN;
         }
         Direction chosen = io.github.chocodanette.galaxy.gravity.BlockFacings.get(
                 net.minecraft.client.Minecraft.getInstance().level, pos);
         if (chosen != null) {
             return chosen;
+        }
+        if (!state.is(PlanetBlockUp.FACES_PLANET)) {
+            return Direction.DOWN;
         }
         GravityWorld world = PlanetFluids.clientWorld();
         return world == null ? Direction.DOWN : PlanetFluids.downAt(world, pos);

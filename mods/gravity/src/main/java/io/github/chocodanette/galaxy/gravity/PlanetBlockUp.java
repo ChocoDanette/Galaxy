@@ -32,6 +32,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class PlanetBlockUp {
     public static final TagKey<Block> FACES_PLANET =
             TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "faces_planet"));
+    /**
+     * Blocks that hang on another block (torches, ladders, lanterns, buttons, levers): placed on
+     * a planet, they are placed as if the player's own "down" were world down, then turned with
+     * it. Unlike {@link #FACES_PLANET}, they keep world down unless a player turned them, so
+     * torches the world itself puts down stay as they are.
+     */
+    public static final TagKey<Block> TURNS_ON_PLANETS =
+            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "turns_on_planets"));
 
     private static final int SHAPE_CACHE_LIMIT = 4096;
     private static final Map<VoxelShape, VoxelShape[]> SHAPES = new ConcurrentHashMap<>();
@@ -45,7 +53,7 @@ public final class PlanetBlockUp {
      */
     public static Direction downFor(BlockGetter level, BlockPos pos, BlockState state) {
         // A real level first: block shapes are also asked for while the game starts, before tags exist.
-        if (level instanceof net.minecraft.world.level.Level real && state.is(FACES_PLANET)) {
+        if (level instanceof net.minecraft.world.level.Level real && canTurn(state)) {
             Direction chosen = BlockFacings.get(real, pos);
             if (chosen != null) {
                 return chosen;
@@ -56,6 +64,11 @@ public final class PlanetBlockUp {
             return Direction.DOWN;
         }
         return PlanetFluids.downAt(world, pos);
+    }
+
+    /** True for blocks that can keep a turn ({@link #FACES_PLANET} or {@link #TURNS_ON_PLANETS}). */
+    public static boolean canTurn(BlockState state) {
+        return state.is(FACES_PLANET) || state.is(TURNS_ON_PLANETS);
     }
 
     /** A direction seen from the block's upright frame, in the world. */

@@ -20,6 +20,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrame;
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
 import io.github.chocodanette.galaxy.gravity.TiltedPlacement;
+import io.github.chocodanette.galaxy.gravity.TurnedAttach;
 
 /** "The way you face" for placed blocks (chests, furnaces, stairs) follows a tilted player's view. */
 @Mixin(UseOnContext.class)
@@ -27,6 +28,14 @@ public abstract class UseOnContextMixin {
     @Shadow
     @Final
     private @Nullable Player player;
+
+    /** While a turned torch or ladder is placed, the clicked side is seen from its upright frame. */
+    @Inject(method = "getClickedFace", at = @At("RETURN"), cancellable = true)
+    private void galaxy$turnedClickedFace(CallbackInfoReturnable<Direction> cir) {
+        if (TurnedAttach.isPlacing()) {
+            cir.setReturnValue(TurnedAttach.placing(cir.getReturnValue()));
+        }
+    }
 
     @Inject(method = "getHorizontalDirection", at = @At("HEAD"), cancellable = true)
     private void galaxy$tiltedFacing(CallbackInfoReturnable<Direction> cir) {

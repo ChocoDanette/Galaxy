@@ -41,6 +41,7 @@ public final class GalaxyWorldgen {
         VanillaDimensions.register();
         SpawnPlanet.register();
         PlanetLight.register();
+        SaplingTrees.register();
         LOGGER.info("Galaxy Generation loaded");
     }
 }

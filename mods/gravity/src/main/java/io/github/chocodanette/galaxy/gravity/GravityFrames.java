@@ -224,13 +224,27 @@ public final class GravityFrames {
      */
     private static void updateLaunch(LivingEntity entity, GravityWorld world, GravityFrame frame) {
         boolean onPlanet = entity.onGround()
-                && GravityMath.governingField(world.fields(), entity.position()).isPresent();
+                && GravityMath.governingField(world.fields(), entity.position()).isPresent()
+                && atSurface(entity, frame);
         frame.updateCharge(onPlanet && entity.isCrouching());
         if (frame.isLaunched() && (entity.onGround() || entity.isInLiquid() || entity.onClimbable()
                 || entity.isFallFlying()
                 || entity instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().flying)) {
             frame.setLaunched(false);
         }
+    }
+
+    /** Sky light (0-15) at least this bright at your head counts as out under open space. */
+    private static final int SURFACE_SKY_LIGHT = 12;
+
+    /**
+     * True when standing at a planet's surface, under open space: not in a mine (down kept)
+     * and not in a cave or inside a hollow planet, where space light doesn't reach. The
+     * charged jump only charges there.
+     */
+    private static boolean atSurface(LivingEntity entity, GravityFrame frame) {
+        return frame.keptUp() == null && entity.level().getBrightness(
+                net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(entity.getEyePosition())) >= SURFACE_SKY_LIGHT;
     }
 
     /**
