@@ -8,6 +8,11 @@ import java.util.concurrent.CompletableFuture;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -168,6 +173,21 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
+        PlanetMobs.spawnHerds(worldGenRegion, worldGenRegion.getSeed());
+    }
+
+    /**
+     * The mobs that may spawn at a spot: the list of the planet it's on (see {@link PlanetMobs}).
+     * Open space has none.
+     */
+    @Override
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structureManager,
+            MobCategory category, BlockPos pos) {
+        if (!(level instanceof ServerLevel server)) {
+            return WeightedList.of();
+        }
+        Planet planet = PlanetMobs.planetAt(server.getSeed(), pos);
+        return planet == null ? WeightedList.of() : PlanetMobs.mobsFor(planet.theme(), category);
     }
 
     @Override

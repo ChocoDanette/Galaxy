@@ -3,6 +3,36 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.5.0
+
+Mobs live on the planets now. **Make a new world**: the new lighting only applies to newly
+generated planets.
+
+### Added
+- Light from space reaches every side of a planet, the sides and the underside as much as
+  the top. Inside a planet it is dark: caves, tunnels you dig and the inside of hollow planets
+  only get light that spreads in from an opening, fading by one each block like vanilla. Caves
+  are now pitch black away from torches and glow lichen.
+- Monsters spawn in dark places on every side of a planet, like in vanilla caves: zombies,
+  skeletons, spiders, creepers, endermen and witches (only endermen on Void planets, none on
+  mushroom planets). Space is always lit, so open ground stays safe.
+- Ember and lava planets also get zombified piglins and magma cubes, which, like in the
+  Nether, don't need darkness.
+- Animals spawn on every side of a planet, chosen by the kind of planet, as in the matching
+  vanilla biome: sheep, pigs, chickens, cows and horses on green planets; foxes, rabbits and
+  wolves on snowy ones; rabbits on dune planets; goats on rocky ones; armadillos on canyon
+  planets; mooshrooms on mushroom planets. New planets also start with a few herds.
+- Bats in planet caves; squid, dolphins, cod, tropical fish and pufferfish in planet seas.
+- `/galaxy light [pos]` shows the light at a block, whether space light reaches it directly,
+  and which mobs that planet can spawn.
+
+### Changed
+- Glow lichen in caves is much rarer (it used to light most of a cave), so caves are dark
+  enough for monsters.
+- A small planet near a player no longer collects every monster or animal allowed around
+  that player: spawning stops once 5 monsters (or 6 animals) are within 16 blocks.
+- Cave sounds and the vanilla game music play again in the galaxy.
+
 ## 0.4.0
 
 The overworld is now the galaxy. **Make a new world**: existing worlds keep their old terrain

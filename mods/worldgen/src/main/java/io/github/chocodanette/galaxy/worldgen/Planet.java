@@ -237,6 +237,28 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return ore == null ? rock : Material.ore(ore, rock != Material.STONE);
     }
 
+    /**
+     * Whether this block lies inside the planet's ground, out of direct space light: below
+     * the surface (caves included, as if they weren't dug), or anywhere inside a hollow planet.
+     * Light reaches such a block only by spreading in from an opening (see the Gravity mod's
+     * PlanetSky).
+     */
+    public boolean coversSky(int x, int y, int z) {
+        double dx = Math.abs(x + 0.5 - center.x);
+        double dy = Math.abs(y + 0.5 - center.y);
+        double dz = Math.abs(z + 0.5 - center.z);
+        if (Math.max(dx, Math.max(dy, dz)) > extent() + 1.0) {
+            return false;
+        }
+        if (shape == GravityField.Shape.HOLLOW) {
+            return dx * dx + dy * dy + dz * dz < radius * radius;
+        }
+        if (shape == GravityField.Shape.HOLLOW_CUBE) {
+            return Math.max(dx, Math.max(dy, dz)) < radius;
+        }
+        return materialAt(x, y, z, false) != null;
+    }
+
     private static double clamp(double value, double limit) {
         return Math.max(-limit, Math.min(limit, value));
     }
@@ -290,8 +312,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return a * a + b * b < CAVE_WIDTH * CAVE_WIDTH;
     }
 
-    /** Share of cave spots next to rock that get glow lichen. */
-    static final double LICHEN_CHANCE = 0.09;
+    /**
+     * Share of cave spots next to rock that get glow lichen. Kept rare so most of a cave stays
+     * dark enough for monsters, like vanilla caves; lichen just marks the way here and there.
+     */
+    static final double LICHEN_CHANCE = 0.006;
 
     /**
      * For a spot inside a cave, the side of it that glow lichen clings to, or null for no

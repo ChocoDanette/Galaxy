@@ -40,6 +40,7 @@ public final class GalaxyWorldgen {
         GalaxyCommands.register();
         VanillaDimensions.register();
         SpawnPlanet.register();
+        PlanetLight.register();
         LOGGER.info("Galaxy Generation loaded");
     }
 }

@@ -45,6 +45,11 @@ public final class GalaxyCommands {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("go").executes(GalaxyCommands::go))
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
+                .then(Commands.literal("light")
+                        .executes(ctx -> light(ctx, BlockPos.containing(ctx.getSource().getPosition())))
+                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                .executes(ctx -> light(ctx,
+                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                 .then(Commands.literal("find")
                         .then(Commands.literal("hollow").executes(ctx -> find(ctx, "hollow")))
                         .then(Commands.literal("hollow_cube").executes(ctx -> find(ctx, "hollow_cube")))
@@ -223,6 +228,38 @@ public final class GalaxyCommands {
                         planet.center().x, planet.center().y, planet.center().z)));
         ctx.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
         return 1;
+    }
+
+    /**
+     * Light and spawning at a block: how bright it is, whether space light reaches it directly,
+     * and which mobs the planet there can spawn. For checking dark caves and spawn lists.
+     */
+    private static int light(CommandContext<CommandSourceStack> ctx, BlockPos pos) {
+        ServerLevel level = ctx.getSource().getLevel();
+        int sky = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
+        int block = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos);
+        StringBuilder text = new StringBuilder(String.format("At %d %d %d: space light %d, block light %d (%s).",
+                pos.getX(), pos.getY(), pos.getZ(), sky, block,
+                block == 0 && sky <= 7 ? "dark enough for monsters" : "too bright for monsters"));
+        if (PlanetGravityLink.isGalaxy(level)) {
+            Planet planet = PlanetMobs.planetAt(level.getSeed(), pos);
+            if (planet == null) {
+                text.append(" Open space, nothing spawns here.");
+            } else {
+                text.append(String.format(" %s planet, %s.", planet.theme().displayName(),
+                        planet.coversSky(pos.getX(), pos.getY(), pos.getZ()) ? "inside its ground" : "open to space"));
+                for (net.minecraft.world.entity.MobCategory category : new net.minecraft.world.entity.MobCategory[] {
+                        net.minecraft.world.entity.MobCategory.MONSTER, net.minecraft.world.entity.MobCategory.CREATURE}) {
+                    List<String> names = PlanetMobs.mobsFor(planet.theme(), category).unwrap().stream()
+                            .map(w -> net.minecraft.world.entity.EntityType.getKey(w.value().type()).getPath())
+                            .toList();
+                    text.append(String.format(" %s: %s.", category == net.minecraft.world.entity.MobCategory.MONSTER
+                            ? "Monsters" : "Animals", names.isEmpty() ? "none" : String.join(", ", names)));
+                }
+            }
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
+        return sky;
     }
 
     static String describe(Sector sector) {

@@ -52,6 +52,15 @@ public final class GravityFrames {
         if (!(event.getEntity() instanceof LivingEntity entity) || entity instanceof net.minecraft.world.entity.player.Player) {
             return;
         }
+        standOnPlanet(entity);
+    }
+
+    /**
+     * Stands a mob on the planet side it is on: frame and hitbox turned so its feet face the
+     * ground. Used when it joins the world, and by the natural spawner before it checks
+     * whether the mob fits (an upright hitbox on a planet's underside would be inside the ground).
+     */
+    public static void standOnPlanet(LivingEntity entity) {
         GravityWorld world = worldFor(entity);
         if (world.fields().isEmpty()) {
             return;
