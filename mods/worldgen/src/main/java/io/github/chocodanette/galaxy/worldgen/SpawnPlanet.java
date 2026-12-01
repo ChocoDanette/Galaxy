@@ -48,6 +48,10 @@ public final class SpawnPlanet {
         event.getSettings().setSpawn(LevelData.RespawnData.of(level.dimension(), BlockPos.containing(spot), 0.0F, 0.0F));
         // Spread out spawns would land in empty space or on other planets.
         level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
+        // Vanilla overworld events that make no sense in space: pillager patrols and wandering
+        // traders would just appear on top of whatever planet is above a player.
+        level.getGameRules().set(GameRules.SPAWN_PATROLS, false, level.getServer());
+        level.getGameRules().set(GameRules.SPAWN_WANDERING_TRADERS, false, level.getServer());
         event.setCanceled(true);
         GalaxyWorldgen.LOGGER.info("Spawn point set on the spawn planet at {}", BlockPos.containing(spot));
     }

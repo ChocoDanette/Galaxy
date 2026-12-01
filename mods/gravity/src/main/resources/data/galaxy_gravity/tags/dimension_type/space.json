@@ -1,7 +1,4 @@
 {
   "replace": false,
-  "values": [
-    { "id": "galaxy_worldgen:galaxy", "required": false },
-    { "id": "galaxy_ship:station", "required": false }
-  ]
+  "values": []
 }

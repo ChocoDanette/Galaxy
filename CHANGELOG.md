@@ -22,6 +22,10 @@ and their galaxy dimension won't load any more.
 - Planets far from every player lose their gravity until someone comes back, so the server
   doesn't keep the gravity of every planet ever visited.
 - `/galaxy go` takes you back to the spawn planet; `/galaxy info` shows your sector.
+- The overworld counts as space for the Gravity mod: no sun or moon, even lighting on every
+  face of a planet, and water no longer freezes.
+- New worlds turn off pillager patrols and wandering traders (`spawn_patrols`,
+  `spawn_wandering_traders`), which would only appear on top of whatever planet is above you.
 
 ### Removed
 - The Galaxy Ship / Galaxy Station mod (`galaxy_ship`): the station, its dimension, player
