@@ -27,6 +27,11 @@ and their galaxy dimension won't load any more.
 - New worlds turn off pillager patrols and wandering traders (`spawn_patrols`,
   `spawn_wandering_traders`), which would only appear on top of whatever planet is above you.
 
+### Fixed
+- Falls on a planet's underside, and in caves below a planet's middle, now hurt. On a server,
+  vanilla forgot a player's fall whenever they moved up in the world, which is what falling
+  toward the planet does there.
+
 ### Removed
 - The Galaxy Ship / Galaxy Station mod (`galaxy_ship`): the station, its dimension, player
   stations, crews, the trader and space rocks. Remove its jar from your mods folder.
