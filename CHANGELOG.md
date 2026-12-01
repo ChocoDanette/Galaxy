@@ -3,6 +3,29 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.5.1
+
+Fixes from the first mob test. Install all three jars on the server and on your game.
+
+### Fixed
+- Endless fall underground: when your down switched near another face of the planet while
+  you were inside it, your game and the server could disagree about your down, and the server
+  kept sending you back in the air. The server now resends your gravity to your game when it
+  has to send you back several times in a row. Also, underground you now only switch to a
+  new down when there is open space over your head on that side.
+- Magma cubes and slimes jump along their own up on planet sides and inside hollow planets,
+  instead of hopping toward the world's sky.
+- Skeletons (and other mobs) on planet sides and in caves turn their head toward their target
+  in their own frame, so they aim at you; their arrows are aimed along their own up. Their
+  side-steps while shooting now work on every face.
+- Loot from a mob a player kills falls toward the killer's down, like mined blocks.
+
+### Changed
+- Ember and lava planets (with magma cubes and zombified piglins) are much rarer and never
+  the main kind of planet in a sector.
+- New planets get starting herds of animals about three times as often, so farm animals,
+  foxes and rabbits are easier to find on the matching planets.
+
 ## 0.5.0
 
 Mobs live on the planets now. **Make a new world**: the new lighting only applies to newly

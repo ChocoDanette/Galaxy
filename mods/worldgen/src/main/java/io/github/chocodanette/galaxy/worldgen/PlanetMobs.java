@@ -40,8 +40,8 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  * ground instead of world "down".
  */
 final class PlanetMobs {
-    /** Share of chunks that start with a herd on each planet's surface (vanilla: 10% per chunk). */
-    static final float HERD_CHANCE = 0.12F;
+    /** Share of chunks that start with a herd on each planet's surface (vanilla: 10% per chunk, but a planet only covers a few chunks). */
+    static final float HERD_CHANCE = 0.35F;
 
     private static final Map<PlanetTheme, Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>>> LISTS =
             new EnumMap<>(PlanetTheme.class);
@@ -216,7 +216,7 @@ final class PlanetMobs {
     private static @Nullable BlockPos surfaceSpot(WorldGenRegion region, Planet planet, int x, int z, RandomSource random) {
         Vec3 c = planet.center();
         double extent = planet.extent();
-        for (int attempt = 0; attempt < 8; attempt++) {
+        for (int attempt = 0; attempt < 24; attempt++) {
             int y = (int) Math.floor(c.y + (random.nextDouble() * 2.0 - 1.0) * extent);
             BlockPos guess = new BlockPos(x, y, z);
             if (planet.coversSky(x, y, z)) {

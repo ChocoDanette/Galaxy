@@ -18,6 +18,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrame;
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
 import io.github.chocodanette.galaxy.gravity.MoveDebug;
+import io.github.chocodanette.galaxy.gravity.PlayerFrameSyncPayload;
 
 /**
  * Server checks on player movement that assume vanilla gravity.
@@ -88,6 +89,24 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void galaxy$countCorrection(double x, double y, double z, float yRot, float xRot, boolean onGround,
             boolean horizontalCollision, CallbackInfo ci) {
         MoveDebug.correction(player);
+        // Sent back again and again: the player's game and the server disagree about which way
+        // gravity points. Hand the player the server's (see PlayerFrameSyncPayload).
+        galaxy$sentBackInARow++;
+        if (galaxy$sentBackInARow % PlayerFrameSyncPayload.SENT_BACK_LIMIT == 0 && galaxy$hasPlanets(player)) {
+            PlayerFrameSyncPayload.send(player);
+        }
+    }
+
+    /** Moves in a row the server refused (sent the player back). */
+    @Unique
+    private int galaxy$sentBackInARow;
+
+    /** A move the server accepted: the two sides agree again. */
+    @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;absSnapTo(DDDFF)V"))
+    private void galaxy$moveAccepted(double x, double y, double z, float yRot, float xRot, boolean onGround,
+            boolean horizontalCollision, CallbackInfo ci) {
+        galaxy$sentBackInARow = 0;
     }
 
     private static boolean galaxy$hasPlanets(Entity entity) {

@@ -10,4 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 public interface LivingEntityAccess {
     @Accessor("jumping")
     boolean galaxy$isJumping();
+
+    @org.spongepowered.asm.mixin.gen.Invoker("getJumpPower")
+    float galaxy$jumpPower();
 }

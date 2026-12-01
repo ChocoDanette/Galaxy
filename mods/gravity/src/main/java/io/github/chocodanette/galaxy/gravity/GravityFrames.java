@@ -414,6 +414,33 @@ public final class GravityFrames {
         return false;
     }
 
+    /** How many blocks over the head along a new "up" must be open before gravity switches to it out of a mine. */
+    private static final int OPEN_ABOVE_BLOCKS = 3;
+
+    /**
+     * True when the blocks right over the entity's head along {@code up} are open: it is out
+     * on a planet's surface, not in a tunnel. Inside a tunnel near another side of the planet
+     * there is ground toward that side's down too (the tunnel wall), but rock overhead, and
+     * gravity must not flip there.
+     */
+    private static boolean openAbove(LivingEntity entity, Direction up) {
+        AABB box = entity.getBoundingBox();
+        Vec3 step = up.getUnitVec3();
+        double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
+                + Math.abs(step.z) * box.getZsize() / 2;
+        Vec3 center = box.getCenter();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        Level level = entity.level();
+        for (int i = 0; i < OPEN_ABOVE_BLOCKS; i++) {
+            Vec3 at = center.add(step.scale(reach + 0.5 + i));
+            cursor.set(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
+            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Ticks after leaving the ground during which "up" still follows the ground. */
     private static final int GROUND_GRACE_TICKS = 3;
 
@@ -461,6 +488,7 @@ public final class GravityFrames {
             Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
             boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
                     || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z))
+                            && openAbove(entity, Direction.getApproximateNearest(next.x, next.y, next.z))
                     || fallingAway(entity, pull.get().field(), kept);
             int inAir = frame.updateKeptInAir(!entity.onGround());
             if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
