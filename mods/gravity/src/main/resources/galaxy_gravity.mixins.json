@@ -55,11 +55,15 @@
     "SpreadingSnowyBlockMixin",
     "SwimMixin",
     "TurnedAttachMixin",
+    "TurnedBonemealMixin",
+    "TurnedNeighborsMixin",
     "TurnedPlacementMixin",
+    "TurnedScaffoldingMixin",
     "UseOnContextMixin",
     "VegetationBlockMixin"
   ],
   "client": [
+    "client.BlockEntityTurnMixin",
     "client.CameraMixin",
     "client.ClientLevelMixin",
     "client.FluidRendererMixin",

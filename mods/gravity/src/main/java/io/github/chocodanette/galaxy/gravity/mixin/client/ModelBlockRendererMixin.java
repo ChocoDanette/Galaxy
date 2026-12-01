@@ -13,7 +13,13 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
+import io.github.chocodanette.galaxy.gravity.PlanetFluids;
 
 import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 
@@ -29,5 +35,39 @@ public abstract class ModelBlockRendererMixin {
         if (down != Direction.DOWN && !parts.isEmpty()) {
             TurnedBlockModels.turnAll(parts, down);
         }
+    }
+
+    /** A turned plant's random nudge (flowers, grass) is turned with it, like its outline is. */
+    @Redirect(method = "tesselateBlock", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
+    private Vec3 galaxy$turnedOffset(BlockState state, BlockPos pos) {
+        Vec3 offset = state.getOffset(pos);
+        if (offset == Vec3.ZERO || !state.hasOffsetFunction()) {
+            return offset;
+        }
+        Direction down = TurnedBlockModels.downFor(pos, state);
+        if (down == Direction.DOWN) {
+            return offset;
+        }
+        float[] t = PlanetFluids.turn(down, (float) offset.x, (float) offset.y, (float) offset.z);
+        return new Vec3(t[0], t[1], t[2]);
+    }
+
+    /**
+     * Hidden faces are skipped by comparing a block's side with its neighbor's. A turned block's
+     * sides aren't where vanilla thinks, so next to one, only a plain (unturned) solid cube hides
+     * a face; otherwise the face is drawn.
+     */
+    @Redirect(method = "*", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/Block;shouldRenderFace(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z"))
+    private boolean galaxy$turnedCulling(BlockGetter level, BlockPos pos, BlockState state, BlockState neighborState,
+            Direction direction) {
+        boolean turned = PlanetBlockUp.canTurn(state) && TurnedBlockModels.downFor(pos, state) != Direction.DOWN;
+        boolean neighborTurned = PlanetBlockUp.canTurn(neighborState)
+                && TurnedBlockModels.downFor(pos.relative(direction), neighborState) != Direction.DOWN;
+        if (!turned && !neighborTurned) {
+            return Block.shouldRenderFace(level, pos, state, neighborState, direction);
+        }
+        return neighborTurned || !neighborState.isSolidRender();
     }
 }

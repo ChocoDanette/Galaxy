@@ -37,6 +37,22 @@ public abstract class UseOnContextMixin {
         }
     }
 
+    /**
+     * While a turned block is placed, where on the clicked block you clicked is seen from its
+     * upright frame too (slabs and stairs pick top or bottom by it, doors pick their hinge).
+     */
+    @Inject(method = "getClickLocation", at = @At("RETURN"), cancellable = true)
+    private void galaxy$turnedClickLocation(CallbackInfoReturnable<Vec3> cir) {
+        Direction down = TurnedAttach.placingDown();
+        if (down == null || !((Object) this instanceof BlockPlaceContext place)) {
+            return;
+        }
+        Vec3 center = Vec3.atCenterOf(place.getClickedPos());
+        Vec3 offset = cir.getReturnValue().subtract(center);
+        float[] local = PlanetBlockUp.reframe(Direction.DOWN, down, (float) offset.x, (float) offset.y, (float) offset.z);
+        cir.setReturnValue(center.add(local[0], local[1], local[2]));
+    }
+
     @Inject(method = "getHorizontalDirection", at = @At("HEAD"), cancellable = true)
     private void galaxy$tiltedFacing(CallbackInfoReturnable<Direction> cir) {
         if (player == null) {

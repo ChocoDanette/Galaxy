@@ -20,13 +20,13 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * Torches, ladders, lanterns, buttons and levers on a planet ({@link PlanetBlockUp#TURNS_ON_PLANETS}).
+ * Blocks with an "up" of their own placed on a planet's side ({@link PlanetBlockUp#turnsWhenPlaced}).
  *
  * Placing one, the game works it out as if the placing player's "down" were world down (the
  * clicked side and the way they look are turned into that upright frame), and the block keeps
- * that turn ({@link BlockFacings}). It is then drawn, shaped and held up turned: a torch put on
- * the ground of a planet's side stands up from that ground, and one put on a wall of that side
- * sticks out of the wall.
+ * that turn ({@link BlockFacings}). It is then drawn, shaped and held up turned, and its own
+ * rules run through a {@link TurnedView}: a torch put on the ground of a planet's side stands
+ * up from that ground, stairs climb away from it, a fence connects to its neighbors on that side.
  */
 public final class TurnedAttach {
     /** The turn of the block being placed right now on this thread, while vanilla picks its state. */
@@ -37,7 +37,8 @@ public final class TurnedAttach {
 
     /** The "down" to place a turning block with for this player, or null to place it as usual. */
     public static @Nullable Direction downForPlacer(Level level, @Nullable Player player, BlockState block) {
-        if (player == null || !block.is(PlanetBlockUp.TURNS_ON_PLANETS) || PlanetFluids.worldOf(level) == null) {
+        if (player == null || block.is(PlanetBlockUp.FACES_PLANET) || !PlanetBlockUp.turnsWhenPlaced(block)
+                || PlanetFluids.worldOf(level) == null) {
             return null;
         }
         GravityFrame frame = GravityFrames.tilted(player);
@@ -66,47 +67,69 @@ public final class TurnedAttach {
         return PLACING.get() != null;
     }
 
+    /** The down of the turned block being placed right now, or null. */
+    public static @Nullable Direction placingDown() {
+        return PLACING.get();
+    }
+
+    /** The down of the turned block whose code runs right now (see {@link #enter}), or null. */
+    public static @Nullable Direction runningDown() {
+        Turn turn = RUNNING.get();
+        return turn == null ? null : turn.down();
+    }
+
+    /** A turned block whose own code is running right now on this thread (see {@link #relative}). */
+    private record Turn(net.minecraft.world.level.LevelReader level, Direction down) {
+    }
+
+    private static final ThreadLocal<Turn> RUNNING = new ThreadLocal<>();
+
     /**
-     * Whether a turned block can stay where it is, or null to let vanilla decide (not turned,
-     * or a block whose rule isn't known here).
+     * Marks that a turned block's own code runs now (placing it, a random tick, bone meal).
+     * Returns what was marked before, to hand back to {@link #leave}.
      */
-    public static @Nullable Boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        if (!state.is(PlanetBlockUp.TURNS_ON_PLANETS)) {
-            return null;
-        }
-        Direction down = PlanetBlockUp.downFor(level, pos, state);
+    public static @Nullable Object enter(net.minecraft.world.level.LevelReader level, Direction down) {
+        Turn before = RUNNING.get();
         if (down == Direction.DOWN) {
-            return null;
-        }
-        Block block = state.getBlock();
-        Direction toSupport;
-        boolean centerOnly;
-        if ((block instanceof WallTorchBlock || block instanceof RedstoneWallTorchBlock || block instanceof LadderBlock)
-                && state.hasProperty(HorizontalDirectionalBlock.FACING)) {
-            toSupport = state.getValue(HorizontalDirectionalBlock.FACING).getOpposite();
-            centerOnly = false;
-        } else if (block instanceof BaseTorchBlock) {
-            toSupport = Direction.DOWN;
-            centerOnly = true;
-        } else if (block instanceof LanternBlock && state.hasProperty(BlockStateProperties.HANGING)) {
-            toSupport = state.getValue(BlockStateProperties.HANGING) ? Direction.UP : Direction.DOWN;
-            centerOnly = true;
-        } else if (block instanceof FaceAttachedHorizontalDirectionalBlock
-                && state.hasProperty(FaceAttachedHorizontalDirectionalBlock.FACE)) {
-            AttachFace face = state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE);
-            toSupport = switch (face) {
-                case FLOOR -> Direction.DOWN;
-                case CEILING -> Direction.UP;
-                case WALL -> state.getValue(HorizontalDirectionalBlock.FACING).getOpposite();
-            };
-            centerOnly = false;
+            RUNNING.remove();
         } else {
-            return null;
+            RUNNING.set(new Turn(level, down));
         }
-        Direction world = PlanetBlockUp.turn(down, toSupport);
-        BlockPos support = pos.relative(world);
-        return centerOnly
-                ? Block.canSupportCenter(level, support, world.getOpposite())
-                : level.getBlockState(support).isFaceSturdy(level, support, world.getOpposite());
+        return before;
+    }
+
+    /** Pauses the mark (code that already runs in an upright view, or another block's code). */
+    public static @Nullable Object pause() {
+        Turn before = RUNNING.get();
+        RUNNING.remove();
+        return before;
+    }
+
+    public static void leave(@Nullable Object before) {
+        if (before == null) {
+            RUNNING.remove();
+        } else {
+            RUNNING.set((Turn) before);
+        }
+    }
+
+    /**
+     * {@code pos.relative(direction, steps)} for the vanilla code of tall and growing blocks
+     * (doors, beds, tall flowers, cactus, sugar cane, bamboo): while a turned one's code runs,
+     * "above" means its own up. A spot it may build into (the top half of a door, the next
+     * cactus block) is told the same turn first, so the new block is turned too.
+     */
+    public static BlockPos relative(BlockPos pos, Direction direction, int steps) {
+        Turn turn = RUNNING.get();
+        if (turn == null) {
+            return pos.relative(direction, steps);
+        }
+        BlockPos target = pos.relative(PlanetBlockUp.turn(turn.down(), direction), steps);
+        if (turn.level() instanceof Level real) {
+            if (real.isLoaded(target) && real.getBlockState(target).canBeReplaced() && BlockFacings.get(real, target) == null) {
+                BlockFacings.set(real, target, turn.down());
+            }
+        }
+        return target;
     }
 }

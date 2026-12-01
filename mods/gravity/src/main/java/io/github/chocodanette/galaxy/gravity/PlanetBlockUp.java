@@ -66,9 +66,67 @@ public final class PlanetBlockUp {
         return PlanetFluids.downAt(world, pos);
     }
 
-    /** True for blocks that can keep a turn ({@link #FACES_PLANET} or {@link #TURNS_ON_PLANETS}). */
+    /** Blocks that never turn, even when placed on a planet's side (for blocks the automatic rule gets wrong). */
+    public static final TagKey<Block> STAYS_UPRIGHT =
+            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "stays_upright"));
+
+    private static final Map<Block, Boolean> AUTO_TURNS = new ConcurrentHashMap<>();
+
+    /** True for blocks that can keep a turn ({@link #FACES_PLANET}, {@link #TURNS_ON_PLANETS} or the automatic rule). */
     public static boolean canTurn(BlockState state) {
-        return state.is(FACES_PLANET) || state.is(TURNS_ON_PLANETS);
+        return state.is(FACES_PLANET) || turnsWhenPlaced(state);
+    }
+
+    /**
+     * True for blocks a player turns by placing them while standing on a planet's side: those
+     * in {@link #TURNS_ON_PLANETS}, and automatically every block that has an "up" of its own
+     * but can't already face all six ways. That's blocks that turn only left and right
+     * (stairs, doors, signs, beds), and blocks that aren't a plain cube (slabs, fences,
+     * carpets, plants, rails). Plain cubes (stone, planks) and blocks that already face any
+     * way (logs, pistons, observers) are placed as usual.
+     */
+    public static boolean turnsWhenPlaced(BlockState state) {
+        if (state.is(TURNS_ON_PLANETS)) {
+            return true;
+        }
+        return AUTO_TURNS.computeIfAbsent(state.getBlock(), PlanetBlockUp::hasOwnUp) && !state.is(STAYS_UPRIGHT);
+    }
+
+    private static boolean hasOwnUp(Block block) {
+        BlockState state = block.defaultBlockState();
+        if (state.isAir() || !state.getFluidState().isEmpty() && state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+            return false;
+        }
+        boolean horizontalOnly = false;
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (net.minecraft.world.level.block.state.properties.Property<?> property : state.getProperties()) {
+            names.add(property.getName());
+        }
+        if (names.contains("up") && names.contains("down") && names.contains("north")) {
+            // Glow lichen, vines, sculk veins, chorus plants: they already cling to any side.
+            return false;
+        }
+        for (net.minecraft.world.level.block.state.properties.Property<?> property : state.getProperties()) {
+            if (property.getValueClass() == Direction.Axis.class) {
+                return false;
+            }
+            if (property.getValueClass() == Direction.class) {
+                if (property.getPossibleValues().contains(Direction.UP) && property.getPossibleValues().contains(Direction.DOWN)
+                        && property.getPossibleValues().size() == 6) {
+                    // Already faces any way (pistons, observers, dispensers, end rods).
+                    return false;
+                }
+                horizontalOnly = true;
+            }
+        }
+        if (horizontalOnly) {
+            return true;
+        }
+        // Anything that isn't a plain cube to look at or to bump into (slabs, fences, carpets, plants).
+        VoxelShape shape = state.getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        VoxelShape collision = state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return Shapes.joinIsNotEmpty(shape, Shapes.block(), net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME)
+                || Shapes.joinIsNotEmpty(collision, Shapes.block(), net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME);
     }
 
     /** A direction seen from the block's upright frame, in the world. */
@@ -90,6 +148,21 @@ public final class PlanetBlockUp {
         return world;
     }
 
+    /** The upright offset that {@link PlanetFluids#turn} turns into this world offset. */
+    public static int[] unturnOffset(Direction down, int x, int y, int z) {
+        if (down == Direction.DOWN) {
+            return new int[] {x, y, z};
+        }
+        // The turn is a rotation of whole axes: its inverse is its transpose.
+        int[] ex = PlanetFluids.turn(down, 1, 0, 0);
+        int[] ey = PlanetFluids.turn(down, 0, 1, 0);
+        int[] ez = PlanetFluids.turn(down, 0, 0, 1);
+        return new int[] {
+                ex[0] * x + ex[1] * y + ex[2] * z,
+                ey[0] * x + ey[1] * y + ey[2] * z,
+                ez[0] * x + ez[1] * y + ez[2] * z};
+    }
+
     /** {@code pos.offset(x, y, z)}, with the offset measured in the block's upright frame. */
     public static BlockPos offset(BlockPos pos, Direction down, int x, int y, int z) {
         if (down == Direction.DOWN) {
@@ -97,6 +170,39 @@ public final class PlanetBlockUp {
         }
         int[] t = PlanetFluids.turn(down, x, y, z);
         return pos.offset(t[0], t[1], t[2]);
+    }
+
+    /**
+     * A shape of a block whose own down is {@code from}, as seen from a frame whose down is
+     * {@code to} (both measured in the world). Used for neighbors seen through a {@link TurnedView}.
+     */
+    public static VoxelShape reshape(VoxelShape shape, Direction from, Direction to) {
+        if (from == to || shape.isEmpty()) {
+            return shape;
+        }
+        VoxelShape result = Shapes.empty();
+        for (AABB box : shape.toAabbs()) {
+            float[] lo = reframe(from, to, (float) box.minX - 0.5F, (float) box.minY - 0.5F, (float) box.minZ - 0.5F);
+            float[] hi = reframe(from, to, (float) box.maxX - 0.5F, (float) box.maxY - 0.5F, (float) box.maxZ - 0.5F);
+            result = Shapes.or(result, Shapes.create(new AABB(lo[0] + 0.5, lo[1] + 0.5, lo[2] + 0.5,
+                    hi[0] + 0.5, hi[1] + 0.5, hi[2] + 0.5)));
+        }
+        return result.optimize();
+    }
+
+    /** A point (around the block center) from the "from" frame into the world, then into the "to" frame. */
+    public static float[] reframe(Direction from, Direction to, float x, float y, float z) {
+        float[] w = from == Direction.DOWN ? new float[] {x, y, z} : PlanetFluids.turn(from, x, y, z);
+        if (to == Direction.DOWN) {
+            return w;
+        }
+        float[] ex = PlanetFluids.turn(to, 1F, 0F, 0F);
+        float[] ey = PlanetFluids.turn(to, 0F, 1F, 0F);
+        float[] ez = PlanetFluids.turn(to, 0F, 0F, 1F);
+        return new float[] {
+                ex[0] * w[0] + ex[1] * w[1] + ex[2] * w[2],
+                ey[0] * w[0] + ey[1] * w[1] + ey[2] * w[2],
+                ez[0] * w[0] + ez[1] * w[1] + ez[2] * w[2]};
     }
 
     /** A block shape (made for upright) turned around the block's center. */

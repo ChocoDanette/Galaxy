@@ -3,6 +3,31 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.6.0
+
+Vanilla blocks work on every side of a planet.
+
+### Added
+- Blocks you place while standing on a planet's side or underside are placed as if that side
+  were the top: stairs, slabs, fences, walls, panes, doors, trapdoors, beds, signs, chests,
+  carpets, pressure plates, buttons, plants, flowers, saplings, scaffolding and so on. They
+  are drawn, shaped and held up turned, connect to their neighbors on that side, and pop off
+  when what holds them goes. This applies automatically to every block that has an "up" of
+  its own but can't already face all six ways; plain cubes (stone, planks) and blocks that
+  already face any way (logs, pistons, observers) are placed as before. Blocks placed before
+  this version keep their old placement.
+- Tall blocks build their other half along the side: doors, beds, tall flowers and tall grass.
+- Cactus, sugar cane and bamboo planted on a side grow along it.
+- Chests, signs, beds, banners and other blocks with their own renderer are drawn turned.
+- Data pack tags for other mods: `galaxy_gravity:turns_on_planets` (always turn) and
+  `galaxy_gravity:stays_upright` (never turn).
+
+### Known limits
+- Powered, detector and activator rails and pointed dripstone can't be placed on a planet's
+  side yet, and hanging signs may hang oddly there. Minecarts don't ride on side rails.
+- A note block's sound still comes from the block under it in the world, not on its side.
+- Redstone between turned blocks and wires is only partly turned.
+
 ## 0.5.2
 
 ### Added
