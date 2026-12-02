@@ -2,7 +2,8 @@ package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,35 +21,37 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  */
 @Mixin(SpreadingSnowyBlock.class)
 public abstract class SpreadingSnowyBlockMixin {
-    @Redirect(method = "canStayAlive", at = @At(value = "INVOKE",
+    @WrapOperation(method = "canStayAlive", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;above()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$aboveAlive(BlockPos self, BlockState state, LevelReader level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.downFor(level, pos, state).getOpposite());
+    private static BlockPos galaxy$aboveAlive(BlockPos self, Operation<BlockPos> original, BlockState state, LevelReader level, BlockPos pos) {
+        return PlanetBlockUp.above(self, PlanetBlockUp.downFor(level, pos, state), original);
     }
 
-    @Redirect(method = "canStayAlive", at = @At(value = "FIELD",
+    @WrapOperation(method = "canStayAlive", at = @At(value = "FIELD",
             target = "Lnet/minecraft/core/Direction;UP:Lnet/minecraft/core/Direction;"))
-    private static Direction galaxy$upAlive(BlockState state, LevelReader level, BlockPos pos) {
-        return PlanetBlockUp.downFor(level, pos, state).getOpposite();
+    private static Direction galaxy$upAlive(Operation<Direction> original, BlockState state, LevelReader level, BlockPos pos) {
+        Direction down = PlanetBlockUp.downFor(level, pos, state);
+        return down == Direction.DOWN ? original.call() : down.getOpposite();
     }
 
-    @Redirect(method = "canPropagate", at = @At(value = "INVOKE",
+    @WrapOperation(method = "canPropagate", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;above()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$abovePropagate(BlockPos self, BlockState state, LevelReader level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.downFor(level, pos, state).getOpposite());
+    private static BlockPos galaxy$abovePropagate(BlockPos self, Operation<BlockPos> original, BlockState state, LevelReader level, BlockPos pos) {
+        return PlanetBlockUp.above(self, PlanetBlockUp.downFor(level, pos, state), original);
     }
 
-    @Redirect(method = "randomTick", at = @At(value = "INVOKE",
+    @WrapOperation(method = "randomTick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;above()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$aboveTick(BlockPos self, BlockState state, ServerLevel level, BlockPos pos,
+    private BlockPos galaxy$aboveTick(BlockPos self, Operation<BlockPos> original, BlockState state, ServerLevel level, BlockPos pos,
             RandomSource random) {
-        return self.relative(PlanetBlockUp.downFor(level, self, state).getOpposite());
+        return PlanetBlockUp.above(self, PlanetBlockUp.downFor(level, self, state), original);
     }
 
-    @Redirect(method = "randomTick", at = @At(value = "INVOKE",
+    @WrapOperation(method = "randomTick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;offset(III)Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$spread(BlockPos self, int x, int y, int z, BlockState state, ServerLevel level,
+    private BlockPos galaxy$spread(BlockPos self, int x, int y, int z, Operation<BlockPos> original, BlockState state, ServerLevel level,
             BlockPos pos, RandomSource random) {
-        return PlanetBlockUp.offset(self, PlanetBlockUp.downFor(level, pos, state), x, y, z);
+        Direction down = PlanetBlockUp.downFor(level, pos, state);
+        return down == Direction.DOWN ? original.call(self, x, y, z) : PlanetBlockUp.offset(self, down, x, y, z);
     }
 }

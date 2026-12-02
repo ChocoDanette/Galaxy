@@ -2,7 +2,8 @@ package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
@@ -17,9 +18,9 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  */
 @Mixin(VegetationBlock.class)
 public abstract class VegetationBlockMixin {
-    @Redirect(method = "canSurvive", at = @At(value = "INVOKE",
+    @WrapOperation(method = "canSurvive", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;below()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$soil(BlockPos self, BlockState state, LevelReader level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.downFor(level, pos, state));
+    private BlockPos galaxy$soil(BlockPos self, Operation<BlockPos> original, BlockState state, LevelReader level, BlockPos pos) {
+        return PlanetBlockUp.below(self, PlanetBlockUp.downFor(level, pos, state), original);
     }
 }

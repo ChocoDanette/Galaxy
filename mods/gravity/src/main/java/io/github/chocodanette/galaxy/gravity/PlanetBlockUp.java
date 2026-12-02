@@ -163,6 +163,18 @@ public final class PlanetBlockUp {
                 ez[0] * x + ez[1] * y + ez[2] * z};
     }
 
+    /** {@code pos.above()} in a block's frame; a plain upright block keeps the wrapped vanilla call. */
+    public static BlockPos above(BlockPos pos, Direction down,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockPos> original) {
+        return down == Direction.DOWN ? original.call(pos) : pos.relative(down.getOpposite());
+    }
+
+    /** {@code pos.below()} in a block's frame; a plain upright block keeps the wrapped vanilla call. */
+    public static BlockPos below(BlockPos pos, Direction down,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockPos> original) {
+        return down == Direction.DOWN ? original.call(pos) : pos.relative(down);
+    }
+
     /** {@code pos.offset(x, y, z)}, with the offset measured in the block's upright frame. */
     public static BlockPos offset(BlockPos pos, Direction down, int x, int y, int z) {
         if (down == Direction.DOWN) {

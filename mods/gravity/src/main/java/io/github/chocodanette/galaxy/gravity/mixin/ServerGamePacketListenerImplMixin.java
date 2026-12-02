@@ -5,7 +5,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -70,9 +71,9 @@ public abstract class ServerGamePacketListenerImplMixin {
      * fall there was forgotten: no fall damage. Forget it only when the move goes up along
      * the player's own up.
      */
-    @Redirect(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+    @WrapOperation(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;resetFallDistance()V"))
-    private void galaxy$resetFallAlongUp(ServerPlayer self) {
+    private void galaxy$resetFallAlongUp(ServerPlayer self, Operation<Void> original) {
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame != null) {
             Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
@@ -80,7 +81,7 @@ public abstract class ServerGamePacketListenerImplMixin {
                 return;
             }
         }
-        self.resetFallDistance();
+        original.call(self);
     }
 
     /** Counts the times the server sent the player back (for /galaxy debug ground). */

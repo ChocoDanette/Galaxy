@@ -45,6 +45,17 @@ already generated in their overworld.
 ### Removed
 - The message "This portal leads nowhere out here": portals lead somewhere again.
 
+## 0.6.1
+
+Friendlier to other mods. Nothing should play differently.
+
+### Changed
+- The gravity mod's code hooks into Minecraft in a gentler way. Before, 42 of its hooks
+  replaced a piece of Minecraft's code outright, so another mod hooking the same spot made the
+  game refuse to start, or one of the two mods silently lost. Now every one of them wraps that
+  piece instead: several mods can wrap the same spot, and on a plain upright block or player
+  the original code (with any other mod's changes) still runs as before.
+
 ## 0.6.0
 
 Vanilla blocks work on every side of a planet.

@@ -2,7 +2,8 @@ package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,46 +20,51 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  */
 @Mixin(CropBlock.class)
 public abstract class CropBlockMixin {
-    @Redirect(method = "canSurvive", at = @At(value = "INVOKE",
+    @WrapOperation(method = "canSurvive", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;below()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$soil(BlockPos self, BlockState state, LevelReader level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.downFor(level, pos, state));
+    private BlockPos galaxy$soil(BlockPos self, Operation<BlockPos> original, BlockState state, LevelReader level, BlockPos pos) {
+        return PlanetBlockUp.below(self, PlanetBlockUp.downFor(level, pos, state), original);
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;below()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$below(BlockPos self, BlockState crop, BlockGetter level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.downFor(level, pos, crop));
+    private static BlockPos galaxy$below(BlockPos self, Operation<BlockPos> original, BlockState crop, BlockGetter level, BlockPos pos) {
+        return PlanetBlockUp.below(self, PlanetBlockUp.downFor(level, pos, crop), original);
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;offset(III)Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$around(BlockPos self, int x, int y, int z, BlockState crop, BlockGetter level,
+    private static BlockPos galaxy$around(BlockPos self, int x, int y, int z, Operation<BlockPos> original, BlockState crop, BlockGetter level,
             BlockPos pos) {
-        return PlanetBlockUp.offset(self, PlanetBlockUp.downFor(level, pos, crop), x, y, z);
+        Direction down = PlanetBlockUp.downFor(level, pos, crop);
+        return down == Direction.DOWN ? original.call(self, x, y, z) : PlanetBlockUp.offset(self, down, x, y, z);
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;north()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$north(BlockPos self, BlockState crop, BlockGetter level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.turn(PlanetBlockUp.downFor(level, pos, crop), Direction.NORTH));
+    private static BlockPos galaxy$north(BlockPos self, Operation<BlockPos> original, BlockState crop, BlockGetter level, BlockPos pos) {
+        Direction down = PlanetBlockUp.downFor(level, pos, crop);
+        return down == Direction.DOWN ? original.call(self) : self.relative(PlanetBlockUp.turn(down, Direction.NORTH));
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;south()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$south(BlockPos self, BlockState crop, BlockGetter level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.turn(PlanetBlockUp.downFor(level, pos, crop), Direction.SOUTH));
+    private static BlockPos galaxy$south(BlockPos self, Operation<BlockPos> original, BlockState crop, BlockGetter level, BlockPos pos) {
+        Direction down = PlanetBlockUp.downFor(level, pos, crop);
+        return down == Direction.DOWN ? original.call(self) : self.relative(PlanetBlockUp.turn(down, Direction.SOUTH));
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;west()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$west(BlockPos self, BlockState crop, BlockGetter level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.turn(PlanetBlockUp.downFor(level, pos, crop), Direction.WEST));
+    private static BlockPos galaxy$west(BlockPos self, Operation<BlockPos> original, BlockState crop, BlockGetter level, BlockPos pos) {
+        Direction down = PlanetBlockUp.downFor(level, pos, crop);
+        return down == Direction.DOWN ? original.call(self) : self.relative(PlanetBlockUp.turn(down, Direction.WEST));
     }
 
-    @Redirect(method = "getGrowthSpeed", at = @At(value = "INVOKE",
+    @WrapOperation(method = "getGrowthSpeed", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;east()Lnet/minecraft/core/BlockPos;"))
-    private static BlockPos galaxy$east(BlockPos self, BlockState crop, BlockGetter level, BlockPos pos) {
-        return self.relative(PlanetBlockUp.turn(PlanetBlockUp.downFor(level, pos, crop), Direction.EAST));
+    private static BlockPos galaxy$east(BlockPos self, Operation<BlockPos> original, BlockState crop, BlockGetter level, BlockPos pos) {
+        Direction down = PlanetBlockUp.downFor(level, pos, crop);
+        return down == Direction.DOWN ? original.call(self) : self.relative(PlanetBlockUp.turn(down, Direction.EAST));
     }
 }

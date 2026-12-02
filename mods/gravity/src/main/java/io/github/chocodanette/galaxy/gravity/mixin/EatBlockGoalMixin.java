@@ -4,7 +4,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,17 +26,17 @@ public abstract class EatBlockGoalMixin {
     @Final
     private Mob mob;
 
-    @Redirect(method = {"canUse", "tick"}, at = @At(value = "INVOKE",
+    @WrapOperation(method = {"canUse", "tick"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Mob;blockPosition()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$feet(Mob mob) {
-        return GravityFrames.feetBlock(mob);
+    private BlockPos galaxy$feet(Mob mob, Operation<BlockPos> original) {
+        return GravityFrames.tilted(mob) == null ? original.call(mob) : GravityFrames.feetBlock(mob);
     }
 
-    @Redirect(method = {"canUse", "tick"}, at = @At(value = "INVOKE",
+    @WrapOperation(method = {"canUse", "tick"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;below()Lnet/minecraft/core/BlockPos;"))
-    private BlockPos galaxy$below(BlockPos pos) {
+    private BlockPos galaxy$below(BlockPos pos, Operation<BlockPos> original) {
         GravityFrame frame = GravityFrames.tilted(mob);
         Direction down = frame == null ? Direction.DOWN : GravityFrames.boxAxis(frame).getOpposite();
-        return pos.relative(down);
+        return down == Direction.DOWN ? original.call(pos) : pos.relative(down);
     }
 }
