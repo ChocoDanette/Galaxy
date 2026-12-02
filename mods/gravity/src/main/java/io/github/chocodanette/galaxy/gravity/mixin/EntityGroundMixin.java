@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -60,17 +61,17 @@ public abstract class EntityGroundMixin {
      * Vanilla decides "on ground" in the middle of a move from world down; the footstep and
      * fall checks right after it read that. Decide it along the entity's down instead.
      */
-    @Redirect(method = "move", at = @At(value = "INVOKE",
+    @WrapOperation(method = "move", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;setOnGroundWithMovement(ZZLnet/minecraft/world/phys/Vec3;)V"))
     private void galaxy$onGroundAlongDown(Entity self, boolean onGround, boolean horizontalCollision, Vec3 movement,
-            MoverType type, Vec3 delta) {
+            Operation<Void> original, MoverType type, Vec3 delta) {
         Direction down = galaxy$down();
         if (down != null) {
             Vec3 d = down.getUnitVec3();
             double wanted = delta.dot(d);
             onGround = wanted > 1.0E-5 && movement.dot(d) < wanted - 1.0E-5;
         }
-        self.setOnGroundWithMovement(onGround, horizontalCollision, movement);
+        original.call(self, onGround, horizontalCollision, movement);
     }
 
     @Unique
@@ -85,33 +86,33 @@ public abstract class EntityGroundMixin {
      * Falls count along the entity's own down, so dropping onto a planet's side hurts like
      * dropping onto its top. Vanilla is told the move along down as if it were world y.
      */
-    @Redirect(method = "move", at = @At(value = "INVOKE",
+    @WrapOperation(method = "move", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
     private void galaxy$fallAlongDown(Entity self, double ya, boolean onGround,
-            net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, Operation<Void> original) {
         Direction down = galaxy$down();
         if (down != null) {
             ya = -position().subtract(galaxy$fallStart).dot(down.getUnitVec3());
         }
-        galaxy$checkFall(self, ya, onGround, state, pos);
+        galaxy$checkFall(self, ya, onGround, state, pos, original);
     }
 
     /** Same for players on the server, which get their moves from the player's game. */
-    @Redirect(method = "doCheckFallDamage", at = @At(value = "INVOKE",
+    @WrapOperation(method = "doCheckFallDamage", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
     private void galaxy$playerFallAlongDown(Entity self, double ya, boolean onGround,
-            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, double xa, double yaArg, double za,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, Operation<Void> original, double xa, double yaArg, double za,
             boolean onGroundArg) {
         Direction down = galaxy$down();
         if (down != null) {
             ya = -new Vec3(xa, yaArg, za).dot(down.getUnitVec3());
         }
-        galaxy$checkFall(self, ya, onGround, state, pos);
+        galaxy$checkFall(self, ya, onGround, state, pos, original);
     }
 
     @Unique
     private void galaxy$checkFall(Entity self, double ya, boolean onGround,
-            net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, Operation<Void> original) {
         GravityFrame frame = GravityFrames.of(self);
         if (frame != null && frame.isArriving()) {
             // Down from space or a charged jump: no fall until you've touched ground.
@@ -121,7 +122,7 @@ public abstract class EntityGroundMixin {
                 frame.setArriving(false);
             }
         }
-        ((EntityAccess) self).galaxy$checkFallDamage(ya, onGround, state, pos);
+        original.call(self, ya, onGround, state, pos);
     }
 
     /** The block holding you up: the one touching the bottom of your hitbox, along your down. */
@@ -223,12 +224,12 @@ public abstract class EntityGroundMixin {
     }
 
     /** Footsteps count the distance walked across the ground under you, not across world x and z. */
-    @Redirect(method = "applyMovementEmissionAndPlaySound", at = @At(value = "INVOKE",
+    @WrapOperation(method = "applyMovementEmissionAndPlaySound", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/phys/Vec3;horizontalDistance()D"))
-    private double galaxy$distanceAcrossGround(Vec3 movement) {
+    private double galaxy$distanceAcrossGround(Vec3 movement, Operation<Double> original) {
         Direction down = galaxy$down();
         if (down == null) {
-            return movement.horizontalDistance();
+            return original.call(movement);
         }
         Vec3 d = down.getUnitVec3();
         return movement.subtract(d.scale(movement.dot(d))).length();

@@ -4,7 +4,8 @@ import java.util.List;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -14,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,11 +26,11 @@ import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 /** Blocks that face their planet are drawn turned (see {@link TurnedBlockModels}). */
 @Mixin(ModelBlockRenderer.class)
 public abstract class ModelBlockRendererMixin {
-    @Redirect(method = "tesselateBlock", at = @At(value = "INVOKE",
+    @WrapOperation(method = "tesselateBlock", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;collectParts(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;Ljava/util/List;)V"))
     private void galaxy$turnedParts(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
-            RandomSource random, List<BlockStateModelPart> parts) {
-        model.collectParts(level, pos, state, random, parts);
+            RandomSource random, List<BlockStateModelPart> parts, Operation<Void> original) {
+        original.call(model, level, pos, state, random, parts);
         Direction down = TurnedBlockModels.downFor(pos, state);
         if (down != Direction.DOWN && !parts.isEmpty()) {
             TurnedBlockModels.turnAll(parts, down);
@@ -38,10 +38,10 @@ public abstract class ModelBlockRendererMixin {
     }
 
     /** A turned plant's random nudge (flowers, grass) is turned with it, like its outline is. */
-    @Redirect(method = "tesselateBlock", at = @At(value = "INVOKE",
+    @WrapOperation(method = "tesselateBlock", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$turnedOffset(BlockState state, BlockPos pos) {
-        Vec3 offset = state.getOffset(pos);
+    private Vec3 galaxy$turnedOffset(BlockState state, BlockPos pos, Operation<Vec3> original) {
+        Vec3 offset = original.call(state, pos);
         if (offset == Vec3.ZERO || !state.hasOffsetFunction()) {
             return offset;
         }
@@ -58,15 +58,15 @@ public abstract class ModelBlockRendererMixin {
      * sides aren't where vanilla thinks, so next to one, only a plain (unturned) solid cube hides
      * a face; otherwise the face is drawn.
      */
-    @Redirect(method = "*", at = @At(value = "INVOKE",
+    @WrapOperation(method = "*", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/Block;shouldRenderFace(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z"))
     private boolean galaxy$turnedCulling(BlockGetter level, BlockPos pos, BlockState state, BlockState neighborState,
-            Direction direction) {
+            Direction direction, Operation<Boolean> original) {
         boolean turned = PlanetBlockUp.canTurn(state) && TurnedBlockModels.downFor(pos, state) != Direction.DOWN;
         boolean neighborTurned = PlanetBlockUp.canTurn(neighborState)
                 && TurnedBlockModels.downFor(pos.relative(direction), neighborState) != Direction.DOWN;
         if (!turned && !neighborTurned) {
-            return Block.shouldRenderFace(level, pos, state, neighborState, direction);
+            return original.call(level, pos, state, neighborState, direction);
         }
         return neighborTurned || !neighborState.isSolidRender();
     }

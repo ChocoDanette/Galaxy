@@ -4,7 +4,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -70,10 +71,10 @@ public abstract class PlayerMixin {
     }
 
     /** Vanilla's world-up swimming step is replaced by {@link #galaxy$swimAlongLook} when tilted. */
-    @Redirect(method = "travel", at = @At(value = "INVOKE",
+    @WrapOperation(method = "travel", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;isSwimming()Z"))
-    private boolean galaxy$skipWorldUpSwim(Player self) {
-        return GravityFrames.tilted(self) == null && self.isSwimming();
+    private boolean galaxy$skipWorldUpSwim(Player self, Operation<Boolean> original) {
+        return GravityFrames.tilted(self) == null && original.call(self);
     }
 
     /**
@@ -81,13 +82,13 @@ public abstract class PlayerMixin {
      * your own up instead, and keep the rest of the movement (vanilla would throw away the
      * world-y part of flying forward, so you couldn't fly where you look).
      */
-    @Redirect(method = "travel", at = @At(value = "INVOKE",
+    @WrapOperation(method = "travel", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/phys/Vec3;with(Lnet/minecraft/core/Direction$Axis;D)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$flyingDamping(Vec3 movement, Direction.Axis axis, double value) {
+    private Vec3 galaxy$flyingDamping(Vec3 movement, Direction.Axis axis, double value, Operation<Vec3> original) {
         Player self = (Player) (Object) this;
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null || axis != Direction.Axis.Y) {
-            return movement.with(axis, value);
+            return original.call(movement, axis, value);
         }
         Vec3 local = frame.toLocal(movement);
         return frame.toWorld(new Vec3(local.x, galaxy$flyUpSpeed * 0.6, local.z));

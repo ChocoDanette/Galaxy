@@ -5,7 +5,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -30,15 +31,15 @@ public abstract class LocalPlayerMixin {
     }
 
     /** Flying up (jump) and down (sneak) go along your own up, not world up. */
-    @Redirect(method = "aiStep", at = @At(value = "INVOKE",
+    @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"))
-    private void galaxy$flyAlongLocalUp(LocalPlayer self, Vec3 movement) {
+    private void galaxy$flyAlongLocalUp(LocalPlayer self, Vec3 movement, Operation<Void> original) {
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null) {
-            self.setDeltaMovement(movement);
+            original.call(self, movement);
             return;
         }
         double vertical = movement.y - self.getDeltaMovement().y;
-        self.setDeltaMovement(self.getDeltaMovement().add(frame.up().scale(vertical)));
+        original.call(self, self.getDeltaMovement().add(frame.up().scale(vertical)));
     }
 }
