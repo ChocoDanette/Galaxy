@@ -44,7 +44,7 @@ public final class SpawnPlanet {
         if (!(event.getLevel() instanceof ServerLevel level) || !PlanetGravityLink.isGalaxy(level)) {
             return;
         }
-        Vec3 spot = GalaxyLayout.arrivalPlanet(level.getSeed()).landingSpot();
+        Vec3 spot = GalaxyLayout.arrivalPlanet(Galaxy.of(level)).landingSpot();
         event.getSettings().setSpawn(LevelData.RespawnData.of(level.dimension(), BlockPos.containing(spot), 0.0F, 0.0F));
         // Spread out spawns would land in empty space or on other planets.
         level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
@@ -93,7 +93,7 @@ public final class SpawnPlanet {
         if (!PlanetGravityLink.isGalaxy(level)) {
             return false;
         }
-        teleport(player, level, GalaxyLayout.arrivalPlanet(level.getSeed()).landingSpot());
+        teleport(player, level, GalaxyLayout.arrivalPlanet(Galaxy.of(level)).landingSpot());
         return true;
     }
 

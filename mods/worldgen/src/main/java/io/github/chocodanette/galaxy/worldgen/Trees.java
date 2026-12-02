@@ -41,7 +41,8 @@ public final class Trees {
         AZALEA(() -> Blocks.OAK_LOG, () -> Blocks.AZALEA_LEAVES, () -> Blocks.FLOWERING_AZALEA_LEAVES),
         RED_MUSHROOM(() -> Blocks.MUSHROOM_STEM, () -> Blocks.RED_MUSHROOM_BLOCK, () -> Blocks.RED_MUSHROOM_BLOCK),
         BROWN_MUSHROOM(() -> Blocks.MUSHROOM_STEM, () -> Blocks.BROWN_MUSHROOM_BLOCK, () -> Blocks.BROWN_MUSHROOM_BLOCK),
-        CRIMSON(() -> Blocks.CRIMSON_STEM, () -> Blocks.NETHER_WART_BLOCK, () -> Blocks.NETHER_WART_BLOCK);
+        CRIMSON(() -> Blocks.CRIMSON_STEM, () -> Blocks.NETHER_WART_BLOCK, () -> Blocks.NETHER_WART_BLOCK),
+        WARPED(() -> Blocks.WARPED_STEM, () -> Blocks.WARPED_WART_BLOCK, () -> Blocks.WARPED_WART_BLOCK);
 
         private final Supplier<Block> trunk;
         private final Supplier<Block> leaves;
@@ -71,7 +72,7 @@ public final class Trees {
             case SPRUCE -> spruce(random, 6 + random.nextInt(3), out);
             case RED_MUSHROOM -> redMushroom(4 + random.nextInt(3), out);
             case BROWN_MUSHROOM -> brownMushroom(4 + random.nextInt(3), out);
-            case CRIMSON -> crimson(random, 3 + random.nextInt(3), out);
+            case CRIMSON, WARPED -> crimson(random, 3 + random.nextInt(3), out);
         }
     }
 

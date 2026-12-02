@@ -91,15 +91,15 @@ public final class GalaxyLayout {
      * The planets in a cell: none, one, or a small group (two planets joined by tiny gateway
      * planets). Everything stays inside the cell, so neighbouring cells never collide.
      */
-    public static List<Planet> planetsInCell(long worldSeed, int cellX, int cellY, int cellZ) {
+    public static List<Planet> planetsInCell(Galaxy galaxy, int cellX, int cellY, int cellZ) {
         double middleX = cellX * (double) CELL_SIZE + CELL_SIZE / 2.0;
         double middleY = cellY * (double) CELL_SIZE + CELL_SIZE / 2.0;
         double middleZ = cellZ * (double) CELL_SIZE + CELL_SIZE / 2.0;
         if (cellY * CELL_SIZE < MIN_Y || cellY * CELL_SIZE + CELL_SIZE - 1 > MAX_Y) {
             return List.of();
         }
-        Sector sector = Sector.at(worldSeed, middleX, middleZ);
-        Planet giant = giantInGroup(worldSeed, groupOf(cellX), groupOf(cellY), groupOf(cellZ));
+        Sector sector = Sector.at(galaxy, middleX, middleZ);
+        Planet giant = giantInGroup(galaxy, groupOf(cellX), groupOf(cellY), groupOf(cellZ));
         if (giant != null) {
             // The giant belongs to the cell holding its center; the rest of its block stays empty.
             Vec3 c = giant.center();
@@ -135,12 +135,12 @@ public final class GalaxyLayout {
     }
 
     /** Every planet in a stack of cells, from the bottom of the sector's layer of planets to its top. */
-    public static List<Planet> planetsInColumn(long worldSeed, int cellX, int cellZ) {
-        Sector sector = Sector.at(worldSeed, cellX * (double) CELL_SIZE + CELL_SIZE / 2.0,
+    public static List<Planet> planetsInColumn(Galaxy galaxy, int cellX, int cellZ) {
+        Sector sector = Sector.at(galaxy, cellX * (double) CELL_SIZE + CELL_SIZE / 2.0,
                 cellZ * (double) CELL_SIZE + CELL_SIZE / 2.0);
         List<Planet> planets = new ArrayList<>();
         for (int cy = cellOf(Sector.CENTER_Y - sector.thickness()); cy <= cellOf(Sector.CENTER_Y + sector.thickness()); cy++) {
-            planets.addAll(planetsInCell(worldSeed, cellX, cy, cellZ));
+            planets.addAll(planetsInCell(galaxy, cellX, cy, cellZ));
         }
         return planets;
     }
@@ -152,8 +152,8 @@ public final class GalaxyLayout {
      * The planets of every non-empty cell within {@link #TEST_AREA_CELLS} of the spawn
      * (slow: for tests and tools; space goes on forever past it).
      */
-    static List<List<Planet>> allCells(long worldSeed) {
-        return allCells(worldSeed, 1);
+    static List<List<Planet>> allCells(Galaxy galaxy) {
+        return allCells(galaxy, 1);
     }
 
     /**
@@ -161,13 +161,13 @@ public final class GalaxyLayout {
      * each next area is three sectors further along x (for tests that want several different
      * places).
      */
-    static List<List<Planet>> allCells(long worldSeed, int area) {
+    static List<List<Planet>> allCells(Galaxy galaxy, int area) {
         int middle = (area - 1) * 3 * Sector.SIZE / CELL_SIZE;
         List<List<Planet>> cells = new ArrayList<>();
         for (int cx = middle - TEST_AREA_CELLS; cx <= middle + TEST_AREA_CELLS; cx++) {
             for (int cz = -TEST_AREA_CELLS; cz <= TEST_AREA_CELLS; cz++) {
                 for (int cy = cellOf(MIN_Y); cy <= cellOf(MAX_Y); cy++) {
-                    List<Planet> cell = planetsInCell(worldSeed, cx, cy, cz);
+                    List<Planet> cell = planetsInCell(galaxy, cx, cy, cz);
                     if (!cell.isEmpty()) {
                         cells.add(cell);
                     }
@@ -183,7 +183,7 @@ public final class GalaxyLayout {
     }
 
     /** Every planet in the cells up to {@code cells} away from the one holding this position, along each axis. */
-    public static List<Planet> planetsNear(long worldSeed, Vec3 pos, int cells) {
+    public static List<Planet> planetsNear(Galaxy galaxy, Vec3 pos, int cells) {
         int cx = cellOf(pos.x);
         int cy = cellOf(pos.y);
         int cz = cellOf(pos.z);
@@ -191,7 +191,7 @@ public final class GalaxyLayout {
         for (int x = cx - cells; x <= cx + cells; x++) {
             for (int y = cy - cells; y <= cy + cells; y++) {
                 for (int z = cz - cells; z <= cz + cells; z++) {
-                    planets.addAll(planetsInCell(worldSeed, x, y, z));
+                    planets.addAll(planetsInCell(galaxy, x, y, z));
                 }
             }
         }
@@ -199,7 +199,7 @@ public final class GalaxyLayout {
         for (int gx = groupOf(cx - cells); gx <= groupOf(cx + cells); gx++) {
             for (int gy = groupOf(cy - cells); gy <= groupOf(cy + cells); gy++) {
                 for (int gz = groupOf(cz - cells); gz <= groupOf(cz + cells); gz++) {
-                    Planet giant = giantInGroup(worldSeed, gx, gy, gz);
+                    Planet giant = giantInGroup(galaxy, gx, gy, gz);
                     if (giant != null && !planets.contains(giant)) {
                         planets.add(giant);
                     }
@@ -214,27 +214,27 @@ public final class GalaxyLayout {
         return Math.floorDiv(cell, GIANT_CELLS);
     }
 
-    private record GroupKey(long seed, int x, int y, int z) {
+    private record GroupKey(Galaxy galaxy, int x, int y, int z) {
     }
 
     private static final Map<GroupKey, Optional<Planet>> GIANTS = new ConcurrentHashMap<>();
     private static final int GIANT_CACHE_LIMIT = 4096;
 
     /** The giant planet filling this block of cells, or null when it holds normal planets. */
-    public static Planet giantInGroup(long worldSeed, int gx, int gy, int gz) {
-        GroupKey key = new GroupKey(worldSeed, gx, gy, gz);
+    public static Planet giantInGroup(Galaxy galaxy, int gx, int gy, int gz) {
+        GroupKey key = new GroupKey(galaxy, gx, gy, gz);
         Optional<Planet> known = GIANTS.get(key);
         if (known == null) {
             if (GIANTS.size() > GIANT_CACHE_LIMIT) {
                 GIANTS.clear();
             }
-            known = Optional.ofNullable(makeGiant(worldSeed, gx, gy, gz));
+            known = Optional.ofNullable(makeGiant(galaxy, gx, gy, gz));
             GIANTS.put(key, known);
         }
         return known.orElse(null);
     }
 
-    private static Planet makeGiant(long worldSeed, int gx, int gy, int gz) {
+    private static Planet makeGiant(Galaxy galaxy, int gx, int gy, int gz) {
         int span = GIANT_CELLS * CELL_SIZE;
         int x0 = gx * span;
         int y0 = gy * span;
@@ -246,7 +246,7 @@ public final class GalaxyLayout {
         double middleX = x0 + span / 2.0;
         double middleY = y0 + span / 2.0;
         double middleZ = z0 + span / 2.0;
-        Sector sector = Sector.at(worldSeed, middleX, middleZ);
+        Sector sector = Sector.at(galaxy, middleX, middleZ);
         if (Math.abs(middleY - Sector.CENTER_Y) / sector.thickness() > 1.0) {
             return null;
         }
@@ -353,13 +353,10 @@ public final class GalaxyLayout {
             int cellZ, boolean varied) {
         boolean cube = varied && random.nextDouble() < sector.cubeChance();
         PlanetTheme theme = pickTheme(sector, random);
-        if (varied && isVoidCell(sector, cellX, cellY, cellZ)) {
-            theme = PlanetTheme.VOID;
-        }
         if (theme.hasSea()) {
             if (!varied) {
                 // Nobody arrives in the middle of a sea.
-                theme = PlanetTheme.VERDANT;
+                theme = sector.realm().homeTheme();
             } else {
                 // A sea needs hills to make islands, and sharp cubes have none.
                 cube = false;
@@ -367,8 +364,8 @@ public final class GalaxyLayout {
         }
         double size = biasedSize(random, sector.sizeBias());
         if (!varied) {
-            // The spawn planet: a green, medium-sized planet with trees, to start surviving on.
-            theme = PlanetTheme.VERDANT;
+            // The spawn planet: medium-sized, of the realm's home kind (green with trees in the overworld).
+            theme = sector.realm().homeTheme();
             size = Math.max(size, 0.5);
         }
         double radius;
@@ -390,23 +387,6 @@ public final class GalaxyLayout {
         Vec3 center = placeInCell(random, cellX, cellY, cellZ, extent, extent, extent);
         return new Planet(seed, center, radius,
                 cube ? GravityField.Shape.CUBE : GravityField.Shape.ROUNDED_CUBE, theme, bumpiness, strength, caves);
-    }
-
-    /** Distance from the spawn, across, inside which no Void planet appears, in blocks. */
-    static final double VOID_MIN_DISTANCE = 1500.0;
-    /** Share of the far cells whose planet is a Void planet. */
-    static final double VOID_CHANCE = 0.06;
-
-    /**
-     * Whether a cell's single planet is a Void planet: only far from the spawn, so you have
-     * to travel to reach one. Decided by its own hash, so the rest of the
-     * planet (size, place, caves) stays the same as before Void planets existed.
-     */
-    static boolean isVoidCell(Sector sector, int cellX, int cellY, int cellZ) {
-        if (Math.hypot((cellX + 0.5) * CELL_SIZE, (cellZ + 0.5) * CELL_SIZE) < VOID_MIN_DISTANCE) {
-            return false;
-        }
-        return Hashing.unit(sector.seed() ^ 0x7E3D1C0FFEEL, cellX, cellY, cellZ) < VOID_CHANCE;
     }
 
     /** A big round or cube shell to explore inside, with a tunnel through its top and bottom. */
@@ -507,12 +487,12 @@ public final class GalaxyLayout {
     }
 
     /** Every planet whose blocks (trees included) could reach into this box (block coordinates, inclusive). */
-    public static List<Planet> planetsTouching(long worldSeed, int minX, int minZ, int maxX, int maxZ) {
+    public static List<Planet> planetsTouching(Galaxy galaxy, int minX, int minZ, int maxX, int maxZ) {
         int reach = (int) Math.ceil(MAX_REACH) + 1;
         List<Planet> planets = new ArrayList<>();
         for (int cx = cellOf(minX - reach); cx <= cellOf(maxX + reach); cx++) {
             for (int cz = cellOf(minZ - reach); cz <= cellOf(maxZ + reach); cz++) {
-                for (Planet planet : planetsInColumn(worldSeed, cx, cz)) {
+                for (Planet planet : planetsInColumn(galaxy, cx, cz)) {
                     if (planet.isGiant()) {
                         continue;
                     }
@@ -529,7 +509,7 @@ public final class GalaxyLayout {
         for (int gx = groupOf(cellOf(minX - giantReach)); gx <= groupOf(cellOf(maxX + giantReach)); gx++) {
             for (int gz = groupOf(cellOf(minZ - giantReach)); gz <= groupOf(cellOf(maxZ + giantReach)); gz++) {
                 for (int gy = groupOf(cellOf(MIN_Y)); gy <= groupOf(cellOf(MAX_Y)); gy++) {
-                    Planet giant = giantInGroup(worldSeed, gx, gy, gz);
+                    Planet giant = giantInGroup(galaxy, gx, gy, gz);
                     if (giant == null) {
                         continue;
                     }
@@ -545,8 +525,8 @@ public final class GalaxyLayout {
     }
 
     /** The spawn planet, at the middle of the world, where new players start. */
-    public static Planet arrivalPlanet(long worldSeed) {
-        return planetsInCell(worldSeed, 0, cellOf(Sector.CENTER_Y), 0).get(0);
+    public static Planet arrivalPlanet(Galaxy galaxy) {
+        return planetsInCell(galaxy, 0, cellOf(Sector.CENTER_Y), 0).get(0);
     }
 
     /** A size from 0 (smallest) to 1 (biggest): small planets are most common. */
@@ -573,6 +553,6 @@ public final class GalaxyLayout {
                 return theme;
             }
         }
-        return PlanetTheme.VERDANT;
+        return sector.realm().homeTheme();
     }
 }

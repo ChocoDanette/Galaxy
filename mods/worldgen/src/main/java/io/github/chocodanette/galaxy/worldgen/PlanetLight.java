@@ -15,10 +15,13 @@ import io.github.chocodanette.galaxy.gravity.light.PlanetSky;
  * sides and underside of a planet are as bright as its top, and caves are dark.
  */
 final class PlanetLight {
-    /** Planets per chunk column, kept for a while: lighting asks for every block that changes. */
-    private static final java.util.Map<Long, List<Planet>> PLANETS = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * Planets per chunk column of each galaxy, kept for a while: lighting asks for every block
+     * that changes.
+     */
+    private static final java.util.Map<Galaxy, java.util.Map<Long, List<Planet>>> PLANETS =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private static final int CACHE_LIMIT = 4096;
-    private static volatile long cachedSeed;
 
     private PlanetLight() {
     }
@@ -33,13 +36,18 @@ final class PlanetLight {
         }
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        long seed = server.getSeed();
-        if (seed != cachedSeed || PLANETS.size() > CACHE_LIMIT) {
+        Galaxy galaxy = Galaxy.of(server);
+        if (PLANETS.size() > 3) {
+            // Another world was loaded (a new save in single player): forget the old ones.
             PLANETS.clear();
-            cachedSeed = seed;
         }
-        List<Planet> planets = PLANETS.computeIfAbsent(net.minecraft.world.level.ChunkPos.pack(chunkX, chunkZ),
-                key -> GalaxyLayout.planetsTouching(seed, minX, minZ, minX + 15, minZ + 15));
+        java.util.Map<Long, List<Planet>> cache = PLANETS.computeIfAbsent(galaxy,
+                key -> new java.util.concurrent.ConcurrentHashMap<>());
+        if (cache.size() > CACHE_LIMIT) {
+            cache.clear();
+        }
+        List<Planet> planets = cache.computeIfAbsent(net.minecraft.world.level.ChunkPos.pack(chunkX, chunkZ),
+                key -> GalaxyLayout.planetsTouching(galaxy, minX, minZ, minX + 15, minZ + 15));
         if (planets.isEmpty()) {
             return null;
         }

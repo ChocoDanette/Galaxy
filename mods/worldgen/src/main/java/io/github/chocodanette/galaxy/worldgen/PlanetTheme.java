@@ -26,9 +26,13 @@ public enum PlanetTheme {
     ROCKY("rocky", () -> Blocks.GRAVEL, () -> Blocks.GRAVEL, () -> Blocks.TUFF,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.028, new int[] {4, 7, 6, 2, 3, 1, 1}),
+    /**
+     * Nether planets of blackstone and basalt, like the basalt deltas, with a magma heart and
+     * the Nether's ores. Big ones often carry a blaze shrine (see {@link Shrines}).
+     */
     EMBER("ember", () -> Blocks.BLACKSTONE, () -> Blocks.BLACKSTONE, () -> Blocks.BASALT,
             () -> Blocks.NETHERRACK, () -> Blocks.BLACKSTONE, () -> Blocks.MAGMA_BLOCK,
-            0.032, new int[] {4, 1, 0, 2, 4, 0, 1, 8, 4, 3, 6}),
+            0.032, new int[] {0, 0, 0, 0, 0, 0, 0, 8, 4, 3, 6}),
     MOSSY("mossy", () -> Blocks.MOSS_BLOCK, () -> Blocks.MOSS_BLOCK, () -> Blocks.ROOTED_DIRT,
             () -> Blocks.TUFF, () -> Blocks.DEEPSLATE, () -> Blocks.DEEPSLATE,
             0.018, new int[] {4, 3, 7, 1, 1, 3, 1}),
@@ -42,8 +46,8 @@ public enum PlanetTheme {
             () -> Blocks.SMOOTH_BASALT, () -> Blocks.DEEPSLATE, () -> Blocks.AMETHYST_BLOCK,
             0.026, new int[] {2, 3, 2, 3, 3, 4, 4}),
     /**
-     * Rare far-out planets that replace the End: end stone, chorus groves on top and an
-     * obsidian heart. Never a galaxy favorite; {@link GalaxyLayout} places them on its own.
+     * End planets: end stone, chorus plants on top, an obsidian heart, and often a purpur
+     * shrine guarded by shulkers (see {@link Shrines}).
      */
     VOID("void", () -> Blocks.END_STONE, () -> Blocks.END_STONE, () -> Blocks.END_STONE,
             () -> Blocks.END_STONE, () -> Blocks.END_STONE_BRICKS, () -> Blocks.OBSIDIAN,
@@ -57,12 +61,12 @@ public enum PlanetTheme {
             0.018, new int[] {5, 4, 6, 2, 2, 5, 1},
             () -> Blocks.WATER, () -> Blocks.SAND, () -> Blocks.CLAY),
     /**
-     * Lava planets: a sea of lava with basalt islands, magma and obsidian under it, and the
-     * Nether's ores in the rock, more of them than on Ember planets.
+     * Nether lava planets: a sea of lava with basalt islands, magma and obsidian under it, and
+     * the Nether's ores in the rock.
      */
     LAVA("lava", () -> Blocks.SMOOTH_BASALT, () -> Blocks.SMOOTH_BASALT, () -> Blocks.BASALT,
             () -> Blocks.NETHERRACK, () -> Blocks.BLACKSTONE, () -> Blocks.MAGMA_BLOCK,
-            0.030, new int[] {2, 3, 1, 4, 2, 0, 2, 6, 6, 3, 3},
+            0.030, new int[] {0, 0, 0, 0, 0, 0, 0, 6, 6, 3, 3},
             () -> Blocks.LAVA, () -> Blocks.MAGMA_BLOCK, () -> Blocks.OBSIDIAN),
     /**
      * Deep water planets: mostly water, to swim in. A small sandy core under a deep ocean,
@@ -71,7 +75,29 @@ public enum PlanetTheme {
     WATER("water", () -> Blocks.SAND, () -> Blocks.SAND, () -> Blocks.CLAY,
             () -> Blocks.STONE, () -> Blocks.DEEPSLATE, () -> Blocks.PRISMARINE,
             0.020, new int[] {3, 4, 5, 3, 2, 6, 2},
-            () -> Blocks.WATER, () -> Blocks.SAND, () -> Blocks.SEA_LANTERN);
+            () -> Blocks.WATER, () -> Blocks.SAND, () -> Blocks.SEA_LANTERN),
+    /**
+     * Nether planets like the crimson forest: crimson nylium over netherrack, huge crimson
+     * fungi, crimson roots and fungi, quartz and nether gold. The Nether's starting planet.
+     */
+    CRIMSON("crimson", () -> Blocks.CRIMSON_NYLIUM, () -> Blocks.CRIMSON_NYLIUM, () -> Blocks.NETHERRACK,
+            () -> Blocks.NETHERRACK, () -> Blocks.NETHERRACK, () -> Blocks.MAGMA_BLOCK,
+            0.030, new int[] {0, 0, 0, 0, 0, 0, 0, 8, 6, 2, 1}),
+    /** Nether planets like the warped forest: warped nylium, huge warped fungi and roots. */
+    WARPED("warped", () -> Blocks.WARPED_NYLIUM, () -> Blocks.WARPED_NYLIUM, () -> Blocks.NETHERRACK,
+            () -> Blocks.NETHERRACK, () -> Blocks.BLACKSTONE, () -> Blocks.WARPED_WART_BLOCK,
+            0.028, new int[] {0, 0, 0, 0, 0, 0, 0, 8, 4, 3, 1}),
+    /** Nether planets like the soul sand valley: soul sand and soul soil, with a heart of bone. */
+    SOUL("soul", () -> Blocks.SOUL_SAND, () -> Blocks.SOUL_SAND, () -> Blocks.SOUL_SOIL,
+            () -> Blocks.NETHERRACK, () -> Blocks.BASALT, () -> Blocks.BONE_BLOCK,
+            0.026, new int[] {0, 0, 0, 0, 0, 0, 0, 6, 3, 4, 3}),
+    /**
+     * End planets covered in chorus: end stone with dense chorus groves on top and a purpur
+     * heart. No ores, no shrines: they're where chorus fruit comes from.
+     */
+    CHORUS("chorus", () -> Blocks.END_STONE, () -> Blocks.END_STONE, () -> Blocks.END_STONE,
+            () -> Blocks.END_STONE, () -> Blocks.END_STONE, () -> Blocks.PURPUR_BLOCK,
+            0.0, new int[] {});
 
     private final String name;
     private final Supplier<Block> top;
@@ -110,25 +136,36 @@ public enum PlanetTheme {
         this.oreWeights = oreWeights;
     }
 
-    /** The usual kinds of planets, picked by galaxies; rare kinds (Void) are placed apart. */
-    static final List<PlanetTheme> COMMON = java.util.Arrays.stream(values()).filter(t -> !t.isRare()).toList();
-
-    /** Rare kinds never show up as a galaxy favorite or a normal pick. */
-    boolean isRare() {
-        return this == VOID;
+    /** The dimension whose galaxy has this kind of planet. */
+    public Realm realm() {
+        return switch (this) {
+            case EMBER, LAVA, CRIMSON, WARPED, SOUL -> Realm.NETHER;
+            case VOID, CHORUS -> Realm.END;
+            default -> Realm.OVERWORLD;
+        };
     }
 
-    /**
-     * Fiery, Nether-like kinds (Ember, lava): a third as common as other kinds and never a
-     * sector's favorite, so they stay a place you find now and then.
-     */
-    boolean isUncommon() {
-        return this == EMBER || this == LAVA;
-    }
-
-    /** Whether planet grass and starblooms grow on this kind of planet. */
+    /** Whether small plants grow on this kind of planet (grass and starblooms, or roots and fungi). */
     boolean hasPlants() {
-        return this == VERDANT || this == MOSSY || this == OCEAN;
+        return this == VERDANT || this == MOSSY || this == OCEAN || this == CRIMSON || this == WARPED;
+    }
+
+    /** The small plant that grows here: the common one, or the rarer "bloom" one. */
+    Block plant(boolean bloom) {
+        return switch (this) {
+            case CRIMSON -> bloom ? Blocks.CRIMSON_FUNGUS : Blocks.CRIMSON_ROOTS;
+            case WARPED -> bloom ? Blocks.WARPED_FUNGUS : Blocks.WARPED_ROOTS;
+            default -> bloom ? Blocks.CORNFLOWER : Blocks.SHORT_GRASS;
+        };
+    }
+
+    /** Share of open spots on top of the planet where a chorus plant grows (End planets only). */
+    double chorusChance() {
+        return switch (this) {
+            case VOID -> 0.012;
+            case CHORUS -> 0.06;
+            default -> 0.0;
+        };
     }
 
     /** Whether this kind of planet is covered by a sea (water or lava). */
@@ -158,7 +195,8 @@ public enum PlanetTheme {
             case MOSSY -> List.of(Trees.Style.AZALEA);
             case FROST -> List.of(Trees.Style.SPRUCE);
             case FUNGAL -> List.of(Trees.Style.RED_MUSHROOM, Trees.Style.BROWN_MUSHROOM);
-            case EMBER -> List.of(Trees.Style.CRIMSON);
+            case CRIMSON -> List.of(Trees.Style.CRIMSON);
+            case WARPED -> List.of(Trees.Style.WARPED);
             case OCEAN -> List.of(Trees.Style.OAK, Trees.Style.BIRCH);
             default -> List.of();
         };
@@ -171,7 +209,7 @@ public enum PlanetTheme {
             case MOSSY -> 0.012;
             case FROST -> 0.008;
             case FUNGAL -> 0.006;
-            case EMBER -> 0.005;
+            case CRIMSON, WARPED -> 0.008;
             case OCEAN -> 0.010;
             default -> 0.0;
         };

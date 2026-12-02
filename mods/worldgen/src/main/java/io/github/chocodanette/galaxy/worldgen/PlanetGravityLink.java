@@ -69,7 +69,7 @@ public final class PlanetGravityLink {
         }
     }
 
-    /** Whether this world is built of planets (the overworld, with Galaxy Generation). */
+    /** Whether this world is built of planets (the overworld, Nether and End, with Galaxy Generation). */
     public static boolean isGalaxy(Level level) {
         return level instanceof ServerLevel server
                 && server.getChunkSource().getGenerator() instanceof PlanetChunkGenerator;
@@ -78,8 +78,8 @@ public final class PlanetGravityLink {
     /** Drops the gravity of generated planets far from every player. Returns true when any was dropped. */
     private static boolean forgetFarPlanets(ServerLevel level) {
         PlanetGravityData data = PlanetGravityData.get(level);
-        long seed = level.getSeed();
-        Vec3 home = GalaxyLayout.arrivalPlanet(seed).center();
+        Galaxy galaxy = Galaxy.of(level);
+        Vec3 home = GalaxyLayout.arrivalPlanet(galaxy).center();
         List<Vec3> players = level.players().stream().map(ServerPlayer::position).toList();
         return data.removeIf(field -> {
             Vec3 center = field.center();
@@ -91,13 +91,13 @@ public final class PlanetGravityLink {
                     return false;
                 }
             }
-            return isGenerated(seed, center);
+            return isGenerated(galaxy, center);
         });
     }
 
     /** Whether a planet center belongs to a generated planet (not one added by hand). */
-    private static boolean isGenerated(long seed, Vec3 center) {
-        for (Planet planet : GalaxyLayout.planetsNear(seed, center, 0)) {
+    private static boolean isGenerated(Galaxy galaxy, Vec3 center) {
+        for (Planet planet : GalaxyLayout.planetsNear(galaxy, center, 0)) {
             if (planet.center().equals(center)) {
                 return true;
             }
@@ -126,16 +126,19 @@ public final class PlanetGravityLink {
             data.setSpacePull(SPACE_PULL);
             added = true;
         }
-        long seed = level.getSeed();
+        Galaxy galaxy = Galaxy.of(level);
+        if (galaxy == null) {
+            return added;
+        }
         // The spawn planet always has its gravity, and pulls a little harder from space.
-        Planet home = GalaxyLayout.arrivalPlanet(seed);
+        Planet home = GalaxyLayout.arrivalPlanet(galaxy);
         if (known.add(home.center())) {
             data.add(home.gravityField());
             added = true;
         }
         added |= data.addAnchor(home.center());
 
-        for (Planet planet : GalaxyLayout.planetsNear(seed, pos, CELLS_AROUND_PLAYER)) {
+        for (Planet planet : GalaxyLayout.planetsNear(galaxy, pos, CELLS_AROUND_PLAYER)) {
             if (known.add(planet.center())) {
                 data.add(planet.gravityField());
                 added = true;

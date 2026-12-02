@@ -32,8 +32,10 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  * The lists copy the vanilla biome a theme looks like: green planets have the farm animals
  * of the plains, snowy ones foxes, rabbits and wolves, mushroom planets mooshrooms and no
  * monsters at all. Monsters only appear where it is dark (caves, inside hollow planets, under
- * roofs), like vanilla, except on Ember and lava planets, which get the Nether's zombified
- * piglins and magma cubes, which ignore light.
+ * roofs), like vanilla. Nether planets copy the Nether's biomes (piglins and hoglins on
+ * crimson planets, endermen on warped ones, skeletons and ghasts on soul planets, magma cubes
+ * and ghasts on Ember planets, striders on lava), and End planets have endermen. The Nether
+ * and the End have no daylight, so their monsters come out everywhere, like in vanilla.
  *
  * Each mob's own vanilla rule still decides the exact spot (rabbits need sand, snow or grass,
  * goats stone or gravel and so on); the Gravity mod makes those rules look at the planet's
@@ -100,10 +102,28 @@ final class PlanetMobs {
         Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>> lists = new EnumMap<>(MobCategory.class);
         lists.put(MobCategory.MONSTER, switch (theme) {
             case FUNGAL -> WeightedList.of();
-            case VOID -> one(mob(EntityTypes.ENDERMAN, 1, 4), 10);
-            case EMBER, LAVA -> caveMonsters()
+            case VOID, CHORUS -> one(mob(EntityTypes.ENDERMAN, 4, 4), 10);
+            case CRIMSON -> WeightedList.<MobSpawnSettings.SpawnerData>builder()
+                    .add(mob(EntityTypes.ZOMBIFIED_PIGLIN, 2, 4), 1)
+                    .add(mob(EntityTypes.HOGLIN, 3, 4), 9)
+                    .add(mob(EntityTypes.PIGLIN, 3, 4), 5)
+                    .build();
+            case WARPED -> one(mob(EntityTypes.ENDERMAN, 4, 4), 1);
+            case SOUL -> WeightedList.<MobSpawnSettings.SpawnerData>builder()
+                    .add(mob(EntityTypes.SKELETON, 5, 5), 20)
+                    .add(mob(EntityTypes.GHAST, 4, 4), 50)
+                    .add(mob(EntityTypes.ENDERMAN, 4, 4), 1)
+                    .build();
+            case EMBER -> WeightedList.<MobSpawnSettings.SpawnerData>builder()
+                    .add(mob(EntityTypes.MAGMA_CUBE, 2, 5), 100)
+                    .add(mob(EntityTypes.GHAST, 1, 1), 40)
+                    // Their skulls summon the Wither; in vanilla they live in fortresses.
+                    .add(mob(EntityTypes.WITHER_SKELETON, 1, 2), 8)
+                    .build();
+            case LAVA -> WeightedList.<MobSpawnSettings.SpawnerData>builder()
                     .add(mob(EntityTypes.ZOMBIFIED_PIGLIN, 2, 4), 60)
-                    .add(mob(EntityTypes.MAGMA_CUBE, 1, 3), 20)
+                    .add(mob(EntityTypes.MAGMA_CUBE, 2, 4), 100)
+                    .add(mob(EntityTypes.GHAST, 1, 1), 20)
                     .build();
             default -> caveMonsters().build();
         });
@@ -118,9 +138,11 @@ final class PlanetMobs {
             case ROCKY -> one(mob(EntityTypes.GOAT, 1, 3), 5);
             case CANYON -> one(mob(EntityTypes.ARMADILLO, 1, 2), 6);
             case FUNGAL -> one(mob(EntityTypes.MOOSHROOM, 2, 4), 8);
+            // Striders walk on lava; the Nether's lava seas are where they live.
+            case LAVA -> one(mob(EntityTypes.STRIDER, 1, 2), 60);
             default -> WeightedList.of();
         });
-        lists.put(MobCategory.AMBIENT, theme == PlanetTheme.VOID ? WeightedList.of() : bats());
+        lists.put(MobCategory.AMBIENT, theme.realm() == Realm.OVERWORLD ? bats() : WeightedList.of());
         boolean sea = theme == PlanetTheme.OCEAN || theme == PlanetTheme.WATER;
         lists.put(MobCategory.WATER_CREATURE, sea ? seaCreatures() : WeightedList.of());
         lists.put(MobCategory.WATER_AMBIENT, sea ? fish() : WeightedList.of());
@@ -137,10 +159,10 @@ final class PlanetMobs {
     }
 
     /** The planet whose ground (or the air just around it) holds this block, or null in open space. */
-    static @Nullable Planet planetAt(long seed, BlockPos pos) {
+    static @Nullable Planet planetAt(Galaxy galaxy, BlockPos pos) {
         Planet best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (Planet planet : GalaxyLayout.planetsTouching(seed, pos.getX(), pos.getZ(), pos.getX(), pos.getZ())) {
+        for (Planet planet : GalaxyLayout.planetsTouching(galaxy, pos.getX(), pos.getZ(), pos.getX(), pos.getZ())) {
             Vec3 c = planet.center();
             double reach = planet.extent() + 4.0;
             double dx = Math.abs(pos.getX() + 0.5 - c.x);
@@ -164,13 +186,14 @@ final class PlanetMobs {
      * Like vanilla's animals at world creation: now and then a chunk gets a herd on the
      * surface of a planet that passes through it, on whichever side of the planet that is.
      */
-    static void spawnHerds(WorldGenRegion region, long seed) {
+    static void spawnHerds(WorldGenRegion region, Galaxy galaxy) {
         ChunkPos chunk = region.getCenter();
         int minX = chunk.getMinBlockX();
         int minZ = chunk.getMinBlockZ();
-        RandomSource random = RandomSource.create(seed ^ chunk.pack() * 0x5DEECE66DL);
-        for (Planet planet : GalaxyLayout.planetsTouching(seed, minX, minZ, minX + 15, minZ + 15)) {
-            if (planet.isGateway() || random.nextFloat() >= HERD_CHANCE) {
+        RandomSource random = RandomSource.create(galaxy.seed() ^ chunk.pack() * 0x5DEECE66DL);
+        for (Planet planet : GalaxyLayout.planetsTouching(galaxy, minX, minZ, minX + 15, minZ + 15)) {
+            // Herds are farm and wild animals; the Nether's striders find their own way onto lava.
+            if (planet.isGateway() || planet.theme().realm() != Realm.OVERWORLD || random.nextFloat() >= HERD_CHANCE) {
                 continue;
             }
             WeightedList<MobSpawnSettings.SpawnerData> animals = mobsFor(planet.theme(), MobCategory.CREATURE);

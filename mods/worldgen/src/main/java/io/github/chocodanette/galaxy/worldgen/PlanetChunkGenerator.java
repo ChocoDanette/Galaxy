@@ -42,20 +42,32 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Builds the galaxy (the overworld): empty space, plus the blocks of every planet that
+ * Builds a galaxy (the overworld, the Nether or the End, see {@link Realm}): empty space, plus the blocks of every planet that
  * {@link GalaxyLayout} places. Each chunk only asks which planets reach into it, so chunks
  * can be built in any order and always join up.
  */
 public final class PlanetChunkGenerator extends ChunkGenerator {
     public static final MapCodec<PlanetChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Biome.CODEC.fieldOf("biome").forGetter(generator -> generator.biome)
+            Biome.CODEC.fieldOf("biome").forGetter(generator -> generator.biome),
+            Realm.CODEC.optionalFieldOf("realm", Realm.OVERWORLD).forGetter(generator -> generator.realm)
     ).apply(i, i.stable(PlanetChunkGenerator::new)));
 
     private final Holder<Biome> biome;
+    private final Realm realm;
 
-    public PlanetChunkGenerator(Holder<Biome> biome) {
+    public PlanetChunkGenerator(Holder<Biome> biome, Realm realm) {
         super(new FixedBiomeSource(biome));
         this.biome = biome;
+        this.realm = realm;
+    }
+
+    /** Which dimension's galaxy this generator builds (its kinds of planets and their layout). */
+    public Realm realm() {
+        return realm;
+    }
+
+    private Galaxy galaxy(RandomState randomState) {
+        return new Galaxy(randomState.seed(), realm);
     }
 
     @Override
@@ -76,7 +88,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         int top = Math.min(chunk.getMaxY(), GalaxyLayout.MAX_Y);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-        List<Planet> planets = GalaxyLayout.planetsTouching(randomState.seed(), minX, minZ, maxX, maxZ);
+        List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), minX, minZ, maxX, maxZ);
         for (Planet planet : planets) {
             Vec3 c = planet.center();
             double extent = planet.extent() + 1.0;
@@ -102,7 +114,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                         Planet.PlantSpot plant = planet.plantAt(x, y, z);
                         if (plant != null) {
                             // Vanilla plants; the Gravity mod turns them to grow out of the planet.
-                            Block block = plant.bloom() ? Blocks.CORNFLOWER : Blocks.SHORT_GRASS;
+                            Block block = theme.plant(plant.bloom());
                             chunk.setBlockState(cursor.set(x, y, z), block.defaultBlockState());
                             continue;
                         }
@@ -133,7 +145,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         }
         // Launch Blooms last: they're tall and must stay whole, so they replace anything but the planet itself.
         for (Planet planet : planets) {
-            Blooms.bloom(randomState.seed(), planet).ifPresent(bloom -> {
+            Blooms.bloom(galaxy(randomState), planet).ifPresent(bloom -> {
                 for (Blooms.Block block : bloom.blocks()) {
                     BlockPos p = block.pos();
                     if (p.getX() < minX || p.getX() > maxX || p.getZ() < minZ || p.getZ() > maxZ
@@ -173,7 +185,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
-        PlanetMobs.spawnHerds(worldGenRegion, worldGenRegion.getSeed());
+        PlanetMobs.spawnHerds(worldGenRegion, new Galaxy(worldGenRegion.getSeed(), realm));
     }
 
     /**
@@ -186,7 +198,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         if (!(level instanceof ServerLevel server)) {
             return WeightedList.of();
         }
-        Planet planet = PlanetMobs.planetAt(server.getSeed(), pos);
+        Planet planet = PlanetMobs.planetAt(new Galaxy(server.getSeed(), realm), pos);
         return planet == null ? WeightedList.of() : PlanetMobs.mobsFor(planet.theme(), category);
     }
 
@@ -208,7 +220,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState) {
         int highest = heightAccessor.getMinY();
-        for (Planet planet : GalaxyLayout.planetsTouching(randomState.seed(), x, z, x, z)) {
+        for (Planet planet : GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z)) {
             int top = planet.topY(x, z);
             if (top != Integer.MIN_VALUE) {
                 highest = Math.max(highest, top + 1);
@@ -222,7 +234,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         int minY = heightAccessor.getMinY();
         BlockState[] column = new BlockState[heightAccessor.getHeight()];
         Arrays.fill(column, Blocks.AIR.defaultBlockState());
-        List<Planet> planets = GalaxyLayout.planetsTouching(randomState.seed(), x, z, x, z);
+        List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z);
         for (Planet planet : planets) {
             for (int i = 0; i < column.length; i++) {
                 Material material = planet.materialAt(x, minY + i, z);
@@ -236,7 +248,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
-        Sector sector = Sector.at(randomState.seed(), feetPos.getX(), feetPos.getZ());
+        Sector sector = Sector.at(galaxy(randomState), feetPos.getX(), feetPos.getZ());
         result.add("Galaxy sector: " + sector.x() + ", " + sector.z() + " (common: " + GalaxyCommands.describe(sector) + ")");
     }
 }

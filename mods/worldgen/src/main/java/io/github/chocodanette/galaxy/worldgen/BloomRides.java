@@ -76,9 +76,9 @@ public final class BloomRides {
     }
 
     /** The arc from a pad to its partner, or empty when the pad isn't a working linked leaf. */
-    static Optional<BloomPath> pathFrom(long worldSeed, BlockPos pad) {
-        return Blooms.leafAt(worldSeed, pad).flatMap(leaf -> leaf.home() ? Optional.of(homePath(leaf))
-                : Blooms.target(worldSeed, leaf).map(target -> BloomPath.between(
+    static Optional<BloomPath> pathFrom(Galaxy galaxy, BlockPos pad) {
+        return Blooms.leafAt(galaxy, pad).flatMap(leaf -> leaf.home() ? Optional.of(homePath(leaf))
+                : Blooms.target(galaxy, leaf).map(target -> BloomPath.between(
                         leaf.standSpot(), leaf.up().getUnitVec3(), target.standSpot(), target.up().getUnitVec3())));
     }
 
@@ -98,7 +98,7 @@ public final class BloomRides {
                 || player.position().distanceTo(Vec3.atCenterOf(pad)) > PAD_REACH) {
             return;
         }
-        Optional<BloomPath> path = pathFrom(level.getSeed(), pad);
+        Optional<BloomPath> path = pathFrom(Galaxy.of(level), pad);
         if (path.isEmpty()) {
             player.sendOverlayMessage(Component.translatable("galaxy_worldgen.bloom.no_partner"));
             return;

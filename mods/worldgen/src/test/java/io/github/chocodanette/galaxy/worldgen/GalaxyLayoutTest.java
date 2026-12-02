@@ -20,9 +20,9 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
 import io.github.chocodanette.galaxy.gravity.GravityMath;
 
 class GalaxyLayoutTest {
-    private static final long SEED = 123456789L;
+    private static final Galaxy SEED = Galaxy.overworld(123456789L);
 
-    private static List<Planet> planetsOfGalaxy(long seed, int number) {
+    private static List<Planet> planetsOfGalaxy(Galaxy seed, int number) {
         List<Planet> planets = new ArrayList<>();
         GalaxyLayout.allCells(seed, number).forEach(planets::addAll);
         return planets;
@@ -35,7 +35,7 @@ class GalaxyLayoutTest {
 
     @Test
     void differentSeedsAndGalaxiesDiffer() {
-        assertNotEquals(planetsOfGalaxy(SEED, 1), planetsOfGalaxy(SEED + 1, 1));
+        assertNotEquals(planetsOfGalaxy(SEED, 1), planetsOfGalaxy(Galaxy.overworld(123456790L), 1));
         assertNotEquals(Sector.of(SEED, 0, 0), Sector.of(SEED, 1, 0));
         assertNotEquals(planetsOfGalaxy(SEED, 1).get(0).center().x, planetsOfGalaxy(SEED, 2).get(0).center().x);
     }
@@ -113,7 +113,7 @@ class GalaxyLayoutTest {
     @Test
     void arrivalPlanetHasGroundAndGravity() {
         for (int number = 1; number <= 20; number++) {
-            Planet planet = GalaxyLayout.arrivalPlanet(SEED + number);
+            Planet planet = GalaxyLayout.arrivalPlanet(Galaxy.overworld(123456789L + number));
             Vec3 spot = planet.landingSpot();
             int x = (int) Math.floor(spot.x);
             int y = (int) Math.floor(spot.y);

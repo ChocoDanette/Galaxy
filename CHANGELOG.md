@@ -3,6 +3,48 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.7.0
+
+The Nether and the End are back, as galaxies of their own. **Make a new world**: worlds made
+before this version may keep their old Nether and End, and keep the Ember and Void planets
+already generated in their overworld.
+
+### Added
+- The Nether is a galaxy: endless space full of planets, built the same way as the overworld
+  (sectors, giant planets, hollow planets, gateways, Launch and Homeward Blooms) but with its
+  own kinds of planets:
+  - Crimson planets: crimson nylium, huge crimson fungi, crimson roots and fungi. Piglins,
+    hoglins and zombified piglins. The Nether's middle planet is always one.
+  - Warped planets: warped nylium, huge warped fungi and roots. Endermen.
+  - Soul planets: soul sand and soul soil around a heart of bone. Skeletons, ghasts, endermen.
+  - Ember planets (moved from the overworld): blackstone and basalt with blaze shrines. Magma
+    cubes, ghasts and now wither skeletons.
+  - Lava planets (moved from the overworld): lava seas with basalt islands. Striders, magma
+    cubes, zombified piglins.
+  Nether planets only hold the Nether's ores (quartz, nether gold, glowstone, ancient debris
+  deep inside). The Nether keeps its dark red fog, sounds, music and rules (water boils, beds
+  explode, respawn anchors work).
+- The End is a galaxy too, with Void planets (moved from the overworld: end stone, chorus, and
+  purpur shrines with shulkers) and new chorus planets covered in chorus plants. Endermen live
+  on both. There is no dragon.
+- Nether portals work again, one block in the Nether for eight in the overworld. The portal at
+  the other end is built on top of the nearest planet instead of in empty space.
+- End gates: a ring of twelve end portal frames on a few overworld planets more than 1,000
+  blocks from the spawn. Fill it with eyes of ender to open a portal to the End. A thrown eye
+  of ender flies toward the nearest gate (within about 1,150 blocks).
+- The End portal takes you to the top of the End's middle planet. A return portal sits five
+  blocks away: jump in to go home to your bed or the world spawn (no end poem).
+- `/galaxy find` works in all three dimensions and only finds planets of the one you're in.
+  New kinds: `gate`, `crimson`, `warped`, `soul` and `chorus`.
+
+### Changed
+- Ember, lava and Void planets no longer appear in the overworld.
+- Ember planets have no crimson trees any more (crimson planets do).
+- A thrown eye of ender in the overworld looks for End gates instead of strongholds.
+
+### Removed
+- The message "This portal leads nowhere out here": portals lead somewhere again.
+
 ## 0.6.0
 
 Vanilla blocks work on every side of a planet.

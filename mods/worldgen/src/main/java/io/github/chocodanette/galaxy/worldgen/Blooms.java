@@ -103,7 +103,7 @@ public final class Blooms {
      * True when this planet grows a Homeward Bloom: a big planet that isn't its galaxy's
      * arrival planet and wins a roll of {@link #HOMEWARD_CHANCE}. It grows no normal bloom.
      */
-    public static boolean isHomeward(long worldSeed, Planet planet) {
+    public static boolean isHomeward(Galaxy galaxy, Planet planet) {
         if (!canGrowBloom(planet)) {
             return false;
         }
@@ -112,12 +112,12 @@ public final class Blooms {
             return false;
         }
         // Never on the arrival planet, where you land when you dive in.
-        return !GalaxyLayout.arrivalPlanet(worldSeed).center().equals(planet.center());
+        return !GalaxyLayout.arrivalPlanet(galaxy).center().equals(planet.center());
     }
 
     /** True when this planet can be linked to others by normal Launch Blooms. */
-    static boolean canLink(long worldSeed, Planet planet) {
-        return canGrowBloom(planet) && !isHomeward(worldSeed, planet);
+    static boolean canLink(Galaxy galaxy, Planet planet) {
+        return canGrowBloom(planet) && !isHomeward(galaxy, planet);
     }
 
     static double gap(Planet a, Planet b) {
@@ -132,14 +132,14 @@ public final class Blooms {
     }
 
     /** Planets this one would like to link with, best (lowest roll) first, at most {@link #LEAVES}. */
-    static List<Planet> wanted(long worldSeed, Planet planet) {
-        if (!canLink(worldSeed, planet)) {
+    static List<Planet> wanted(Galaxy galaxy, Planet planet) {
+        if (!canLink(galaxy, planet)) {
             return List.of();
         }
         int reach = (int) Math.ceil((MAX_GAP + 2 * GalaxyLayout.MAX_EXTENT) / GalaxyLayout.CELL_SIZE) + 1;
         List<Planet> found = new ArrayList<>();
-        for (Planet other : GalaxyLayout.planetsNear(worldSeed, planet.center(), reach)) {
-            if (other.equals(planet) || !canLink(worldSeed, other)) {
+        for (Planet other : GalaxyLayout.planetsNear(galaxy, planet.center(), reach)) {
+            if (other.equals(planet) || !canLink(galaxy, other)) {
                 continue;
             }
             double gap = gap(planet, other);
@@ -152,10 +152,10 @@ public final class Blooms {
     }
 
     /** The planets this one is really linked with (both want it), best first. */
-    public static List<Planet> links(long worldSeed, Planet planet) {
+    public static List<Planet> links(Galaxy galaxy, Planet planet) {
         List<Planet> links = new ArrayList<>();
-        for (Planet other : wanted(worldSeed, planet)) {
-            if (wanted(worldSeed, other).contains(planet)) {
+        for (Planet other : wanted(galaxy, planet)) {
+            if (wanted(galaxy, other).contains(planet)) {
                 links.add(other);
             }
         }
@@ -168,17 +168,17 @@ public final class Blooms {
     private static final int CACHE_LIMIT = 4096;
 
     /** The planet's bloom, if it has any link. Worked out once and kept. */
-    public static Optional<Bloom> bloom(long worldSeed, Planet planet) {
+    public static Optional<Bloom> bloom(Galaxy galaxy, Planet planet) {
         Optional<Bloom> cached = CACHE.get(planet);
         if (cached != null) {
             return cached;
         }
         Optional<Bloom> bloom;
-        if (isHomeward(worldSeed, planet)) {
+        if (isHomeward(galaxy, planet)) {
             bloom = growHomeward(planet);
         } else {
-            List<Planet> links = links(worldSeed, planet);
-            bloom = links.isEmpty() ? Optional.empty() : grow(worldSeed, planet, links);
+            List<Planet> links = links(galaxy, planet);
+            bloom = links.isEmpty() ? Optional.empty() : grow(galaxy, planet, links);
         }
         if (CACHE.size() > CACHE_LIMIT) {
             CACHE.clear();
@@ -188,9 +188,9 @@ public final class Blooms {
     }
 
     /** The leaf whose pad is at this position, on any planet near it. */
-    public static Optional<Leaf> leafAt(long worldSeed, BlockPos pad) {
-        for (Planet planet : GalaxyLayout.planetsTouching(worldSeed, pad.getX(), pad.getZ(), pad.getX(), pad.getZ())) {
-            Optional<Bloom> bloom = bloom(worldSeed, planet);
+    public static Optional<Leaf> leafAt(Galaxy galaxy, BlockPos pad) {
+        for (Planet planet : GalaxyLayout.planetsTouching(galaxy, pad.getX(), pad.getZ(), pad.getX(), pad.getZ())) {
+            Optional<Bloom> bloom = bloom(galaxy, planet);
             if (bloom.isPresent()) {
                 for (Leaf leaf : bloom.get().leaves()) {
                     if (leaf.pad().equals(pad)) {
@@ -203,12 +203,12 @@ public final class Blooms {
     }
 
     /** The leaf a linked leaf throws you to. */
-    public static Optional<Leaf> target(long worldSeed, Leaf from) {
+    public static Optional<Leaf> target(Galaxy galaxy, Leaf from) {
         // A home leaf throws you out of the galaxy, not to another leaf.
         if (!from.linked()) {
             return Optional.empty();
         }
-        return bloom(worldSeed, from.partner()).map(bloom -> bloom.leaves().get(from.partnerLeaf()));
+        return bloom(galaxy, from.partner()).map(bloom -> bloom.leaves().get(from.partnerLeaf()));
     }
 
     /** Leaf heights (above the ground) and sideways directions, in the bloom's own frame. */
@@ -271,8 +271,8 @@ public final class Blooms {
     }
 
     /** Whether this planet really grows a bloom (it has a link and somewhere to stand it). */
-    private static boolean grows(long worldSeed, Planet planet) {
-        List<Planet> links = links(worldSeed, planet);
+    private static boolean grows(Galaxy galaxy, Planet planet) {
+        List<Planet> links = links(galaxy, planet);
         return !links.isEmpty() && site(planet, toward(planet, links.get(0))).isPresent();
     }
 
@@ -280,9 +280,9 @@ public final class Blooms {
         return other.center().subtract(planet.center());
     }
 
-    private static Optional<Bloom> grow(long worldSeed, Planet planet, List<Planet> links) {
+    private static Optional<Bloom> grow(Galaxy galaxy, Planet planet, List<Planet> links) {
         return site(planet, toward(planet, links.get(0)))
-                .map(site -> build(worldSeed, planet, links, site.up(), site.ground()));
+                .map(site -> build(galaxy, planet, links, site.up(), site.ground()));
     }
 
     /** A Homeward Bloom, on a side of the planet picked from its seed. */
@@ -318,12 +318,12 @@ public final class Blooms {
         return null;
     }
 
-    private static Bloom build(long worldSeed, Planet planet, List<Planet> links, Direction up, int[] ground) {
+    private static Bloom build(Galaxy galaxy, Planet planet, List<Planet> links, Direction up, int[] ground) {
         // Leaf i goes to link i, if the planet at the other end really has a bloom to land on.
         List<Planet> partners = new ArrayList<>();
         for (int i = 0; i < LEAVES; i++) {
             Planet partner = i < links.size() ? links.get(i) : null;
-            partners.add(partner != null && grows(worldSeed, partner) ? partner : null);
+            partners.add(partner != null && grows(galaxy, partner) ? partner : null);
         }
         List<Block> blocks = new ArrayList<>();
         List<Leaf> leaves = new ArrayList<>();
@@ -331,7 +331,7 @@ public final class Blooms {
         for (int i = 0; i < leaves.size(); i++) {
             Leaf leaf = leaves.get(i);
             Planet partner = partners.get(i);
-            int partnerLeaf = partner == null ? -1 : links(worldSeed, partner).indexOf(planet);
+            int partnerLeaf = partner == null ? -1 : links(galaxy, partner).indexOf(planet);
             leaves.set(i, new Leaf(leaf.pad(), up, partner, partnerLeaf, false));
         }
         return new Bloom(planet, up, List.copyOf(blocks), List.copyOf(leaves), false);

@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Sectors are centered on multiples of {@link #SIZE}, so the spawn sits in the middle of one.
  *
+ * @param realm        the dimension whose galaxy this sector is part of
  * @param x            sector number along x (0 holds the spawn)
  * @param z            sector number along z
  * @param seed         decides everything inside this sector
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @param hollowChance  share of spots that hold a hollow planet
  * @param gatewayChance share of spots that hold two planets joined by tiny gateway planets
  */
-public record Sector(int x, int z, long seed, int thickness, double density, List<PlanetTheme> favorites,
+public record Sector(Realm realm, int x, int z, long seed, int thickness, double density, List<PlanetTheme> favorites,
                      double sizeBias, double cubeChance, double hollowChance, double gatewayChance) {
     /**
      * Width of a sector, in blocks: 12 cells, so a block of giant-planet cells never
@@ -35,13 +36,13 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
     /** Height of the middle of the layer of planets. */
     public static final int CENTER_Y = 0;
 
-    public static Sector of(long worldSeed, int sectorX, int sectorZ) {
-        long seed = Hashing.mix(worldSeed ^ 0x5EC7012L, sectorX, 0, sectorZ);
+    public static Sector of(Galaxy galaxy, int sectorX, int sectorZ) {
+        long seed = Hashing.mix(galaxy.seed() ^ 0x5EC7012L, sectorX, 0, sectorZ);
         SplittableRandom random = new SplittableRandom(seed);
         double density = 0.55 + random.nextDouble() * 0.35;
-        // Fiery planets (Ember, lava) are never a sector's favorite: they stay an occasional find.
-        PlanetTheme[] themes = PlanetTheme.COMMON.stream().filter(t -> !t.isUncommon()).toArray(PlanetTheme[]::new);
-        int favoriteCount = 2 + random.nextInt(3);
+        PlanetTheme[] themes = galaxy.realm().themes().toArray(PlanetTheme[]::new);
+        // Always leave some kinds out, so the favorites stand out (the End has only two kinds).
+        int favoriteCount = Math.max(1, Math.min(2 + random.nextInt(3), themes.length - 1));
         PlanetTheme[] favorites = new PlanetTheme[favoriteCount];
         for (int i = 0; i < favoriteCount; i++) {
             PlanetTheme pick;
@@ -56,7 +57,7 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
         double gatewayChance = 0.06 + random.nextDouble() * 0.14;
         // Planets fill a layer a few hundred blocks thick, always inside the world's height.
         int thickness = (int) Math.min(GalaxyLayout.MAX_Y - CENTER_Y - 48, 256 + random.nextDouble() * 192);
-        return new Sector(sectorX, sectorZ, seed, thickness, density, List.of(favorites), sizeBias, cubeChance,
+        return new Sector(galaxy.realm(), sectorX, sectorZ, seed, thickness, density, List.of(favorites), sizeBias, cubeChance,
                 hollowChance, gatewayChance);
     }
 
@@ -65,21 +66,21 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
         return Math.floorDiv((int) Math.floor(coordinate) + SIZE / 2, SIZE);
     }
 
-    private record Key(long worldSeed, int x, int z) {
+    private record Key(Galaxy galaxy, int x, int z) {
     }
 
     private static final Map<Key, Sector> CACHE = new ConcurrentHashMap<>();
     private static final int CACHE_LIMIT = 1024;
 
     /** The sector holding this spot (only x and z matter: a sector reaches from the bottom of the world to its top). */
-    public static Sector at(long worldSeed, double x, double z) {
-        Key key = new Key(worldSeed, sectorOf(x), sectorOf(z));
+    public static Sector at(Galaxy galaxy, double x, double z) {
+        Key key = new Key(galaxy, sectorOf(x), sectorOf(z));
         Sector known = CACHE.get(key);
         if (known == null) {
             if (CACHE.size() > CACHE_LIMIT) {
                 CACHE.clear();
             }
-            known = of(worldSeed, key.x(), key.z());
+            known = of(galaxy, key.x(), key.z());
             CACHE.put(key, known);
         }
         return known;
@@ -87,11 +88,8 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
 
     /** How common a kind of planet is in this sector, compared to the others. */
     int themeWeight(PlanetTheme theme) {
-        if (theme.isRare()) {
+        if (theme.realm() != realm) {
             return 0;
-        }
-        if (theme.isUncommon()) {
-            return 1;
         }
         return favorites.contains(theme) ? 18 : 3;
     }

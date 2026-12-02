@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 class BloomsTest {
-    private static final long SEED = 123456789L;
+    private static final Galaxy SEED = Galaxy.overworld(123456789L);
 
     /** Every planet of the first galaxies. */
     private static List<Planet> planets(int galaxies) {
