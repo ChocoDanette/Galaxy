@@ -45,6 +45,18 @@ already generated in their overworld.
 ### Removed
 - The message "This portal leads nowhere out here": portals lead somewhere again.
 
+## 0.6.2
+
+### Fixed
+- Open doors on a planet's side or underside can be walked through again. The collision box
+  of a turned block was turned twice, so on side faces an open door lay flat against the
+  ground and blocked the doorway, and stairs and slabs were solid in the wrong places, so you
+  couldn't step onto them. Checked with a test player walking through doors and up stairs
+  and slabs in all 4 directions on all 6 faces.
+- Items you drop or throw on a planet's side or underside leave your hand and fly where you
+  look. Before, they appeared 1.3 blocks along world up (inside the ground on a planet's
+  underside) and flew off along world directions.
+
 ## 0.6.1
 
 Friendlier to other mods. Nothing should play differently.
