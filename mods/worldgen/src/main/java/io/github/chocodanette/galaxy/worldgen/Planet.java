@@ -501,7 +501,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 && Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < OBSIDIAN_HEART_CHANCE;
     }
 
-    /** Share of big enough verdant planets with a small pond on top (the spawn planet always has one). */
+    /** Share of big enough verdant planets with a small pond on top. */
     static final double POND_CHANCE = 0.5;
 
     /**
@@ -532,9 +532,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
             return null;
         }
-        boolean always = water && GalaxyLayout.isArrival(this);
         double chance = water ? POND_CHANCE : LAVA_LAKE_CHANCE;
-        if (!always && Hashing.unit(seed ^ (water ? 0x90AD90ADL : 0x1A7A1A7AL), 0, 0, 0) >= chance) {
+        if (Hashing.unit(seed ^ (water ? 0x90AD90ADL : 0x1A7A1A7AL), 0, 0, 0) >= chance) {
             return null;
         }
         java.util.Optional<Lake> cached = LAKE_CACHE.get(this);
@@ -542,7 +541,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             if (LAKE_CACHE.size() > TREE_CACHE_LIMIT) {
                 LAKE_CACHE.clear();
             }
-            cached = java.util.Optional.ofNullable(findLake(water, always ? 16 : 1));
+            cached = java.util.Optional.ofNullable(findLake(water, 1));
             LAKE_CACHE.put(this, cached);
         }
         return cached.orElse(null);
@@ -554,7 +553,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return lake != null && !lake.water() ? lake : null;
     }
 
-    /** This planet's pond, or null for none. Some big verdant planets have one, and always the spawn planet. */
+    /** This planet's pond, or null for none. Some big verdant planets have one. */
     public Lake pond() {
         Lake lake = lake();
         return lake != null && lake.water() ? lake : null;

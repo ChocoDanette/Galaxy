@@ -290,8 +290,7 @@ public final class GalaxyLayout {
         radius = Math.max(MIN_GIANT_RADIUS, Math.min(radius, MAX_GIANT_EXTENT / Planet.extentFactor(theme, bumpiness)));
         double extent = radius * Planet.extentFactor(theme, bumpiness);
         double strength = 0.8 + random.nextDouble() * 0.2;
-        // The spawn planet has no caves, so nobody lands in a hole.
-        boolean caves = random.nextDouble() < 0.8 && !home;
+        boolean caves = random.nextDouble() < 0.8;
         double room = Math.max(0.0, span - 2 * (extent + CELL_MARGIN + Trees.MAX_HEIGHT));
         Vec3 center = new Vec3(
                 Math.floor(x0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5,

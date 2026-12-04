@@ -236,8 +236,8 @@ class RealmsTest {
         assertTrue(ponds >= 3, "only " + ponds + " ponds");
         for (long seed : new long[] {1L, 42L, 123456789L, -7L, 99999L}) {
             Planet home = GalaxyLayout.arrivalPlanet(new Galaxy(seed, Realm.OVERWORLD));
-            assertTrue(home.pond() != null, "no pond on the spawn planet of seed " + seed);
-            System.out.println("SPAWN POND " + home.pond() + " landing " + home.landingSpot());
+            assertEquals(GravityField.Shape.ROUNDED_CUBE, home.shape(), "spawn planet shape for seed " + seed);
+            assertEquals(PlanetTheme.VERDANT, home.theme());
         }
         assertTrue(hearts >= 10, "only " + hearts + " obsidian hearts");
         assertTrue(lakes >= 3, "only " + lakes + " lava lakes");

@@ -122,7 +122,6 @@ class GalaxyLayoutTest {
             assertFalse(planet.hasSea(), "nobody arrives in a sea");
             assertEquals(PlanetTheme.VERDANT, planet.theme(), "the spawn planet is green");
             assertTrue(planet.isGiant(), "the spawn planet is a giant");
-            assertFalse(planet.caves(), "no caves to fall into at the spawn");
             assertFalse(planet.trees().isEmpty(), "the spawn planet has trees");
             for (Planet.TreeBlock tree : planet.trees()) {
                 boolean blocks = tree.x() == x && tree.z() == z && tree.y() >= y && tree.y() <= y + 2;
