@@ -224,7 +224,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             return null;
         }
         if (depth < 1.0) {
-            if (hasSea() && seaGap(dx, dy, dz) > SEABED_COVER) {
+            if (hasWater() && seaGap(dx, dy, dz) > SEABED_COVER) {
                 return seabedAt(x, y, z);
             }
             return onTop ? Material.TOP : Material.SIDE;
@@ -298,7 +298,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
         // Sand and gravel would pour into a tunnel right under them, and a sea would drain into
         // it, so keep a roof there.
-        if ((theme.topFalls() || theme.hasSea()) && depth < SOIL_DEPTH + 1.0) {
+        if ((theme.topFalls() || theme.hasSea() || hasLakes()) && depth < SOIL_DEPTH + 1.0) {
             return false;
         }
         double f = 1.0 / CAVE_SCALE;
@@ -369,12 +369,35 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
     }
 
+    /** Where lakes' surface sits, as a share of the hills' height around the plain ground (below it: only valleys fill). */
+    static final double LAKE_LEVEL = -0.1;
+
+    /**
+     * Whether this planet has lakes: water in its low valleys, between dry ground and an island
+     * sea (verdant planets). Same rules as a sea for which planets can hold one.
+     */
+    public boolean hasLakes() {
+        return theme.hasLakes() && !isGateway() && bumpiness > 0
+                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
+    }
+
+    /** Whether open water or lava lies outside the ground somewhere (a sea or lakes). */
+    boolean hasWater() {
+        return hasSea() || hasLakes();
+    }
+
+    /** The block of the sea or lakes. */
+    public net.minecraft.world.level.block.Block liquidBlock() {
+        return theme.hasSea() ? theme.liquid() : Blocks.WATER;
+    }
+
     /**
      * How far below the sea's surface a point is, in blocks (negative above it). The surface
      * has the same shape as the planet without its hills.
      */
     double seaGap(double dx, double dy, double dz) {
-        double rise = theme.deepSea() ? radius * DEEP_SEA : bumpiness * radius * SEA_LEVEL;
+        double rise = theme.deepSea() ? radius * DEEP_SEA
+                : bumpiness * radius * (hasSea() ? SEA_LEVEL : LAKE_LEVEL);
         if (shape == GravityField.Shape.ROUNDED_CUBE) {
             double bevel = GravityField.roundedBevel(radius);
             double core = radius - bevel;
@@ -391,7 +414,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * ground counts, never a tunnel inside it.
      */
     public boolean liquidAt(int x, int y, int z) {
-        if (!hasSea()) {
+        if (!hasWater()) {
             return false;
         }
         double gap = seaGap(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z);
@@ -671,6 +694,14 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         List<TreeBlock> leaves = new ArrayList<>();
         List<TreeBlock> trunks = new ArrayList<>();
         List<Trees.Piece> pieces = new ArrayList<>();
+        // Where players land: the top middle, or the island next to it on planets with water.
+        double landingX = Math.floor(center.x);
+        double landingZ = Math.floor(center.z);
+        if (hasWater()) {
+            Vec3 landing = landingSpot();
+            landingX = Math.floor(landing.x);
+            landingZ = Math.floor(landing.z);
+        }
 
         for (int i = 0; i < attempts; i++) {
             // A random direction from the center, evenly spread over the sphere.
@@ -701,8 +732,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                     || tooClose(roots, root)) {
                 continue;
             }
-            if (!inside && up == Direction.UP && Math.abs(root[0] - Math.floor(center.x)) <= LANDING_CLEARING
-                    && Math.abs(root[2] - Math.floor(center.z)) <= LANDING_CLEARING) {
+            if (!inside && up == Direction.UP && Math.abs(root[0] - landingX) <= LANDING_CLEARING
+                    && Math.abs(root[2] - landingZ) <= LANDING_CLEARING) {
                 // The top middle, where players land (the spawn, /galaxy find), stays clear of trees.
                 continue;
             }
@@ -914,7 +945,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 }
             }
         }
-        if (hasSea()) {
+        if (hasWater()) {
             // On an island, not in the sea (which could be lava). Rings outward from the middle.
             int reach = (int) Math.floor(radius * 0.8);
             for (int ring = 0; ring <= reach; ring++) {

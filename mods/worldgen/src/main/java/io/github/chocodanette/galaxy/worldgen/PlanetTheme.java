@@ -173,6 +173,11 @@ public enum PlanetTheme {
         return liquid != null;
     }
 
+    /** Whether water fills the low valleys of this kind of planet (lakes, not a whole sea). */
+    public boolean hasLakes() {
+        return this == VERDANT;
+    }
+
     /** Whether the sea is deep: most of the planet is water, over a small core. */
     public boolean deepSea() {
         return this == WATER;
@@ -205,7 +210,7 @@ public enum PlanetTheme {
     /** How many tries at a tree per block of surface; many tries miss, so it's a rough guide. */
     double treeDensity() {
         return switch (this) {
-            case VERDANT -> 0.014;
+            case VERDANT -> 0.018;
             case MOSSY -> 0.012;
             case FROST -> 0.008;
             case FUNGAL -> 0.006;
@@ -241,8 +246,8 @@ public enum PlanetTheme {
             case CORE -> core.get();
             case GLOW -> Blocks.SHROOMLIGHT;
             case HEART -> Blocks.OBSIDIAN;
-            case SEABED -> seabed != null ? seabed.get() : top.get();
-            case SEABED_PATCH -> seabedPatch != null ? seabedPatch.get() : top.get();
+            case SEABED -> seabed != null ? seabed.get() : hasLakes() ? Blocks.SAND : top.get();
+            case SEABED_PATCH -> seabedPatch != null ? seabedPatch.get() : hasLakes() ? Blocks.CLAY : top.get();
             default -> material.ore().block(material.isDeepOre());
         };
     }

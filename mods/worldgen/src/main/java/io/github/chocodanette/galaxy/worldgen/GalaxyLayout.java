@@ -280,7 +280,8 @@ public final class GalaxyLayout {
         if (home) {
             theme = galaxy.realm().homeTheme();
         }
-        boolean round = random.nextDouble() < GIANT_ROUND_CHANCE;
+        // The spawn planet is always a rounded cube (flat faces to build on).
+        boolean round = random.nextDouble() < GIANT_ROUND_CHANCE && !home;
         double size = random.nextDouble();
         double radius = round
                 ? MIN_GIANT_RADIUS + size * (MAX_GIANT_SPHERE_RADIUS - MIN_GIANT_RADIUS)
@@ -367,6 +368,10 @@ public final class GalaxyLayout {
         }
         if (theme.hasSea()) {
             return 0.16 + roll * 0.10;
+        }
+        if (theme.hasLakes()) {
+            // Between dry ground and an island sea: hills high enough for lakes in the valleys.
+            return (0.08 + roll * 0.08) * Math.min(1.0, radius / 14.0);
         }
         return (0.02 + roll * 0.08) * Math.min(1.0, radius / 14.0);
     }

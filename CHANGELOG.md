@@ -46,14 +46,22 @@ already generated in their overworld.
 - Ember, lava and Void planets no longer appear in the overworld.
 - Ember planets have no crimson trees any more (crimson planets do).
 - A thrown eye of ender in the overworld looks for End gates instead of strongholds.
-- You now start on a giant green (Verdant) planet with trees, no caves and a small pond of
-  water. The Nether and End arrival planets stay normal size.
-- Half of the big green (Verdant) planets have a small pond of water on top.
+- You now start on a giant green (Verdant) rounded cube planet with trees, lakes, no caves
+  and a small pond of water near the landing spot. The Nether and End arrival planets stay
+  normal size.
+- Green (Verdant) planets are no longer completely dry: they are a bit hillier and water
+  fills their valleys as lakes with sandy, clay-spotted beds (between a dry planet and an
+  ocean planet; about a third of the spawn planet's top is water). Half of the big ones also
+  have a small pond on top.
+- Blazes also spawn now and then on Ember planets in the Nether, not only from the spawner
+  of a blaze shrine.
 - Gravity bubbles have a new look, picked in Options, Video Settings, "Gravity Bubbles":
   Fancy (new, the default) is nearly clear with a soft glow along the bubble's outline and a
   slow shimmer; Fast is the old plain light blue shell. Also in the mod's own config.
 
 ### Fixed
+- Crimson and warped nylium no longer turns back into netherrack on the sides and underside
+  of Nether planets.
 - The Nether's planets are lit evenly on every side by a dim, warm space light, like the
   overworld's planets. Before, only block light (portals, lava) lit them, so the top of the
   arrival planet looked brighter than its underside.

@@ -116,7 +116,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                             continue;
                         }
                         if (planet.liquidAt(x, y, z)) {
-                            chunk.setBlockState(cursor.set(x, y, z), theme.liquid().defaultBlockState());
+                            chunk.setBlockState(cursor.set(x, y, z), planet.liquidBlock().defaultBlockState());
                             continue;
                         }
                         Planet.PlantSpot plant = planet.plantAt(x, y, z);

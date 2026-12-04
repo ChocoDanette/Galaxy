@@ -32,6 +32,7 @@
     "MobMixin",
     "MoveControlMixin",
     "NaturalSpawnerMixin",
+    "NyliumBlockMixin",
     "PathNavigationAccess",
     "PathNavigationMixin",
     "PlacementMixin",

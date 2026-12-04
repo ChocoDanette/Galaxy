@@ -119,6 +119,8 @@ final class PlanetMobs {
                     .add(mob(EntityTypes.GHAST, 1, 1), 40)
                     // Their skulls summon the Wither; in vanilla they live in fortresses.
                     .add(mob(EntityTypes.WITHER_SKELETON, 1, 2), 8)
+                    // Blaze rods for eyes of ender, even far from a blaze shrine's spawner.
+                    .add(mob(EntityTypes.BLAZE, 1, 2), 10)
                     .build();
             case LAVA -> WeightedList.<MobSpawnSettings.SpawnerData>builder()
                     .add(mob(EntityTypes.ZOMBIFIED_PIGLIN, 2, 4), 60)

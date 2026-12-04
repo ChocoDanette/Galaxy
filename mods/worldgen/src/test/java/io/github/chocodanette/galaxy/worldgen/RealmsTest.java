@@ -307,4 +307,48 @@ class RealmsTest {
             }
         }
     }
+
+    @Test
+    void verdantPlanetsHaveLakesInTheirValleys() {
+        int planets = 0;
+        double wetTotal = 0;
+        java.util.List<Planet> sample = new java.util.ArrayList<>(planetsOf(galaxy(Realm.OVERWORLD), 1));
+        sample.add(GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD)));
+        for (Planet p : sample) {
+            if (!p.hasLakes() || p.radius() < 12) {
+                continue;
+            }
+            int wet = 0;
+            int all = 0;
+            int half = (int) (p.radius() * 0.6);
+            for (int dx = -half; dx <= half; dx += 2) {
+                for (int dz = -half; dz <= half; dz += 2) {
+                    int x = (int) Math.floor(p.center().x) + dx;
+                    int z = (int) Math.floor(p.center().z) + dz;
+                    int top = p.topY(x, z);
+                    if (top == Integer.MIN_VALUE) {
+                        continue;
+                    }
+                    all++;
+                    if (p.liquidAt(x, top + 1, z)) {
+                        wet++;
+                    }
+                }
+            }
+            if (all > 0) {
+                planets++;
+                wetTotal += (double) wet / all;
+                System.out.println("LAKES " + p.center() + " r=" + (int) p.radius() + " bump=" + p.bumpiness() + " wet " + wet + "/" + all);
+            }
+        }
+        double average = wetTotal / planets;
+        System.out.println("LAKES average wet share " + average + " over " + planets);
+        assertTrue(planets >= 3, "only " + planets + " planets with lakes");
+        assertTrue(average > 0.08 && average < 0.45, "lake share " + average);
+        Planet home = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD));
+        assertEquals(GravityField.Shape.ROUNDED_CUBE, home.shape());
+        assertTrue(home.hasLakes());
+        Vec3 spot = home.landingSpot();
+        assertTrue(!home.liquidAt((int) Math.floor(spot.x), (int) Math.floor(spot.y), (int) Math.floor(spot.z)), "spawn in a lake");
+    }
 }
