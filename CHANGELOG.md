@@ -59,8 +59,6 @@ already generated in their overworld.
   slow shimmer; Fast is the old plain light blue shell. Also in the mod's own config.
 
 ### Fixed
-- Lakes on green planets no longer pour into space where a valley reaches a planet's rounded
-  edge: a small grassy rim holds the water in.
 - Crimson and warped nylium no longer turns back into netherrack on the sides and underside
   of Nether planets.
 - The Nether's planets are lit evenly on every side by a dim, warm space light, like the
