@@ -177,7 +177,21 @@ public final class GalaxyLayout {
         return cells;
     }
 
-    /** Whether this is the cell of the spawn planet, at the middle of the world. */
+    /** Whether this block of giant-planet cells is the one at the middle of the world. */
+    static boolean isArrivalGroup(int gx, int gy, int gz) {
+        return gx == groupOf(0) && gy == groupOf(cellOf(Sector.CENTER_Y)) && gz == groupOf(0);
+    }
+
+    /** Whether this planet is its realm's spawn (arrival) planet: normal or giant. */
+    static boolean isArrival(Planet planet) {
+        Vec3 c = planet.center();
+        int cx = cellOf(c.x);
+        int cy = cellOf(c.y);
+        int cz = cellOf(c.z);
+        return planet.isGiant() ? isArrivalGroup(groupOf(cx), groupOf(cy), groupOf(cz)) : isArrivalCell(cx, cy, cz);
+    }
+
+    /** Whether this is the cell of the spawn planet, at the middle of the world (when it isn't a giant). */
     static boolean isArrivalCell(int cellX, int cellY, int cellZ) {
         return cellX == 0 && cellY == cellOf(Sector.CENTER_Y) && cellZ == 0;
     }
@@ -250,15 +264,22 @@ public final class GalaxyLayout {
         if (Math.abs(middleY - Sector.CENTER_Y) / sector.thickness() > 1.0) {
             return null;
         }
-        if (groupOf(0) == gx && groupOf(cellOf(Sector.CENTER_Y)) == gy && groupOf(0) == gz) {
+        // The block of cells at the middle of the world holds the spawn planet: a giant of the
+        // realm's home kind in the overworld, a normal planet elsewhere.
+        boolean home = isArrivalGroup(gx, gy, gz);
+        if (home && !galaxy.realm().giantHome()) {
             return null;
         }
         long seed = Hashing.mix(sector.seed() ^ 0x61A47F1A2E7B3C5DL, gx, gy, gz);
         SplittableRandom random = new SplittableRandom(seed);
-        if (random.nextDouble() >= GIANT_CHANCE) {
+        double roll = random.nextDouble();
+        if (!home && roll >= GIANT_CHANCE) {
             return null;
         }
         PlanetTheme theme = pickTheme(sector, random);
+        if (home) {
+            theme = galaxy.realm().homeTheme();
+        }
         boolean round = random.nextDouble() < GIANT_ROUND_CHANCE;
         double size = random.nextDouble();
         double radius = round
@@ -268,7 +289,8 @@ public final class GalaxyLayout {
         radius = Math.max(MIN_GIANT_RADIUS, Math.min(radius, MAX_GIANT_EXTENT / Planet.extentFactor(theme, bumpiness)));
         double extent = radius * Planet.extentFactor(theme, bumpiness);
         double strength = 0.8 + random.nextDouble() * 0.2;
-        boolean caves = random.nextDouble() < 0.8;
+        // The spawn planet has no caves, so nobody lands in a hole.
+        boolean caves = random.nextDouble() < 0.8 && !home;
         double room = Math.max(0.0, span - 2 * (extent + CELL_MARGIN + Trees.MAX_HEIGHT));
         Vec3 center = new Vec3(
                 Math.floor(x0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5,
@@ -526,6 +548,10 @@ public final class GalaxyLayout {
 
     /** The spawn planet, at the middle of the world, where new players start. */
     public static Planet arrivalPlanet(Galaxy galaxy) {
+        Planet giant = giantInGroup(galaxy, groupOf(0), groupOf(cellOf(Sector.CENTER_Y)), groupOf(0));
+        if (giant != null) {
+            return giant;
+        }
         return planetsInCell(galaxy, 0, cellOf(Sector.CENTER_Y), 0).get(0);
     }
 

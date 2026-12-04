@@ -41,6 +41,14 @@ public enum Realm implements StringRepresentable {
         return this == OVERWORLD ? worldSeed : Hashing.mix(worldSeed ^ salt, 0x5EA1L, 0x7EA1L);
     }
 
+    /**
+     * Whether this realm's middle planet is a giant: the overworld's spawn planet is, so there's
+     * plenty of room to start a base (Lucas, 2026-12-04). The Nether's and End's stay normal size.
+     */
+    public boolean giantHome() {
+        return this == OVERWORLD;
+    }
+
     /** The kinds of planets found in this realm. */
     public List<PlanetTheme> themes() {
         return Arrays.stream(PlanetTheme.values()).filter(theme -> theme.realm() == this).toList();

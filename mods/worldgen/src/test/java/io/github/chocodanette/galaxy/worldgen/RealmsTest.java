@@ -232,6 +232,53 @@ class RealmsTest {
         }
     }
 
+    @Test
+    void onlyTheOverworldSpawnPlanetIsAGiant() {
+        assertTrue(GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD)).isGiant());
+        assertTrue(!GalaxyLayout.arrivalPlanet(galaxy(Realm.NETHER)).isGiant());
+        assertTrue(!GalaxyLayout.arrivalPlanet(galaxy(Realm.END)).isGiant());
+        Vec3 spawn = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD)).center();
+        System.out.println("SPAWN GIANT at " + spawn + " landing " + GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD)).landingSpot());
+    }
+
+    @Test
+    void generatedLeavesKnowTheirDistanceToATrunk() {
+        Planet home = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD));
+        int leaves = 0;
+        int kept = 0;
+        java.util.Map<Long, Planet.TreeBlock> byPos = new java.util.HashMap<>();
+        for (Planet.TreeBlock block : home.trees()) {
+            byPos.put(net.minecraft.core.BlockPos.asLong(block.x(), block.y(), block.z()), block);
+        }
+        for (Planet.TreeBlock block : home.trees()) {
+            if (block.part() != Trees.Part.LEAVES && block.part() != Trees.Part.LEAVES_ALT) {
+                continue;
+            }
+            leaves++;
+            assertTrue(block.distance() >= 1 && block.distance() <= Planet.LEAF_DECAY_DISTANCE);
+            if (block.distance() >= Planet.LEAF_DECAY_DISTANCE) {
+                kept++;
+                continue;
+            }
+            // Some neighbour is one step closer to a trunk (or is the trunk), as vanilla counts.
+            boolean closer = false;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                Planet.TreeBlock next = byPos.get(net.minecraft.core.BlockPos.asLong(block.x() + d.getStepX(),
+                        block.y() + d.getStepY(), block.z() + d.getStepZ()));
+                if (next != null && (next.part() == Trees.Part.TRUNK ? block.distance() == 1
+                        : next.part() != Trees.Part.LIGHT && next.distance() == block.distance() - 1)) {
+                    closer = true;
+                }
+            }
+            assertTrue(closer, "leaf distance doesn't add up at " + block);
+        }
+        System.out.println("LEAVES " + leaves + " kept for good " + kept);
+        home.trees().stream().filter(b -> b.part() == Trees.Part.TRUNK && b.up() == net.minecraft.core.Direction.UP)
+                .limit(1).forEach(b -> System.out.println("TRUNK at " + b));
+        assertTrue(leaves > 100);
+        assertTrue(kept < leaves / 20, "too many leaves far from a trunk: " + kept);
+    }
+
     /** Prints where to find shrines and gates, for testing on a server with this seed. */
     @Test
     void printShrines() {

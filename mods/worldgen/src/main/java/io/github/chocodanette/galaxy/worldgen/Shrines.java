@@ -116,8 +116,7 @@ public final class Shrines {
 
     /** The spawn planet, where everyone starts, stays peaceful. */
     private static boolean isArrival(Planet planet) {
-        Vec3 c = planet.center();
-        return GalaxyLayout.isArrivalCell(GalaxyLayout.cellOf(c.x), GalaxyLayout.cellOf(c.y), GalaxyLayout.cellOf(c.z));
+        return GalaxyLayout.isArrival(planet);
     }
 
     /** Whether this overworld planet carries an End gate: rare, and only far from the spawn. */

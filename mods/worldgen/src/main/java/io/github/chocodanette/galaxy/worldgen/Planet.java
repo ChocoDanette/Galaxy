@@ -545,9 +545,19 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return lake != null && y > lake.level() && lake.covers(x, z);
     }
 
-    /** One block of a tree. */
-    public record TreeBlock(int x, int y, int z, Trees.Part part, Trees.Style style, Direction up) {
+    /**
+     * One block of a tree. For leaves, {@code distance} is how many steps they are from the
+     * nearest trunk block, as vanilla counts it (1 to 6, or 7 when too far), so they decay once
+     * the trunk is cut, like vanilla leaves.
+     */
+    public record TreeBlock(int x, int y, int z, Trees.Part part, Trees.Style style, Direction up, int distance) {
+        TreeBlock withDistance(int newDistance) {
+            return new TreeBlock(x, y, z, part, style, up, newDistance);
+        }
     }
+
+    /** Vanilla's leaf distance limit: leaves this far from any log decay. */
+    public static final int LEAF_DECAY_DISTANCE = 7;
 
     /** Trees are worked out once per planet and kept, since every chunk of it asks. */
     private static final Map<Planet, List<TreeBlock>> TREE_CACHE = new ConcurrentHashMap<>();
@@ -640,12 +650,60 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 if (materialAt(at[0], at[1], at[2]) != null) {
                     continue;
                 }
-                TreeBlock block = new TreeBlock(at[0], at[1], at[2], piece.part(), style, up);
+                TreeBlock block = new TreeBlock(at[0], at[1], at[2], piece.part(), style, up, 0);
                 (piece.part() == Trees.Part.TRUNK ? trunks : leaves).add(block);
             }
         }
+        leaves = withLeafDistances(leaves, trunks);
         leaves.addAll(trunks);
         return List.copyOf(leaves);
+    }
+
+    /**
+     * Works out each leaf's distance to the nearest trunk the way vanilla does: step by step
+     * through touching leaves, in any of the six directions (so it works on every side of the
+     * planet). Generated trees are placed without block updates, so this has to be known up front.
+     */
+    private static List<TreeBlock> withLeafDistances(List<TreeBlock> leaves, List<TreeBlock> trunks) {
+        Map<Long, Integer> distance = new java.util.HashMap<>();
+        java.util.Set<Long> leafSpots = new java.util.HashSet<>();
+        for (TreeBlock leaf : leaves) {
+            if (leaf.part() != Trees.Part.LIGHT) {
+                leafSpots.add(net.minecraft.core.BlockPos.asLong(leaf.x(), leaf.y(), leaf.z()));
+            }
+        }
+        java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>();
+        for (TreeBlock trunk : trunks) {
+            long key = net.minecraft.core.BlockPos.asLong(trunk.x(), trunk.y(), trunk.z());
+            // A trunk wins where it meets a leaf.
+            leafSpots.remove(key);
+            if (distance.putIfAbsent(key, 0) == null) {
+                queue.add(new long[] {trunk.x(), trunk.y(), trunk.z(), 0});
+            }
+        }
+        while (!queue.isEmpty()) {
+            long[] at = queue.poll();
+            int next = (int) at[3] + 1;
+            if (next >= LEAF_DECAY_DISTANCE) {
+                continue;
+            }
+            for (Direction direction : Direction.values()) {
+                int x = (int) at[0] + direction.getStepX();
+                int y = (int) at[1] + direction.getStepY();
+                int z = (int) at[2] + direction.getStepZ();
+                long key = net.minecraft.core.BlockPos.asLong(x, y, z);
+                if (leafSpots.contains(key) && !distance.containsKey(key)) {
+                    distance.put(key, next);
+                    queue.add(new long[] {x, y, z, next});
+                }
+            }
+        }
+        List<TreeBlock> result = new ArrayList<>(leaves.size());
+        for (TreeBlock leaf : leaves) {
+            Integer d = distance.get(net.minecraft.core.BlockPos.asLong(leaf.x(), leaf.y(), leaf.z()));
+            result.add(leaf.withDistance(d == null ? LEAF_DECAY_DISTANCE : d));
+        }
+        return result;
     }
 
     /** The first ground block met when coming in from space (or out from the middle). */

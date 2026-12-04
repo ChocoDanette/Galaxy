@@ -176,9 +176,15 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         if (state.hasProperty(RotatedPillarBlock.AXIS)) {
             state = state.setValue(RotatedPillarBlock.AXIS, tree.up().getAxis());
         }
-        if (state.hasProperty(LeavesBlock.PERSISTENT)) {
-            // Leaves far from "down" would otherwise think they're cut off and fall apart.
-            state = state.setValue(LeavesBlock.PERSISTENT, true);
+        if (state.hasProperty(LeavesBlock.DISTANCE)) {
+            // Leaves decay like vanilla once their trunk is cut. They're placed without block
+            // updates, so they get their distance to the trunk straight away. The rare leaf too far
+            // from any trunk is kept for good instead of vanishing on the next tick.
+            int distance = Math.max(1, Math.min(Planet.LEAF_DECAY_DISTANCE, tree.distance()));
+            state = state.setValue(LeavesBlock.DISTANCE, distance);
+            if (distance >= Planet.LEAF_DECAY_DISTANCE && state.hasProperty(LeavesBlock.PERSISTENT)) {
+                state = state.setValue(LeavesBlock.PERSISTENT, true);
+            }
         }
         return state;
     }

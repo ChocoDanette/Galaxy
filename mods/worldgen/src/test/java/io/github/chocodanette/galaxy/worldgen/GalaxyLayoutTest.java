@@ -84,8 +84,8 @@ class GalaxyLayoutTest {
 
     @Test
     void spaceGoesOnForever() {
-        // Planets far out in every direction, and the spawn cell always holds one.
-        assertEquals(1, GalaxyLayout.planetsInCell(SEED, 0, GalaxyLayout.cellOf(Sector.CENTER_Y), 0).size());
+        // Planets far out in every direction, and the middle of the world always holds the spawn planet.
+        assertTrue(GalaxyLayout.arrivalPlanet(SEED).isGiant());
         for (int far : new int[] {50_000, -200_000, 1_000_000}) {
             int cell = GalaxyLayout.cellOf(far);
             int found = 0;
@@ -121,6 +121,9 @@ class GalaxyLayoutTest {
             assertNotNull(planet.materialAt(x, y - 1, z), "no ground under landing spot");
             assertFalse(planet.hasSea(), "nobody arrives in a sea");
             assertEquals(PlanetTheme.VERDANT, planet.theme(), "the spawn planet is green");
+            assertTrue(planet.isGiant(), "the spawn planet is a giant");
+            assertFalse(planet.caves(), "no caves to fall into at the spawn");
+            assertFalse(planet.trees().isEmpty(), "the spawn planet has trees");
             for (Planet.TreeBlock tree : planet.trees()) {
                 boolean blocks = tree.x() == x && tree.z() == z && tree.y() >= y && tree.y() <= y + 2;
                 assertFalse(blocks, "a tree at the spawn: " + tree);

@@ -46,6 +46,12 @@ already generated in their overworld.
 - Ember, lava and Void planets no longer appear in the overworld.
 - Ember planets have no crimson trees any more (crimson planets do).
 - A thrown eye of ender in the overworld looks for End gates instead of strongholds.
+- You now start on a giant green (Verdant) planet with trees and no caves. The Nether and
+  End arrival planets stay normal size.
+
+### Fixed
+- Leaves of generated trees now fall apart after the trunk is cut, like in vanilla. Before,
+  they stayed forever.
 
 ### Removed
 - The message "This portal leads nowhere out here": portals lead somewhere again.
