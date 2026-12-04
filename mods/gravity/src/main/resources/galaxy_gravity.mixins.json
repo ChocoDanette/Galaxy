@@ -16,6 +16,8 @@
     "EntityMixin",
     "FallingBlockMixin",
     "FarmlandBlockMixin",
+    "FirePortalMixin",
+    "FireTurnMixin",
     "FlowingFluidMixin",
     "FluidEyesMixin",
     "GroundPathNavigationMixin",
@@ -30,6 +32,7 @@
     "MobMixin",
     "MoveControlMixin",
     "NaturalSpawnerMixin",
+    "NyliumBlockMixin",
     "PathNavigationAccess",
     "PathNavigationMixin",
     "PlacementMixin",
@@ -37,6 +40,7 @@
     "PlayerEdgeMixin",
     "PlayerMixin",
     "PlayerPickupMixin",
+    "PortalShapeAccess",
     "SaplingGrowthMixin",
     "ServerGamePacketListenerImplMixin",
     "SkeletonAimMixin",
@@ -77,7 +81,8 @@
     "client.LocalPlayerMixin",
     "client.ModelBlockRendererMixin",
     "client.ParticleMixin",
-    "client.SkyRendererMixin"
+    "client.SkyRendererMixin",
+    "client.VideoSettingsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

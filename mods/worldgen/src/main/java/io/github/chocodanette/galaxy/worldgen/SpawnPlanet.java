@@ -44,7 +44,7 @@ public final class SpawnPlanet {
         if (!(event.getLevel() instanceof ServerLevel level) || !PlanetGravityLink.isGalaxy(level)) {
             return;
         }
-        Vec3 spot = GalaxyLayout.arrivalPlanet(level.getSeed()).landingSpot();
+        Vec3 spot = GalaxyLayout.arrivalPlanet(Galaxy.of(level)).landingSpot();
         event.getSettings().setSpawn(LevelData.RespawnData.of(level.dimension(), BlockPos.containing(spot), 0.0F, 0.0F));
         // Spread out spawns would land in empty space or on other planets.
         level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
@@ -93,18 +93,8 @@ public final class SpawnPlanet {
         if (!PlanetGravityLink.isGalaxy(level)) {
             return false;
         }
-        teleport(player, level, GalaxyLayout.arrivalPlanet(level.getSeed()).landingSpot());
+        teleport(player, level, GalaxyLayout.arrivalPlanet(Galaxy.of(level)).landingSpot());
         return true;
-    }
-
-    /** The top of a Homeward Bloom's throw. */
-    static void homeFromBloom(ServerPlayer player) {
-        if (toSpawnPlanet(player)) {
-            ServerLevel level = (ServerLevel) player.level();
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT,
-                    SoundSource.PLAYERS, 0.6F, 1.2F);
-            player.sendOverlayMessage(Component.translatable("galaxy_worldgen.homeward"));
-        }
     }
 
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 spot) {

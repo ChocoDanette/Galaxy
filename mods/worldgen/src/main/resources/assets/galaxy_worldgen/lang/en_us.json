@@ -1,18 +1,5 @@
 {
   "biome.galaxy_worldgen.space": "Space",
-  "block.galaxy_worldgen.bloom_stem": "Launch Bloom Stem",
-  "block.galaxy_worldgen.bloom_leaf": "Launch Bloom Leaf",
-  "block.galaxy_worldgen.bloom_pad": "Launch Bloom Pad",
-  "block.galaxy_worldgen.bloom_petal": "Launch Bloom Petal",
-  "block.galaxy_worldgen.bloom_core": "Launch Bloom Heart",
-  "galaxy_worldgen.bloom.hint": "Crouch to see where this leaf throws you, then jump",
-  "galaxy_worldgen.bloom.no_partner": "This leaf's partner is gone",
-  "galaxy_worldgen.portal.closed": "This portal leads nowhere out here. Look for Ember and Void planets instead",
-  "block.galaxy_worldgen.homeward_pad": "Homeward Bloom Pad",
-  "block.galaxy_worldgen.homeward_petal": "Homeward Bloom Petal",
-  "block.galaxy_worldgen.homeward_core": "Homeward Bloom Heart",
-  "galaxy_worldgen.bloom.home_hint": "A Homeward Bloom! Crouch to see the way home, then jump",
-  "galaxy_worldgen.homeward": "The Homeward Bloom carried you back to the spawn planet",
-  "galaxy_worldgen.welcome": "Welcome to the galaxy! You start on the spawn planet, and space goes on forever in every direction. Blue Homeward Blooms on other planets throw you back here.",
+  "galaxy_worldgen.welcome": "Welcome to the galaxy! You start on the spawn planet, and space goes on forever in every direction.",
   "galaxy_worldgen.bed.no_sleep_in_space": "You can't sleep in space, but this bed is now where you'll wake up if you die"
 }

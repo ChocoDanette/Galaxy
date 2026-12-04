@@ -17,10 +17,18 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 import io.github.chocodanette.galaxy.gravity.ClientPlanets;
 import io.github.chocodanette.galaxy.gravity.GalaxyGravity;
+import io.github.chocodanette.galaxy.gravity.GravityConfig;
 import io.github.chocodanette.galaxy.gravity.GravityField;
 
 /**
  * Draws a see-through light blue bubble around each planet, showing how far its gravity reaches.
+ * Two looks, picked in Options, Video Settings ({@link GravityConfig#BUBBLES}):
+ * <ul>
+ * <li>Fast: a plain shell of one see-through color.</li>
+ * <li>Fancy: nearly clear where you look straight through it, with a soft glow where you look
+ * along its edge (like a planet's atmosphere), a slow shimmer drifting over it and a gentle
+ * breathing. Bubbles fade out with distance instead of popping.</li>
+ * </ul>
  *
  * Every player draws the bubbles from their own copy of the planets, so everyone sees the
  * same thing. The server decides whether they are shown (/galaxy planet ranges show|hide).
@@ -67,17 +75,28 @@ public final class GravityRangeRendering {
         }
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack poseStack = event.getPoseStack();
+        boolean fancy = GravityConfig.BUBBLES.get() == GravityConfig.Bubbles.FANCY;
+        float seconds = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9F;
         for (GravityField field : fields) {
             double range = field.range();
             Vec3 offset = field.center().subtract(camera);
-            if (offset.length() - range * 1.8 > DRAW_DISTANCE) {
+            double past = offset.length() - range * 1.8;
+            if (past > DRAW_DISTANCE) {
                 continue;
             }
             poseStack.pushPose();
             poseStack.translate(offset.x, offset.y, offset.z);
             float[] reach = reachOf(field);
-            event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
-                    (pose, buffer) -> drawBubble(pose, buffer, reach));
+            if (fancy) {
+                // Fade out over the last quarter of the draw distance.
+                float fade = (float) Mth.clamp((DRAW_DISTANCE - past) / (DRAW_DISTANCE * 0.25), 0.0, 1.0);
+                Vec3 eye = offset.reverse();
+                event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
+                        (pose, buffer) -> drawFancyBubble(pose, buffer, reach, eye, seconds, fade));
+            } else {
+                event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
+                        (pose, buffer) -> drawBubble(pose, buffer, reach));
+            }
             poseStack.popPose();
         }
     }
@@ -139,5 +158,65 @@ public final class GravityRangeRendering {
         float y = r * COS_RING[ring];
         float z = r * SIN_RING[ring] * SIN_SLICE[slice];
         buffer.addVertex(pose, x, y, z).setColor(COLOR);
+    }
+
+    // ---------------------------------------------------------------- fancy
+
+    /** Soft light blue for the faint body of the bubble, near white for its glowing edge. */
+    private static final float[] BODY = {0.55F, 0.80F, 1.0F};
+    private static final float[] EDGE = {0.85F, 0.95F, 1.0F};
+    /** See-through amounts (0 = clear, 1 = solid): looking straight through, and along the edge. */
+    private static final float BODY_ALPHA = 0.025F;
+    private static final float EDGE_ALPHA = 0.30F;
+    /** How sharply the glow gathers at the edge (higher = a thinner rim). */
+    private static final float EDGE_POWER = 3.0F;
+    /** The shimmer: how strong, how many waves around, and how fast it drifts (radians per second). */
+    private static final float SHIMMER = 0.25F;
+    private static final int SHIMMER_WAVES = 7;
+    private static final float SHIMMER_SPEED = 0.35F;
+    /** Breathing: how much, and how long one breath takes in seconds. */
+    private static final float BREATH = 0.12F;
+    private static final float BREATH_SECONDS = 6.0F;
+
+    private static void drawFancyBubble(PoseStack.Pose pose, VertexConsumer buffer, float[] reach, Vec3 eye, float seconds,
+            float fade) {
+        float breath = 1.0F - BREATH * 0.5F * (1.0F + Mth.sin(seconds * (float) (Math.PI * 2) / BREATH_SECONDS));
+        float drift = seconds * SHIMMER_SPEED;
+        for (int i = 0; i < RINGS; i++) {
+            for (int j = 0; j < SLICES; j++) {
+                fancyVertex(pose, buffer, reach, eye, drift, breath * fade, i, j);
+                fancyVertex(pose, buffer, reach, eye, drift, breath * fade, i + 1, j);
+                fancyVertex(pose, buffer, reach, eye, drift, breath * fade, i + 1, j + 1);
+                fancyVertex(pose, buffer, reach, eye, drift, breath * fade, i, j + 1);
+            }
+        }
+    }
+
+    private static void fancyVertex(PoseStack.Pose pose, VertexConsumer buffer, float[] reach, Vec3 eye, float drift,
+            float strength, int ring, int slice) {
+        float r = reach[ring * (SLICES + 1) + slice];
+        float nx = SIN_RING[ring] * COS_SLICE[slice];
+        float ny = COS_RING[ring];
+        float nz = SIN_RING[ring] * SIN_SLICE[slice];
+        float x = r * nx;
+        float y = r * ny;
+        float z = r * nz;
+        // Looking along the surface here (the bubble's outline) glows; looking straight through stays clear.
+        double vx = x - eye.x;
+        double vy = y - eye.y;
+        double vz = z - eye.z;
+        double length = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        float facing = length < 1.0e-4 ? 1.0F : (float) Math.abs((vx * nx + vy * ny + vz * nz) / length);
+        float edge = (float) Math.pow(1.0F - facing, EDGE_POWER);
+        // A slow shimmer of soft bands drifting around the planet.
+        float phi = (float) (Math.PI * 2) * slice / SLICES;
+        float theta = (float) Math.PI * ring / RINGS;
+        // (Fading toward the poles, where the bands would bunch up.)
+        float shimmer = 1.0F + SHIMMER * SIN_RING[ring] * Mth.sin(SHIMMER_WAVES * phi + 3.0F * theta - drift);
+        float alpha = Mth.clamp((BODY_ALPHA + EDGE_ALPHA * edge) * shimmer * strength, 0.0F, 1.0F);
+        float red = Mth.lerp(edge, BODY[0], EDGE[0]);
+        float green = Mth.lerp(edge, BODY[1], EDGE[1]);
+        float blue = Mth.lerp(edge, BODY[2], EDGE[2]);
+        buffer.addVertex(pose, x, y, z).setColor(red, green, blue, alpha);
     }
 }

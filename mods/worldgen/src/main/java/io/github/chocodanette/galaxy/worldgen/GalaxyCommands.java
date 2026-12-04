@@ -19,17 +19,19 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import io.github.chocodanette.galaxy.gravity.GravityField;
 
 /**
- * Operator commands to look around the galaxy (the overworld) for testing:
+ * Operator commands to look around the galaxy you're in (overworld, Nether or End) for testing:
  * <pre>
  * /galaxy go            back to the spawn planet
  * /galaxy info          what sector and planet you're near
  * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
- *                       caves or planet with trees near you, or onto
- *                       the nearest linked Launch Bloom leaf ("bloom") or Homeward
- *                       Bloom leaf ("homeward"); "ember" finds an Ember planet with a
+ *                       caves or planet with trees near you; "ember" finds an Ember planet with a
  *                       blaze shrine, "void" a Void planet (with its shrine),
  *                       "ocean" an island sea planet, "lava" a lava planet and
- *                       "water" a deep water planet and "giant" a giant planet
+ *                       "water" a deep water planet and "giant" a giant planet;
+ *                       "gate" an End gate (overworld), "crimson", "warped" and "soul"
+ *                       Nether planets, "chorus" an End chorus planet, "obsidian" a planet
+ *                       with an obsidian heart; "lava" also finds dune planets' lava lakes. Only planets of
+ *                       the dimension you're in are found.
  * </pre>
  */
 public final class GalaxyCommands {
@@ -61,12 +63,16 @@ public final class GalaxyCommands {
                         .then(Commands.literal("trees").executes(ctx -> find(ctx, "trees")))
                         .then(Commands.literal("ember").executes(ctx -> find(ctx, "ember")))
                         .then(Commands.literal("void").executes(ctx -> find(ctx, "void")))
+                        .then(Commands.literal("chorus").executes(ctx -> find(ctx, "chorus")))
+                        .then(Commands.literal("crimson").executes(ctx -> find(ctx, "crimson")))
+                        .then(Commands.literal("warped").executes(ctx -> find(ctx, "warped")))
+                        .then(Commands.literal("soul").executes(ctx -> find(ctx, "soul")))
+                        .then(Commands.literal("gate").executes(ctx -> find(ctx, "gate")))
+                        .then(Commands.literal("obsidian").executes(ctx -> find(ctx, "obsidian")))
                         .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
                         .then(Commands.literal("lava").executes(ctx -> find(ctx, "lava")))
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
-                        .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))
-                        .then(Commands.literal("bloom").executes(ctx -> findBloom(ctx, false)))
-                        .then(Commands.literal("homeward").executes(ctx -> findBloom(ctx, true)))));
+                        .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))));
     }
 
     /** How many cells around the player /galaxy find looks through, along each axis (about 1000 blocks). */
@@ -83,8 +89,14 @@ public final class GalaxyCommands {
             case "caves" -> cell.stream().anyMatch(Planet::caves);
             case "ember" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.EMBER);
             case "void" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.VOID);
+            case "chorus" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.CHORUS);
+            case "crimson" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.CRIMSON);
+            case "warped" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WARPED);
+            case "soul" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.SOUL);
+            case "gate" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.GATE);
             case "ocean" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.OCEAN && p.hasSea());
-            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea());
+            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea() || p.lavaLake() != null);
+            case "obsidian" -> cell.stream().anyMatch(Planet::hasObsidianHeart);
             case "water" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WATER && p.hasSea());
             case "giant" -> cell.stream().anyMatch(Planet::isGiant);
             default -> cell.stream().anyMatch(p -> !p.trees().isEmpty());
@@ -95,10 +107,10 @@ public final class GalaxyCommands {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = ctx.getSource().getLevel();
         if (!PlanetGravityLink.isGalaxy(level)) {
-            ctx.getSource().sendFailure(Component.literal("This world has no planets (is it the overworld?)."));
+            ctx.getSource().sendFailure(Component.literal("This world has no planets."));
             return 0;
         }
-        long seed = level.getSeed();
+        Galaxy seed = Galaxy.of(level);
         int cellX = GalaxyLayout.cellOf(player.getX());
         int cellY = GalaxyLayout.cellOf(player.getY());
         int cellZ = GalaxyLayout.cellOf(player.getZ());
@@ -116,7 +128,13 @@ public final class GalaxyCommands {
                     case "trees" -> cell.stream().filter(p -> !p.trees().isEmpty()).findFirst().orElseThrow();
                     case "ember" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.EMBER)
                             .findFirst().orElseThrow();
-                    case "ocean", "lava", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
+                    case "gate" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.GATE)
+                            .findFirst().orElseThrow();
+                    case "void", "chorus", "crimson", "warped", "soul" -> cell.stream()
+                            .filter(p -> p.theme().displayName().equals(kind)).findFirst().orElseThrow();
+                    case "lava" -> cell.stream().filter(p -> p.hasSea() || p.lavaLake() != null).findFirst().orElseThrow();
+                    case "obsidian" -> cell.stream().filter(Planet::hasObsidianHeart).findFirst().orElseThrow();
+                    case "ocean", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
                     default -> cell.get(0);
                 };
                 double distance = planet.center().distanceToSqr(player.position());
@@ -132,7 +150,11 @@ public final class GalaxyCommands {
             return 0;
         }
         Vec3 spot = found.landingSpot();
-        if (Shrines.of(found) != null) {
+        if (Shrines.of(found) == Shrines.Kind.GATE) {
+            // On the edge of the gate's platform, outside its ring of frames.
+            BlockPos platform = Shrines.platformCenter(found);
+            spot = new Vec3(platform.getX() + 0.5, platform.getY() + 1, platform.getZ() - Shrines.GATE_HALF + 0.5);
+        } else if (Shrines.of(found) == Shrines.Kind.EMBER || Shrines.of(found) == Shrines.Kind.VOID) {
             // Beside the shrine's spawner or chest, on its platform.
             BlockPos platform = Shrines.platformCenter(found);
             spot = new Vec3(platform.getX() + 1.5, platform.getY() + 1, platform.getZ() - 0.5);
@@ -144,54 +166,6 @@ public final class GalaxyCommands {
                 "Landed on a %s %s planet (%s), center %.0f %.0f %.0f.", planet.theme().displayName(),
                 planet.shape().getSerializedName(), kind, planet.center().x, planet.center().y, planet.center().z)),
                 false);
-        return 1;
-    }
-
-    /** Puts you on the nearest linked Launch Bloom leaf (or Homeward Bloom leaf), ready to crouch and jump. */
-    private static int findBloom(CommandContext<CommandSourceStack> ctx, boolean home) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ServerLevel level = ctx.getSource().getLevel();
-        if (!PlanetGravityLink.isGalaxy(level)) {
-            ctx.getSource().sendFailure(Component.literal("This world has no planets (is it the overworld?)."));
-            return 0;
-        }
-        long seed = level.getSeed();
-        Blooms.Leaf found = null;
-        double best = Double.MAX_VALUE;
-        for (Planet planet : GalaxyLayout.planetsNear(seed, player.position(), home ? FIND_CELLS : 3)) {
-            if (home && !Blooms.isHomeward(seed, planet)) {
-                continue;
-            }
-            var bloom = Blooms.bloom(seed, planet);
-            if (bloom.isEmpty()) {
-                continue;
-            }
-            for (Blooms.Leaf leaf : bloom.get().leaves()) {
-                double distance = leaf.standSpot().distanceToSqr(player.position());
-                if ((home ? leaf.home() : leaf.linked()) && distance < best && distance > 4.0) {
-                    best = distance;
-                    found = leaf;
-                }
-            }
-        }
-        if (found == null) {
-            ctx.getSource().sendFailure(Component.literal((home ? "No Homeward Bloom" : "No Launch Bloom")
-                    + " near here. Travel further and try again."));
-            return 0;
-        }
-        Vec3 spot = found.standSpot().add(found.up().getUnitVec3().scale(0.05));
-        PlanetGravityLink.addPlanetsAround(level, spot, true);
-        player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0.0F, true);
-        Blooms.Leaf leaf = found;
-        if (home) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "On a Homeward Bloom leaf at %d %d %d. Crouch to see the way home, then jump.",
-                    leaf.pad().getX(), leaf.pad().getY(), leaf.pad().getZ())), false);
-            return 1;
-        }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "On a Launch Bloom leaf at %d %d %d, linked to a %s planet. Crouch to see the arc, then jump.",
-                leaf.pad().getX(), leaf.pad().getY(), leaf.pad().getZ(), leaf.partner().theme().displayName())), false);
         return 1;
     }
 
@@ -213,11 +187,11 @@ public final class GalaxyCommands {
             return 0;
         }
         Vec3 pos = ctx.getSource().getPosition();
-        Sector sector = Sector.at(level.getSeed(), pos.x, pos.z);
+        Sector sector = Sector.at(Galaxy.of(level), pos.x, pos.z);
         StringBuilder text = new StringBuilder(String.format(
                 "Sector %d, %d (%d blocks wide): planets reach %d blocks above and below y %d, common planets: %s.",
                 sector.x(), sector.z(), Sector.SIZE, sector.thickness(), Sector.CENTER_Y, describe(sector)));
-        GalaxyLayout.planetsNear(level.getSeed(), pos, 1)
+        GalaxyLayout.planetsNear(Galaxy.of(level), pos, 1)
                 .stream()
                 .min(java.util.Comparator.comparingDouble(p -> p.gravityField().distanceToSurface(pos)))
                 .ifPresent(planet -> text.append(String.format(
@@ -242,7 +216,7 @@ public final class GalaxyCommands {
                 pos.getX(), pos.getY(), pos.getZ(), sky, block,
                 block == 0 && sky <= 7 ? "dark enough for monsters" : "too bright for monsters"));
         if (PlanetGravityLink.isGalaxy(level)) {
-            Planet planet = PlanetMobs.planetAt(level.getSeed(), pos);
+            Planet planet = PlanetMobs.planetAt(Galaxy.of(level), pos);
             if (planet == null) {
                 text.append(" Open space, nothing spawns here.");
             } else {

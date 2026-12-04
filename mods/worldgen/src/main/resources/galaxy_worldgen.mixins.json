@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.chocodanette.galaxy.worldgen.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EndPortalBlockMixin",
+    "EnderEyeItemMixin",
+    "PortalForcerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

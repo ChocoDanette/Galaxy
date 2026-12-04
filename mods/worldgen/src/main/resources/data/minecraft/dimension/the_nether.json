@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:the_nether",
+  "generator": {
+    "type": "galaxy_worldgen:planets",
+    "biome": "galaxy_worldgen:nether_space",
+    "realm": "nether"
+  }
+}

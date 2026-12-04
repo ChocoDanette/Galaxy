@@ -19,7 +19,9 @@ public enum Material {
     DEEP_REDSTONE(Ore.REDSTONE, true), DEEP_LAPIS(Ore.LAPIS, true), DEEP_DIAMOND(Ore.DIAMOND, true),
     // What the Nether used to give: these have one look at every depth.
     QUARTZ(Ore.QUARTZ, false), NETHER_GOLD(Ore.NETHER_GOLD, false), GLOWSTONE(Ore.GLOWSTONE, false),
-    DEBRIS(Ore.DEBRIS, false);
+    DEBRIS(Ore.DEBRIS, false),
+    /** The obsidian heart some rocky and canyon planets have instead of their usual core. */
+    HEART;
 
     private final Ore ore;
     private final boolean deepOre;

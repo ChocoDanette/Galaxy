@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
+import net.minecraft.world.level.block.EndPortalFrameBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
@@ -27,16 +28,21 @@ import net.minecraft.world.phys.Vec3;
 import io.github.chocodanette.galaxy.gravity.GravityField;
 
 /**
- * What used to be in the Nether and the End, now found on planets.
+ * Small structures built on top of planets.
  * <ul>
- * <li>An <b>Ember shrine</b> stands on top of many Ember planets: a nether brick platform with a
+ * <li>An <b>End gate</b> stands on top of a few overworld planets far from the spawn: a ring of
+ * twelve end portal frames, a few of them already holding an eye. Fill the rest with eyes of
+ * ender to open a portal to the End. Thrown eyes of ender fly toward the nearest gate.</li>
+ * <li>The <b>return portal</b> sits on the End's arrival planet, next to where players arrive:
+ * jump in to go home to the overworld.</li>
+ * <li>An <b>Ember shrine</b> stands on top of many Nether Ember planets: a nether brick platform with a
  * blaze spawner (blaze rods), nether wart growing in soul sand, and a chest of Nether loot
  * (quartz, glowstone, ghast tears, and with luck a wither skeleton skull or a netherite
  * upgrade template). Ember planets also hold quartz, nether gold and glowstone in their rock,
  * and ancient debris in their core.</li>
- * <li>A <b>Void shrine</b> stands on top of every Void planet: a purpur platform guarded by
+ * <li>A <b>Void shrine</b> stands on top of many End Void planets: a purpur platform guarded by
  * shulkers, with a chest of End loot (ender pearls, chorus, dragon's breath, and sometimes an
- * elytra). Chorus plants grow on the top of Void planets.</li>
+ * elytra). Chorus plants grow on the top of Void and chorus planets.</li>
  * </ul>
  * Everything is built on the planet's top face, where planet "down" is the normal down, so
  * spawners, nether wart and chorus behave as in vanilla.
@@ -46,19 +52,29 @@ public final class Shrines {
     }
 
     public enum Kind {
-        EMBER, VOID
+        EMBER, VOID, GATE, RETURN
     }
 
     /** Smallest planet (half size or radius) with room for a shrine on top. */
     static final double MIN_RADIUS = 8.0;
     /** Share of big enough Ember planets that get a shrine. */
     static final double EMBER_SHRINE_CHANCE = 0.6;
+    /** Share of big enough Void planets that get a shrine. */
+    static final double VOID_SHRINE_CHANCE = 0.4;
+    /** Share of big enough overworld planets far from the spawn that carry an End gate. */
+    static final double GATE_CHANCE = 0.015;
+    /** No End gate this close to the spawn, across (in blocks): the End takes a journey. */
+    static final double GATE_MIN_DISTANCE = 1000.0;
     /** Half width of a shrine's platform: 5 by 5 blocks. */
     static final int HALF = 2;
+    /** Half width of an End gate's platform: 7 by 7 blocks around the 5 by 5 ring of frames. */
+    static final int GATE_HALF = 3;
+    /** How far the End's return portal sits from the arrival spot (the top middle of the planet). */
+    static final int RETURN_OFFSET = 5;
+    /** Share of an End gate's frames that already hold an eye (as in vanilla strongholds). */
+    static final double GATE_EYE_CHANCE = 0.1;
     /** Air kept above the platform. */
     private static final int HEADROOM = 4;
-    /** Share of open spots on top of a Void planet where a chorus plant grows. */
-    static final double CHORUS_CHANCE = 0.012;
 
     public static final ResourceKey<LootTable> EMBER_LOOT = loot("chests/ember_shrine");
     public static final ResourceKey<LootTable> VOID_LOOT = loot("chests/void_shrine");
@@ -77,11 +93,19 @@ public final class Shrines {
 
     /** The kind of shrine on this planet, or null for none. Depends only on the planet. */
     public static Kind of(Planet planet) {
-        if (!isSolidShape(planet) || planet.radius() < MIN_RADIUS || isArrival(planet)) {
+        if (!isSolidShape(planet) || planet.radius() < MIN_RADIUS) {
             return null;
         }
-        if (planet.theme() == PlanetTheme.VOID) {
+        if (isArrival(planet)) {
+            // The End's arrival planet has the way home; the other arrival planets stay plain.
+            return planet.theme().realm() == Realm.END ? Kind.RETURN : null;
+        }
+        if (planet.theme() == PlanetTheme.VOID
+                && Hashing.unit(planet.seed() ^ 0x5A1E5A1E5L, 0, 0, 0) < VOID_SHRINE_CHANCE) {
             return Kind.VOID;
+        }
+        if (isGate(planet)) {
+            return Kind.GATE;
         }
         if (planet.theme() == PlanetTheme.EMBER
                 && Hashing.unit(planet.seed() ^ 0x5A1E5A1E5L, 0, 0, 0) < EMBER_SHRINE_CHANCE) {
@@ -92,14 +116,29 @@ public final class Shrines {
 
     /** The spawn planet, where everyone starts, stays peaceful. */
     private static boolean isArrival(Planet planet) {
+        return GalaxyLayout.isArrival(planet);
+    }
+
+    /** Whether this overworld planet carries an End gate: rare, and only far from the spawn. */
+    private static boolean isGate(Planet planet) {
+        if (planet.theme().realm() != Realm.OVERWORLD || planet.hasSea() || planet.isGiant()) {
+            return false;
+        }
         Vec3 c = planet.center();
-        return GalaxyLayout.isArrivalCell(GalaxyLayout.cellOf(c.x), GalaxyLayout.cellOf(c.y), GalaxyLayout.cellOf(c.z));
+        if (Math.hypot(c.x, c.z) < GATE_MIN_DISTANCE) {
+            return false;
+        }
+        return Hashing.unit(planet.seed() ^ 0x6A7E6A7EL, 0, 0, 0) < GATE_CHANCE;
     }
 
     /** The middle of the shrine's platform: the ground block on top of the planet. */
     static BlockPos platformCenter(Planet planet) {
         int x = (int) Math.floor(planet.center().x);
         int z = (int) Math.floor(planet.center().z);
+        if (of(planet) == Kind.RETURN) {
+            // Beside the arrival spot, not under it.
+            x += RETURN_OFFSET;
+        }
         return new BlockPos(x, planet.topY(x, z), z);
     }
 
@@ -114,9 +153,12 @@ public final class Shrines {
         int minZ = pos.getMinBlockZ();
         int maxX = pos.getMaxBlockX();
         int maxZ = pos.getMaxBlockZ();
-        long seed = level.getSeed();
-        for (Planet planet : GalaxyLayout.planetsTouching(seed, minX, minZ, maxX, maxZ)) {
-            if (planet.theme() == PlanetTheme.VOID) {
+        Galaxy galaxy = Galaxy.of(level.getLevel());
+        if (galaxy == null) {
+            return;
+        }
+        for (Planet planet : GalaxyLayout.planetsTouching(galaxy, minX, minZ, maxX, maxZ)) {
+            if (planet.theme().chorusChance() > 0.0) {
                 growChorus(level, planet, minX, minZ, maxX, maxZ);
             }
             Kind kind = of(planet);
@@ -128,17 +170,22 @@ public final class Shrines {
                 continue;
             }
             RandomSource random = RandomSource.create(planet.seed() ^ 0x5B1E5L);
-            if (kind == Kind.EMBER) {
-                buildEmber(level, center, random);
-            } else {
-                buildVoid(level, center, random);
+            switch (kind) {
+                case EMBER -> buildEmber(level, center, random);
+                case VOID -> buildVoid(level, center, random);
+                case GATE -> buildGate(level, center, random);
+                case RETURN -> buildReturn(level, center);
             }
         }
     }
 
     private static void platform(WorldGenLevel level, BlockPos center, Block floor) {
-        for (int dx = -HALF; dx <= HALF; dx++) {
-            for (int dz = -HALF; dz <= HALF; dz++) {
+        platform(level, center, floor, HALF);
+    }
+
+    private static void platform(WorldGenLevel level, BlockPos center, Block floor, int half) {
+        for (int dx = -half; dx <= half; dx++) {
+            for (int dz = -half; dz <= half; dz++) {
                 set(level, center.offset(dx, 0, dz), floor.defaultBlockState());
                 // Fill dips under the platform, so it never floats over a hollow in the hills.
                 for (int dy = 1; dy <= 3; dy++) {
@@ -200,21 +247,74 @@ public final class Shrines {
         }
     }
 
+    /**
+     * An End gate: a stone brick platform with a ring of twelve end portal frames facing its
+     * middle, like a stronghold's portal room. Mossy pillars stand at the corners.
+     */
+    private static void buildGate(WorldGenLevel level, BlockPos center, RandomSource random) {
+        platform(level, center, Blocks.STONE_BRICKS, GATE_HALF);
+        for (int dx = -GATE_HALF; dx <= GATE_HALF; dx++) {
+            for (int dz = -GATE_HALF; dz <= GATE_HALF; dz++) {
+                if (random.nextInt(4) == 0) {
+                    set(level, center.offset(dx, 0, dz), random.nextBoolean()
+                            ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState()
+                            : Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        for (int sx : new int[] {-GATE_HALF, GATE_HALF}) {
+            for (int sz : new int[] {-GATE_HALF, GATE_HALF}) {
+                set(level, center.offset(sx, 1, sz), Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
+                set(level, center.offset(sx, 2, sz), Blocks.STONE_BRICK_WALL.defaultBlockState());
+            }
+        }
+        for (int a = -1; a <= 1; a++) {
+            frame(level, center.offset(a, 1, -2), Direction.SOUTH, random);
+            frame(level, center.offset(a, 1, 2), Direction.NORTH, random);
+            frame(level, center.offset(-2, 1, a), Direction.EAST, random);
+            frame(level, center.offset(2, 1, a), Direction.WEST, random);
+        }
+    }
+
+    private static void frame(WorldGenLevel level, BlockPos pos, Direction facing, RandomSource random) {
+        set(level, pos, Blocks.END_PORTAL_FRAME.defaultBlockState()
+                .setValue(EndPortalFrameBlock.FACING, facing)
+                .setValue(EndPortalFrameBlock.HAS_EYE, random.nextDouble() < GATE_EYE_CHANCE));
+    }
+
+    /**
+     * The way home from the End: a pool of end portal in a bedrock rim, sunk into the top of
+     * the arrival planet. Jumping in takes you back to the overworld, to your bed or the spawn.
+     */
+    private static void buildReturn(WorldGenLevel level, BlockPos center) {
+        platform(level, center, Blocks.BEDROCK);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                set(level, center.offset(dx, -1, dz), Blocks.BEDROCK.defaultBlockState());
+                set(level, center.offset(dx, 0, dz), Blocks.END_PORTAL.defaultBlockState());
+            }
+        }
+    }
+
     private static void chest(WorldGenLevel level, BlockPos pos, Direction facing, ResourceKey<LootTable> loot,
             RandomSource random) {
         set(level, pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing));
         RandomizableContainer.setBlockEntityLootTable(level, random, pos, loot);
     }
 
-    /** Chorus plants on the top face of a Void planet, grown the way the End grows them. */
+    /** Chorus plants on the top face of an End planet, grown the way the End grows them. */
     private static void growChorus(WorldGenLevel level, Planet planet, int minX, int minZ, int maxX, int maxZ) {
-        BlockPos shrine = of(planet) == Kind.VOID ? platformCenter(planet) : null;
+        BlockPos shrine = of(planet) != null ? platformCenter(planet) : null;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (Hashing.unit(planet.seed() ^ 0xC40205L, x, 0, z) >= CHORUS_CHANCE) {
+                if (Hashing.unit(planet.seed() ^ 0xC40205L, x, 0, z) >= planet.theme().chorusChance()) {
                     continue;
                 }
                 if (shrine != null && Math.abs(x - shrine.getX()) <= HALF + 3 && Math.abs(z - shrine.getZ()) <= HALF + 3) {
+                    continue;
+                }
+                if (isArrival(planet) && Math.abs(x - planet.center().x) <= 4 && Math.abs(z - planet.center().z) <= 4) {
+                    // Where players arrive in the End stays clear.
                     continue;
                 }
                 int top = planet.topY(x, z);

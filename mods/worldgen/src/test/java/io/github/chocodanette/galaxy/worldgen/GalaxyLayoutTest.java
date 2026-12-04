@@ -20,9 +20,9 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
 import io.github.chocodanette.galaxy.gravity.GravityMath;
 
 class GalaxyLayoutTest {
-    private static final long SEED = 123456789L;
+    private static final Galaxy SEED = Galaxy.overworld(123456789L);
 
-    private static List<Planet> planetsOfGalaxy(long seed, int number) {
+    private static List<Planet> planetsOfGalaxy(Galaxy seed, int number) {
         List<Planet> planets = new ArrayList<>();
         GalaxyLayout.allCells(seed, number).forEach(planets::addAll);
         return planets;
@@ -35,7 +35,7 @@ class GalaxyLayoutTest {
 
     @Test
     void differentSeedsAndGalaxiesDiffer() {
-        assertNotEquals(planetsOfGalaxy(SEED, 1), planetsOfGalaxy(SEED + 1, 1));
+        assertNotEquals(planetsOfGalaxy(SEED, 1), planetsOfGalaxy(Galaxy.overworld(123456790L), 1));
         assertNotEquals(Sector.of(SEED, 0, 0), Sector.of(SEED, 1, 0));
         assertNotEquals(planetsOfGalaxy(SEED, 1).get(0).center().x, planetsOfGalaxy(SEED, 2).get(0).center().x);
     }
@@ -84,8 +84,8 @@ class GalaxyLayoutTest {
 
     @Test
     void spaceGoesOnForever() {
-        // Planets far out in every direction, and the spawn cell always holds one.
-        assertEquals(1, GalaxyLayout.planetsInCell(SEED, 0, GalaxyLayout.cellOf(Sector.CENTER_Y), 0).size());
+        // Planets far out in every direction, and the middle of the world always holds the spawn planet.
+        assertTrue(GalaxyLayout.arrivalPlanet(SEED).isGiant());
         for (int far : new int[] {50_000, -200_000, 1_000_000}) {
             int cell = GalaxyLayout.cellOf(far);
             int found = 0;
@@ -113,7 +113,7 @@ class GalaxyLayoutTest {
     @Test
     void arrivalPlanetHasGroundAndGravity() {
         for (int number = 1; number <= 20; number++) {
-            Planet planet = GalaxyLayout.arrivalPlanet(SEED + number);
+            Planet planet = GalaxyLayout.arrivalPlanet(Galaxy.overworld(123456789L + number));
             Vec3 spot = planet.landingSpot();
             int x = (int) Math.floor(spot.x);
             int y = (int) Math.floor(spot.y);
@@ -121,6 +121,8 @@ class GalaxyLayoutTest {
             assertNotNull(planet.materialAt(x, y - 1, z), "no ground under landing spot");
             assertFalse(planet.hasSea(), "nobody arrives in a sea");
             assertEquals(PlanetTheme.VERDANT, planet.theme(), "the spawn planet is green");
+            assertTrue(planet.isGiant(), "the spawn planet is a giant");
+            assertFalse(planet.trees().isEmpty(), "the spawn planet has trees");
             for (Planet.TreeBlock tree : planet.trees()) {
                 boolean blocks = tree.x() == x && tree.z() == z && tree.y() >= y && tree.y() <= y + 2;
                 assertFalse(blocks, "a tree at the spawn: " + tree);

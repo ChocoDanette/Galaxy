@@ -3,6 +3,88 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.7.0
+
+The Nether and the End are back, as galaxies of their own. **Make a new world**: worlds made
+before this version may keep their old Nether and End, and keep the Ember and Void planets
+already generated in their overworld.
+
+### Added
+- The Nether is a galaxy: endless space full of planets, built the same way as the overworld
+  (sectors, giant planets, hollow planets, gateways) but with its
+  own kinds of planets:
+  - Crimson planets: crimson nylium, huge crimson fungi, crimson roots and fungi. Piglins,
+    hoglins and zombified piglins. The Nether's middle planet is always one.
+  - Warped planets: warped nylium, huge warped fungi and roots. Endermen.
+  - Soul planets: soul sand and soul soil around a heart of bone. Skeletons, ghasts, endermen.
+  - Ember planets (moved from the overworld): blackstone and basalt with blaze shrines. Magma
+    cubes, ghasts and now wither skeletons.
+  - Lava planets (moved from the overworld): lava seas with basalt islands. Striders, magma
+    cubes, zombified piglins.
+  Nether planets only hold the Nether's ores (quartz, nether gold, glowstone, ancient debris
+  deep inside). The Nether keeps its dark red fog, sounds, music and rules (water boils, beds
+  explode, respawn anchors work).
+- The End is a galaxy too, with Void planets (moved from the overworld: end stone, chorus, and
+  purpur shrines with shulkers) and new chorus planets covered in chorus plants. Endermen live
+  on both. There is no dragon.
+- Nether portals work again, one block in the Nether for eight in the overworld. The portal at
+  the other end is built on top of the nearest planet instead of in empty space.
+- End gates: a ring of twelve end portal frames on a few overworld planets more than 1,000
+  blocks from the spawn. Fill it with eyes of ender to open a portal to the End. A thrown eye
+  of ender flies toward the nearest gate (within about 1,150 blocks).
+- The End portal takes you to the top of the End's middle planet. A return portal sits five
+  blocks away: jump in to go home to your bed or the world spawn (no end poem).
+- Obsidian and lava in the overworld, so you can build your first nether portal: half of the
+  big rocky and canyon planets have an obsidian heart (mine it with a diamond pickaxe), and
+  some big dune planets have a small lava lake on top, a few blocks from where you land (pour
+  water on it for obsidian, like in vanilla).
+- `/galaxy find` works in all three dimensions and only finds planets of the one you're in.
+  New kinds: `gate`, `crimson`, `warped`, `soul`, `chorus` and `obsidian`; `lava` also finds
+  dune planets with a lava lake.
+
+### Changed
+- Ember, lava and Void planets no longer appear in the overworld.
+- Ember planets have no crimson trees any more (crimson planets do).
+- A thrown eye of ender in the overworld looks for End gates instead of strongholds.
+- You now start on a giant green (Verdant) rounded cube planet, otherwise like any other
+  Verdant planet. The Nether and End arrival planets stay normal size.
+- Green (Verdant) planets are no longer completely dry: they are a bit hillier and water
+  fills their valleys as lakes with sandy, clay-spotted beds (between a dry planet and an
+  ocean planet; about a third of the spawn planet's top is water). Half of the big ones also
+  have a small pond on top.
+- Blazes also spawn now and then on Ember planets in the Nether, not only from the spawner
+  of a blaze shrine.
+- Gravity bubbles have a new look, picked in Options, Video Settings, "Gravity Bubbles":
+  Fancy (new, the default) is nearly clear with a soft glow along the bubble's outline and a
+  slow shimmer; Fast is the old plain light blue shell. Also in the mod's own config.
+
+### Fixed
+- Crimson and warped nylium no longer turns back into netherrack on the sides and underside
+  of Nether planets.
+- The Nether's planets are lit evenly on every side by a dim, warm space light, like the
+  overworld's planets. Before, only block light (portals, lava) lit them, so the top of the
+  arrival planet looked brighter than its underside.
+- Charged jumps work in the Nether (they need open space above you, which the Nether had no
+  light for).
+- Fire works on every side of a planet: lit with flint and steel or a fire charge, it stays on
+  the ground under it, burns forever on netherrack, burns out on stone, and spreads and burns
+  wood like fire on top (it spreads more toward the planet's "up").
+- Nether portals can be lit on every side of a planet, and in any direction: standing up on a
+  side face, lying flat, or upside down. Before, only frames standing upright in the world
+  worked.
+- Leaves of generated trees now fall apart after the trunk is cut, like in vanilla. Before,
+  they stayed forever.
+- Water no longer pours off planets into space. A planet's gravity used to switch on only when
+  a player came within about 190 blocks, but its chunks could already be loaded (and its water
+  flowing) from farther away, so the water fell "down" in world terms. Now a planet gets its
+  gravity as soon as any of its chunks loads, and keeps it while any of them stays loaded.
+  This also keeps plants and fire on far planets from breaking for the same reason.
+
+### Removed
+- Launch Blooms and Homeward Blooms, with their blocks and the /galaxy find bloom and
+  /galaxy find homeward commands. They will come back later in an add-on mod.
+- The message "This portal leads nowhere out here": portals lead somewhere again.
+
 ## 0.6.3
 
 ### Fixed

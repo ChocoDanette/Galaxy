@@ -5,5 +5,11 @@
   "galaxy_gravity.configuration.section.galaxy.gravity.client.toml": "Your settings",
   "galaxy_gravity.configuration.section.galaxy.gravity.client.toml.title": "Your settings",
   "galaxy_gravity.configuration.steady_camera": "Steady camera",
-  "galaxy_gravity.configuration.steady_camera.tooltip": "When gravity turns you, keep looking at the same spot: the world turns around your view."
+  "galaxy_gravity.configuration.steady_camera.tooltip": "When gravity turns you, keep looking at the same spot: the world turns around your view.",
+  "galaxy_gravity.configuration.bubbles": "Gravity bubbles",
+  "galaxy_gravity.configuration.bubbles.tooltip": "How gravity range bubbles look. Fast: a plain see-through shell. Fancy: a soft glow at the outline with a slow shimmer.",
+  "galaxy_gravity.options.bubbles": "Gravity Bubbles",
+  "galaxy_gravity.options.bubbles.tooltip": "How the bubbles showing a planet's gravity range look.\nFast: a plain see-through shell.\nFancy: a soft glow at the outline with a slow shimmer.",
+  "galaxy_gravity.options.bubbles.fast": "Fast",
+  "galaxy_gravity.options.bubbles.fancy": "Fancy"
 }

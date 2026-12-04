@@ -7,6 +7,8 @@ import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.GravityField;
@@ -60,7 +62,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
 
     /** Farthest anything of this planet reaches, trees included. */
     public double reach() {
-        // Trees and Launch Blooms both stay within this height above the ground.
+        // Trees stay within this height above the ground.
         return extent() + Trees.MAX_HEIGHT;
     }
 
@@ -222,7 +224,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             return null;
         }
         if (depth < 1.0) {
-            if (hasSea() && seaGap(dx, dy, dz) > SEABED_COVER) {
+            if (hasWater() && seaGap(dx, dy, dz) > SEABED_COVER) {
                 return seabedAt(x, y, z);
             }
             return onTop ? Material.TOP : Material.SIDE;
@@ -232,6 +234,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
 
         // 0 just under the soil, 1 at the very center.
+        if (inner > 0.7 && hasObsidianHeart()) {
+            return Material.HEART;
+        }
         Material rock = inner > 0.7 ? Material.CORE : inner > 0.4 ? Material.DEEP : Material.STONE;
         Material.Ore ore = oreAt(x, y, z, inner);
         return ore == null ? rock : Material.ore(ore, rock != Material.STONE);
@@ -293,7 +298,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
         // Sand and gravel would pour into a tunnel right under them, and a sea would drain into
         // it, so keep a roof there.
-        if ((theme.topFalls() || theme.hasSea()) && depth < SOIL_DEPTH + 1.0) {
+        if ((theme.topFalls() || theme.hasSea() || hasLakes()) && depth < SOIL_DEPTH + 1.0) {
             return false;
         }
         double f = 1.0 / CAVE_SCALE;
@@ -364,12 +369,35 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
     }
 
+    /** Where lakes' surface sits, as a share of the hills' height around the plain ground (below it: only valleys fill). */
+    static final double LAKE_LEVEL = -0.1;
+
+    /**
+     * Whether this planet has lakes: water in its low valleys, between dry ground and an island
+     * sea (verdant planets). Same rules as a sea for which planets can hold one.
+     */
+    public boolean hasLakes() {
+        return theme.hasLakes() && !isGateway() && bumpiness > 0
+                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
+    }
+
+    /** Whether open water or lava lies outside the ground somewhere (a sea or lakes). */
+    boolean hasWater() {
+        return hasSea() || hasLakes();
+    }
+
+    /** The block of the sea or lakes. */
+    public net.minecraft.world.level.block.Block liquidBlock() {
+        return theme.hasSea() ? theme.liquid() : Blocks.WATER;
+    }
+
     /**
      * How far below the sea's surface a point is, in blocks (negative above it). The surface
      * has the same shape as the planet without its hills.
      */
     double seaGap(double dx, double dy, double dz) {
-        double rise = theme.deepSea() ? radius * DEEP_SEA : bumpiness * radius * SEA_LEVEL;
+        double rise = theme.deepSea() ? radius * DEEP_SEA
+                : bumpiness * radius * (hasSea() ? SEA_LEVEL : LAKE_LEVEL);
         if (shape == GravityField.Shape.ROUNDED_CUBE) {
             double bevel = GravityField.roundedBevel(radius);
             double core = radius - bevel;
@@ -386,7 +414,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * ground counts, never a tunnel inside it.
      */
     public boolean liquidAt(int x, int y, int z) {
-        if (!hasSea()) {
+        if (!hasWater()) {
             return false;
         }
         double gap = seaGap(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z);
@@ -447,9 +475,179 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
 
     // ---------------------------------------------------------------- trees
 
-    /** One block of a tree. */
-    public record TreeBlock(int x, int y, int z, Trees.Part part, Trees.Style style, Direction up) {
+    // ---------------------------------------------------------------- obsidian and lava (for nether portals)
+
+    /** Share of rocky and canyon planets with an obsidian heart. */
+    static final double OBSIDIAN_HEART_CHANCE = 0.5;
+    /** Share of big enough dune planets with a small lava lake on top. */
+    static final double LAVA_LAKE_CHANCE = 0.4;
+    /** Smallest dune planet (half size or radius) with room for a lava lake beside its landing spot. */
+    static final double MIN_LAVA_LAKE_RADIUS = 12.0;
+    /** How far the lava lake's middle is from the top middle of the planet, along the ground. */
+    static final double LAVA_LAKE_OFFSET = 6.0;
+
+    private static boolean isSolidShape(GravityField.Shape shape) {
+        return shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.CUBE
+                || shape == GravityField.Shape.ROUNDED_CUBE;
     }
+
+    /**
+     * Whether this planet's core is obsidian instead of its usual rock: half of the rocky and
+     * canyon planets. The overworld has no Nether planets any more, so this is where obsidian
+     * for nether portals comes from (with a diamond pickaxe).
+     */
+    public boolean hasObsidianHeart() {
+        return (theme == PlanetTheme.ROCKY || theme == PlanetTheme.CANYON) && isSolidShape(shape) && radius >= 8.0
+                && Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < OBSIDIAN_HEART_CHANCE;
+    }
+
+    /** Share of big enough verdant planets with a small pond on top. */
+    static final double POND_CHANCE = 0.5;
+
+    /**
+     * A small lake sunk into the top of a planet, a few blocks from its landing spot: lava on
+     * dune planets, water (a pond) on verdant planets. The liquid fills the blocks at
+     * {@code level} and just under it, in a round pool.
+     */
+    public record Lake(int x, int z, int level, int radius, boolean water) {
+        boolean covers(int px, int pz) {
+            int dx = px - x;
+            int dz = pz - z;
+            return dx * dx + dz * dz <= radius * radius + 1;
+        }
+    }
+
+    private static final Map<Planet, java.util.Optional<Lake>> LAKE_CACHE = new ConcurrentHashMap<>();
+
+    /** This planet's lake (lava or water), or null for none. */
+    public Lake lake() {
+        boolean water;
+        if (theme == PlanetTheme.DUNE) {
+            water = false;
+        } else if (theme == PlanetTheme.VERDANT) {
+            water = true;
+        } else {
+            return null;
+        }
+        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
+            return null;
+        }
+        double chance = water ? POND_CHANCE : LAVA_LAKE_CHANCE;
+        if (Hashing.unit(seed ^ (water ? 0x90AD90ADL : 0x1A7A1A7AL), 0, 0, 0) >= chance) {
+            return null;
+        }
+        java.util.Optional<Lake> cached = LAKE_CACHE.get(this);
+        if (cached == null) {
+            if (LAKE_CACHE.size() > TREE_CACHE_LIMIT) {
+                LAKE_CACHE.clear();
+            }
+            cached = java.util.Optional.ofNullable(findLake(water, 1));
+            LAKE_CACHE.put(this, cached);
+        }
+        return cached.orElse(null);
+    }
+
+    /** This planet's lava lake, or null for none. Only some big dune planets have one. */
+    public Lake lavaLake() {
+        Lake lake = lake();
+        return lake != null && !lake.water() ? lake : null;
+    }
+
+    /** This planet's pond, or null for none. Some big verdant planets have one. */
+    public Lake pond() {
+        Lake lake = lake();
+        return lake != null && lake.water() ? lake : null;
+    }
+
+    /**
+     * Where the lake goes: a spot on the top face, with ground at least as high as the liquid
+     * all around it, so it stays in its pool. Tries a few spots; null when the top is too bumpy.
+     */
+    private Lake findLake(boolean water, int tries) {
+        int lakeRadius = radius >= 40 ? 4 : radius >= 16 ? 3 : 2;
+        double offset = LAVA_LAKE_OFFSET + (lakeRadius - 2);
+        for (int attempt = 0; attempt < tries; attempt++) {
+            double angle = Hashing.unit(seed ^ 0x1A7EA4C3L, attempt, 0, 0) * Math.PI * 2.0;
+            double reach = offset + attempt / 2;
+            int x = (int) Math.floor(center.x + Math.cos(angle) * reach);
+            int z = (int) Math.floor(center.z + Math.sin(angle) * reach);
+            Lake lake = lakeAt(x, z, lakeRadius, water);
+            if (lake != null) {
+                return lake;
+            }
+        }
+        return null;
+    }
+
+    private Lake lakeAt(int x, int z, int lakeRadius, boolean water) {
+        int top = topY(x, z);
+        if (top == Integer.MIN_VALUE) {
+            return null;
+        }
+        int level = top - 1;
+        for (int dx = -lakeRadius - 1; dx <= lakeRadius + 1; dx++) {
+            for (int dz = -lakeRadius - 1; dz <= lakeRadius + 1; dz++) {
+                int columnTop = topY(x + dx, z + dz);
+                if (columnTop == Integer.MIN_VALUE || columnTop < level
+                        || upAt(x + dx, columnTop + 1, z + dz) != Direction.UP) {
+                    return null;
+                }
+                // Solid ground under and around the pool (no cave right under it to drain into).
+                for (int y = level - 2; y <= level; y++) {
+                    if (materialAt(x + dx, y, z + dz) == null) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return new Lake(x, z, level, lakeRadius, water);
+    }
+
+    /** The liquid of the planet's lake at this block (lava or water), or null. */
+    public Block lakeLiquidAt(int x, int y, int z) {
+        Lake lake = lake();
+        if (lake == null || (y != lake.level() && y != lake.level() - 1) || !lake.covers(x, z)) {
+            return null;
+        }
+        return lake.water() ? Blocks.WATER : Blocks.LAVA;
+    }
+
+    /** Whether a spot on the top face is in or right beside the lake (no trees there). */
+    private boolean nearLake(int x, int z) {
+        Lake lake = lake();
+        if (lake == null) {
+            return false;
+        }
+        int dx = x - lake.x();
+        int dz = z - lake.z();
+        int reach = lake.radius() + 3;
+        return dx * dx + dz * dz <= reach * reach;
+    }
+
+    /** Whether this block is lava of the planet's lava lake. */
+    public boolean lavaAt(int x, int y, int z) {
+        return lakeLiquidAt(x, y, z) == Blocks.LAVA;
+    }
+
+    /** Whether this block is kept open above the lake (ground dug away over the pool). */
+    public boolean overLakeAt(int x, int y, int z) {
+        Lake lake = lake();
+        return lake != null && y > lake.level() && lake.covers(x, z);
+    }
+
+    /**
+     * One block of a tree. For leaves, {@code distance} is how many steps they are from the
+     * nearest trunk block, as vanilla counts it (1 to 6, or 7 when too far), so they decay once
+     * the trunk is cut, like vanilla leaves.
+     */
+    public record TreeBlock(int x, int y, int z, Trees.Part part, Trees.Style style, Direction up, int distance) {
+        TreeBlock withDistance(int newDistance) {
+            return new TreeBlock(x, y, z, part, style, up, newDistance);
+        }
+    }
+
+    /** Vanilla's leaf distance limit: leaves this far from any log decay. */
+    public static final int LEAF_DECAY_DISTANCE = 7;
 
     /** Trees are worked out once per planet and kept, since every chunk of it asks. */
     private static final Map<Planet, List<TreeBlock>> TREE_CACHE = new ConcurrentHashMap<>();
@@ -495,6 +693,14 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         List<TreeBlock> leaves = new ArrayList<>();
         List<TreeBlock> trunks = new ArrayList<>();
         List<Trees.Piece> pieces = new ArrayList<>();
+        // Where players land: the top middle, or the island next to it on planets with water.
+        double landingX = Math.floor(center.x);
+        double landingZ = Math.floor(center.z);
+        if (hasWater()) {
+            Vec3 landing = landingSpot();
+            landingX = Math.floor(landing.x);
+            landingZ = Math.floor(landing.z);
+        }
 
         for (int i = 0; i < attempts; i++) {
             // A random direction from the center, evenly spread over the sphere.
@@ -525,9 +731,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                     || tooClose(roots, root)) {
                 continue;
             }
-            if (!inside && up == Direction.UP && Math.abs(root[0] - Math.floor(center.x)) <= LANDING_CLEARING
-                    && Math.abs(root[2] - Math.floor(center.z)) <= LANDING_CLEARING) {
+            if (!inside && up == Direction.UP && Math.abs(root[0] - landingX) <= LANDING_CLEARING
+                    && Math.abs(root[2] - landingZ) <= LANDING_CLEARING) {
                 // The top middle, where players land (the spawn, /galaxy find), stays clear of trees.
+                continue;
+            }
+            if (!inside && up == Direction.UP && nearLake(root[0], root[2])) {
                 continue;
             }
 
@@ -542,12 +751,60 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 if (materialAt(at[0], at[1], at[2]) != null) {
                     continue;
                 }
-                TreeBlock block = new TreeBlock(at[0], at[1], at[2], piece.part(), style, up);
+                TreeBlock block = new TreeBlock(at[0], at[1], at[2], piece.part(), style, up, 0);
                 (piece.part() == Trees.Part.TRUNK ? trunks : leaves).add(block);
             }
         }
+        leaves = withLeafDistances(leaves, trunks);
         leaves.addAll(trunks);
         return List.copyOf(leaves);
+    }
+
+    /**
+     * Works out each leaf's distance to the nearest trunk the way vanilla does: step by step
+     * through touching leaves, in any of the six directions (so it works on every side of the
+     * planet). Generated trees are placed without block updates, so this has to be known up front.
+     */
+    private static List<TreeBlock> withLeafDistances(List<TreeBlock> leaves, List<TreeBlock> trunks) {
+        Map<Long, Integer> distance = new java.util.HashMap<>();
+        java.util.Set<Long> leafSpots = new java.util.HashSet<>();
+        for (TreeBlock leaf : leaves) {
+            if (leaf.part() != Trees.Part.LIGHT) {
+                leafSpots.add(net.minecraft.core.BlockPos.asLong(leaf.x(), leaf.y(), leaf.z()));
+            }
+        }
+        java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>();
+        for (TreeBlock trunk : trunks) {
+            long key = net.minecraft.core.BlockPos.asLong(trunk.x(), trunk.y(), trunk.z());
+            // A trunk wins where it meets a leaf.
+            leafSpots.remove(key);
+            if (distance.putIfAbsent(key, 0) == null) {
+                queue.add(new long[] {trunk.x(), trunk.y(), trunk.z(), 0});
+            }
+        }
+        while (!queue.isEmpty()) {
+            long[] at = queue.poll();
+            int next = (int) at[3] + 1;
+            if (next >= LEAF_DECAY_DISTANCE) {
+                continue;
+            }
+            for (Direction direction : Direction.values()) {
+                int x = (int) at[0] + direction.getStepX();
+                int y = (int) at[1] + direction.getStepY();
+                int z = (int) at[2] + direction.getStepZ();
+                long key = net.minecraft.core.BlockPos.asLong(x, y, z);
+                if (leafSpots.contains(key) && !distance.containsKey(key)) {
+                    distance.put(key, next);
+                    queue.add(new long[] {x, y, z, next});
+                }
+            }
+        }
+        List<TreeBlock> result = new ArrayList<>(leaves.size());
+        for (TreeBlock leaf : leaves) {
+            Integer d = distance.get(net.minecraft.core.BlockPos.asLong(leaf.x(), leaf.y(), leaf.z()));
+            result.add(leaf.withDistance(d == null ? LEAF_DECAY_DISTANCE : d));
+        }
+        return result;
     }
 
     /** The first ground block met when coming in from space (or out from the middle). */
@@ -687,7 +944,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 }
             }
         }
-        if (hasSea()) {
+        if (hasWater()) {
             // On an island, not in the sea (which could be lava). Rings outward from the middle.
             int reach = (int) Math.floor(radius * 0.8);
             for (int ring = 0; ring <= reach; ring++) {

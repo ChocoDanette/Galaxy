@@ -152,7 +152,7 @@ class PlanetFeaturesTest {
     private static List<List<Planet>> gatewayGroups() {
         List<List<Planet>> groups = new ArrayList<>();
         for (int number = 1; number <= 4; number++) {
-            for (List<Planet> planets : GalaxyLayout.allCells(SEED, number)) {
+            for (List<Planet> planets : GalaxyLayout.allCells(Galaxy.overworld(SEED), number)) {
                 if (planets.size() > 1) {
                     groups.add(planets);
                 }
@@ -210,7 +210,7 @@ class PlanetFeaturesTest {
     void galaxiesHaveHollowPlanets() {
         long hollow = 0;
         for (int number = 1; number <= 3; number++) {
-            for (List<Planet> cell : GalaxyLayout.allCells(SEED, number)) {
+            for (List<Planet> cell : GalaxyLayout.allCells(Galaxy.overworld(SEED), number)) {
                 hollow += cell.stream()
                         .filter(p -> p.shape() == GravityField.Shape.HOLLOW)
                         .peek(p -> assertTrue(p.radius() >= GalaxyLayout.MIN_HOLLOW_RADIUS))
