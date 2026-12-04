@@ -568,8 +568,16 @@ public final class GravityFrames {
         Direction axisAfter = boxAxis(frame);
         if (axisAfter != axisBefore) {
             standUpNewBox(entity, axisAfter);
+            // Gravity just swung to another side of the planet. What you fell before the swing
+            // was along the old down and doesn't count, and the drop to the new side gets a few
+            // free blocks: around a planet's edge the new side can be up to about 3 blocks
+            // "below" you, so hopping across an edge used to hurt.
+            entity.fallDistance = -EDGE_FALL_GRACE;
         }
     }
+
+    /** Blocks of free fall right after gravity swings to another side (see {@link #afterTurn}). */
+    static final double EDGE_FALL_GRACE = 3.0;
 
     /**
      * When the hitbox swings to a new axis it can end up partly inside the planet. Rebuild it

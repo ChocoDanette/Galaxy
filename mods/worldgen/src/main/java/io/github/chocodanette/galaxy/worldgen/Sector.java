@@ -91,7 +91,14 @@ public record Sector(Realm realm, int x, int z, long seed, int thickness, double
         if (theme.realm() != realm) {
             return 0;
         }
-        return favorites.contains(theme) ? 18 : 3;
+        int weight = favorites.contains(theme) ? 18 : 3;
+        return switch (theme) {
+            // The most common kind everywhere (Lucas, 2026-12-04).
+            case VERDANT -> weight * 2;
+            // A third as common as the others.
+            case MOSSY, OCEAN, WATER -> weight / 3;
+            default -> weight;
+        };
     }
 
     private static boolean contains(PlanetTheme[] array, PlanetTheme theme) {
