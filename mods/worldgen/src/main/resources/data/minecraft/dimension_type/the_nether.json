@@ -24,15 +24,15 @@
     },
     "minecraft:visual/fog_end_distance": 192.0,
     "minecraft:visual/fog_start_distance": 24.0,
-    "minecraft:visual/sky_light_color": "#7a7aff",
-    "minecraft:visual/sky_light_factor": 0.0
+    "minecraft:visual/sky_light_color": "#ffc0a0",
+    "minecraft:visual/sky_light_factor": 0.5
   },
   "cardinal_light": "nether",
   "coordinate_scale": 8.0,
   "has_ceiling": false,
   "has_ender_dragon_fight": false,
   "has_fixed_time": true,
-  "has_skylight": false,
+  "has_skylight": true,
   "height": 2048,
   "infiniburn": "#minecraft:infiniburn_nether",
   "logical_height": 2048,

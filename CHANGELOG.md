@@ -54,6 +54,11 @@ already generated in their overworld.
   slow shimmer; Fast is the old plain light blue shell. Also in the mod's own config.
 
 ### Fixed
+- The Nether's planets are lit evenly on every side by a dim, warm space light, like the
+  overworld's planets. Before, only block light (portals, lava) lit them, so the top of the
+  arrival planet looked brighter than its underside.
+- Charged jumps work in the Nether (they need open space above you, which the Nether had no
+  light for).
 - Fire works on every side of a planet: lit with flint and steel or a fire charge, it stays on
   the ground under it, burns forever on netherrack, burns out on stone, and spreads and burns
   wood like fire on top (it spreads more toward the planet's "up").
