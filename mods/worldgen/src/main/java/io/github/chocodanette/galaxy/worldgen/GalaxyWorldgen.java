@@ -35,8 +35,6 @@ public final class GalaxyWorldgen {
 
     public GalaxyWorldgen(IEventBus modEventBus, ModContainer modContainer) {
         CHUNK_GENERATORS.register(modEventBus);
-        PlanetBlocks.register(modEventBus);
-        BloomRides.register(modEventBus);
         PlanetGravityLink.register();
         GalaxyCommands.register();
         GalaxyPortals.register();

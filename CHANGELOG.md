@@ -11,7 +11,7 @@ already generated in their overworld.
 
 ### Added
 - The Nether is a galaxy: endless space full of planets, built the same way as the overworld
-  (sectors, giant planets, hollow planets, gateways, Launch and Homeward Blooms) but with its
+  (sectors, giant planets, hollow planets, gateways) but with its
   own kinds of planets:
   - Crimson planets: crimson nylium, huge crimson fungi, crimson roots and fungi. Piglins,
     hoglins and zombified piglins. The Nether's middle planet is always one.
@@ -81,6 +81,8 @@ already generated in their overworld.
   This also keeps plants and fire on far planets from breaking for the same reason.
 
 ### Removed
+- Launch Blooms and Homeward Blooms, with their blocks and the /galaxy find bloom and
+  /galaxy find homeward commands. They will come back later in an add-on mod.
 - The message "This portal leads nowhere out here": portals lead somewhere again.
 
 ## 0.6.3

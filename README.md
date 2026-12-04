@@ -78,15 +78,15 @@ Galaxy Generation turns the overworld into the galaxy: empty, starry space full 
 - Space is split into 96 by 96 block cells. Each cell holds at most one planet (or a small group joined by tiny gateway planets), which always fits inside it, so planets never overlap. The world is 2,048 blocks tall (-1024 to 1023), and planets fill a layer a few hundred blocks thick around height 0.
 - Space is cut into sectors 1,152 blocks wide. Each sector has its own personality: how crowded it is, which kinds of planets are common, whether planets tend to be small or big, and how many are cubes.
 - Players start on the spawn planet, a green planet with trees at the middle of the world. Players who die without a bed wake up there. Beds can't be slept in, but they set where you wake up.
-- Each planet gets its gravity automatically when a player comes near, and loses it again when everyone is far away (it comes back the same).
-- Rare blue Homeward Blooms throw you back to the spawn planet. Void planets only appear more than 1,500 blocks from the spawn.
+- Each planet gets its gravity automatically as soon as any part of it is loaded or a player comes near, and loses it again when everyone is far away and none of it is loaded (it comes back the same).
+- The Nether and the End are galaxies too, each with its own kinds of planets.
 
 Operator commands for testing:
 
 ```
 /galaxy go            back to the spawn planet
 /galaxy info          the sector you're in and the planet nearest you
-/galaxy find <kind>   jump to the nearest planet of a kind (hollow, giant, ember, void, bloom...)
+/galaxy find <kind>   jump to the nearest planet of a kind (hollow, giant, ocean, lava, obsidian...)
 ```
 
 ## Adding a new mod

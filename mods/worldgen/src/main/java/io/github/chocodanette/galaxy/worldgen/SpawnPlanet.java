@@ -97,16 +97,6 @@ public final class SpawnPlanet {
         return true;
     }
 
-    /** The top of a Homeward Bloom's throw. */
-    static void homeFromBloom(ServerPlayer player) {
-        if (toSpawnPlanet(player)) {
-            ServerLevel level = (ServerLevel) player.level();
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT,
-                    SoundSource.PLAYERS, 0.6F, 1.2F);
-            player.sendOverlayMessage(Component.translatable("galaxy_worldgen.homeward"));
-        }
-    }
-
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 spot) {
         // Gravity first, so it's already there when the player arrives.
         PlanetGravityLink.addPlanetsAround(level, spot, true);
