@@ -70,7 +70,12 @@ public abstract class ParticleMixin implements ParticleFrame {
             return;
         }
         GravityMath.pull(ClientPlanets.world(), new Vec3(x, y, z), Double.NaN).ifPresent(pull -> {
-            Vec3 up = pull.down().scale(-1);
+            // On a planet, the same straight down blocks, items and water use there (never the
+            // slanted pull near an edge); out in space, the pull toward the nearest planet.
+            Vec3 up = pull.inField()
+                    ? io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(ClientPlanets.world(),
+                            net.minecraft.core.BlockPos.containing(x, y, z)).getOpposite().getUnitVec3()
+                    : pull.down().scale(-1);
             if (up.y < 0.999) {
                 galaxy$frame = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
                         new Vector3f((float) up.x, (float) up.y, (float) up.z));

@@ -71,6 +71,8 @@
     "client.FreeParticleMixin",
     "client.FrustumMixin",
     "client.ItemEntityRendererMixin",
+    "client.InventoryEntityMixin",
+    "client.NameTagMixin",
     "client.LevelExtractorMixin",
     "client.LocalPlayerMixin",
     "client.ModelBlockRendererMixin",

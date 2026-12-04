@@ -3,6 +3,28 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.6.3
+
+### Fixed
+- Items lying on a planet's side or underside lie flat on the ground. Before, they were
+  turned by the planet's round pull and leaned at an angle.
+- Name tags above other players and mobs standing on a planet's side face you straight
+  instead of leaning with them.
+- The player shown in the inventory stands upright whatever planet face you are on.
+- Particles (block breaking, dust falling from sand and gravel...) fall along the down of the
+  block they are in, like water does. Sand and gravel only drop dust from their bottom face
+  toward the planet's sky, not from every face that points world down.
+- Jumping back and forth across the edge between two planet faces no longer hurts. Each
+  gravity switch now forgives the first 3 blocks of falling. Checked with mobs hopping across
+  an edge for 8 seconds: none took fall damage.
+
+### Changed
+- Verdant planets are now the most common kind. Mossy, ocean and water planets are rarer.
+
+### Not reproduced
+- Items that couldn't be picked up on one planet face: a test player picked up dropped and
+  mined items on all 6 faces just like on the top face.
+
 ## 0.6.2
 
 ### Fixed

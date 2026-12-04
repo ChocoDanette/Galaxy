@@ -31,4 +31,30 @@ public abstract class FallingBlockMixin {
         }
         return PlanetBlockUp.below(pos, PlanetFluids.downAt(world, pos), original);
     }
+
+    /**
+     * The dust that trickles from sand and gravel with open space under them: "under" is the
+     * block's own down, so a planet's underside doesn't drizzle dust everywhere, and the dust
+     * comes out of the side facing the open space.
+     */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "animateTick", at = @At("HEAD"), cancellable = true)
+    private void galaxy$dustTowardPlanet(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+            RandomSource random, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        GravityWorld world = PlanetFluids.worldOf(level);
+        if (world == null) {
+            return;
+        }
+        net.minecraft.core.Direction down = PlanetFluids.downAt(world, pos);
+        if (down == net.minecraft.core.Direction.DOWN) {
+            return;
+        }
+        ci.cancel();
+        if (random.nextInt(16) != 0 || !FallingBlock.isFree(level.getBlockState(pos.relative(down)))) {
+            return;
+        }
+        // A random spot on the block's face toward its down, just outside it (vanilla: 0.05 below).
+        float[] spot = PlanetFluids.turn(down, (float) random.nextDouble() - 0.5F, -0.55F, (float) random.nextDouble() - 0.5F);
+        level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, state),
+                pos.getX() + 0.5 + spot[0], pos.getY() + 0.5 + spot[1], pos.getZ() + 0.5 + spot[2], 0.0, 0.0, 0.0);
+    }
 }
