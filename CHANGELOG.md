@@ -46,9 +46,8 @@ already generated in their overworld.
 - Ember, lava and Void planets no longer appear in the overworld.
 - Ember planets have no crimson trees any more (crimson planets do).
 - A thrown eye of ender in the overworld looks for End gates instead of strongholds.
-- You now start on a giant green (Verdant) planet with trees, no caves and a small
-  pond of water. The Nether and
-  End arrival planets stay normal size.
+- You now start on a giant green (Verdant) planet with trees, no caves and a small pond of
+  water. The Nether and End arrival planets stay normal size.
 - Half of the big green (Verdant) planets have a small pond of water on top.
 
 ### Fixed
