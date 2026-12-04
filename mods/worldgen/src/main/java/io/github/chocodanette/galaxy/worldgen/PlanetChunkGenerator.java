@@ -102,11 +102,12 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
             for (int x = x0; x <= x1; x++) {
                 for (int z = z0; z <= z1; z++) {
                     for (int y = y0; y <= y1; y++) {
-                        if (planet.lavaAt(x, y, z)) {
-                            chunk.setBlockState(cursor.set(x, y, z), Blocks.LAVA.defaultBlockState());
+                        Block lakeLiquid = planet.lakeLiquidAt(x, y, z);
+                        if (lakeLiquid != null) {
+                            chunk.setBlockState(cursor.set(x, y, z), lakeLiquid.defaultBlockState());
                             continue;
                         }
-                        if (planet.overLavaAt(x, y, z)) {
+                        if (planet.overLakeAt(x, y, z)) {
                             continue;
                         }
                         Material material = planet.materialAt(x, y, z);

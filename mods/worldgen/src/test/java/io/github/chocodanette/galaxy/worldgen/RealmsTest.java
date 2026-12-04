@@ -178,6 +178,7 @@ class RealmsTest {
     void theOverworldHasObsidianHeartsAndLavaLakes() {
         int hearts = 0;
         int lakes = 0;
+        int ponds = 0;
         for (int area = 1; area <= 3; area++) {
             for (Planet p : planetsOf(galaxy(Realm.OVERWORLD), area)) {
                 if (p.hasObsidianHeart()) {
@@ -189,20 +190,25 @@ class RealmsTest {
                     assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x), (int) Math.floor(c.y),
                             (int) Math.floor(c.z)), "no obsidian at the heart of " + p);
                 }
-                Planet.LavaLake lake = p.lavaLake();
+                Planet.Lake lake = p.lake();
                 if (lake == null) {
                     continue;
                 }
-                lakes++;
-                if (area == 1) {
-                    System.out.println("LAVA LAKE at " + lake.x() + " " + lake.level() + " " + lake.z());
+                if (lake.water()) {
+                    ponds++;
+                } else {
+                    lakes++;
                 }
-                assertEquals(PlanetTheme.DUNE, p.theme());
+                if (area == 1) {
+                    System.out.println((lake.water() ? "POND" : "LAVA LAKE") + " at " + lake.x() + " "
+                            + lake.level() + " " + lake.z());
+                }
+                assertEquals(lake.water() ? PlanetTheme.VERDANT : PlanetTheme.DUNE, p.theme());
                 // The pool holds: every lava block has lava or ground beside and under it.
                 for (int x = lake.x() - 4; x <= lake.x() + 4; x++) {
                     for (int z = lake.z() - 4; z <= lake.z() + 4; z++) {
                         for (int y = lake.level() - 1; y <= lake.level(); y++) {
-                            if (!p.lavaAt(x, y, z)) {
+                            if (p.lakeLiquidAt(x, y, z) == null) {
                                 continue;
                             }
                             int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}};
@@ -210,24 +216,34 @@ class RealmsTest {
                                 int nx = x + d[0];
                                 int ny = y + d[1];
                                 int nz = z + d[2];
-                                assertTrue(p.lavaAt(nx, ny, nz)
-                                        || (p.materialAt(nx, ny, nz) != null && !p.overLavaAt(nx, ny, nz)),
-                                        "lava leaks out of the lake at " + nx + " " + ny + " " + nz);
+                                assertTrue(p.lakeLiquidAt(nx, ny, nz) != null
+                                        || (p.materialAt(nx, ny, nz) != null && !p.overLakeAt(nx, ny, nz)),
+                                        "liquid leaks out of the lake at " + nx + " " + ny + " " + nz);
                             }
                         }
                     }
                 }
                 Vec3 spot = p.landingSpot();
-                assertTrue(!p.lavaAt((int) Math.floor(spot.x), (int) Math.floor(spot.y) - 1, (int) Math.floor(spot.z)),
-                        "landing spot over lava");
+                assertTrue(p.lakeLiquidAt((int) Math.floor(spot.x), (int) Math.floor(spot.y) - 1,
+                        (int) Math.floor(spot.z)) == null, "landing spot over the lake");
+                for (Planet.TreeBlock tree : p.trees()) {
+                    assertTrue(!p.overLakeAt(tree.x(), tree.y(), tree.z())
+                            && p.lakeLiquidAt(tree.x(), tree.y(), tree.z()) == null, "tree in the lake at " + tree);
+                }
             }
         }
-        System.out.println("OBSIDIAN HEARTS " + hearts + " LAVA LAKES " + lakes);
+        System.out.println("OBSIDIAN HEARTS " + hearts + " LAVA LAKES " + lakes + " PONDS " + ponds);
+        assertTrue(ponds >= 3, "only " + ponds + " ponds");
+        for (long seed : new long[] {1L, 42L, 123456789L, -7L, 99999L}) {
+            Planet home = GalaxyLayout.arrivalPlanet(new Galaxy(seed, Realm.OVERWORLD));
+            assertTrue(home.pond() != null, "no pond on the spawn planet of seed " + seed);
+            System.out.println("SPAWN POND " + home.pond() + " landing " + home.landingSpot());
+        }
         assertTrue(hearts >= 10, "only " + hearts + " obsidian hearts");
         assertTrue(lakes >= 3, "only " + lakes + " lava lakes");
         for (Realm realm : new Realm[] {Realm.NETHER, Realm.END}) {
             for (Planet p : planetsOf(galaxy(realm), 1)) {
-                assertTrue(!p.hasObsidianHeart() && p.lavaLake() == null);
+                assertTrue(!p.hasObsidianHeart() && p.lake() == null);
             }
         }
     }
