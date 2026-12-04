@@ -22,6 +22,7 @@
       "required": false
     },
     "#minecraft:buttons",
-    "minecraft:lever"
+    "minecraft:lever",
+    "minecraft:nether_portal"
   ]
 }

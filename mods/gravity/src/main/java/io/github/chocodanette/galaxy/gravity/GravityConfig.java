@@ -16,6 +16,20 @@ public final class GravityConfig {
             .translation("galaxy_gravity.configuration.steady_camera")
             .define("steady_camera", false);
 
+    /** How gravity range bubbles are drawn (also in Options, Video Settings). */
+    public enum Bubbles {
+        /** A plain see-through light blue shell (the original look). */
+        FAST,
+        /** A soft glow at the bubble's outline with a slow shimmer, nearly clear in the middle. */
+        FANCY
+    }
+
+    public static final ModConfigSpec.EnumValue<Bubbles> BUBBLES = BUILDER
+            .comment("How gravity range bubbles look: FAST is a plain see-through shell,",
+                    "FANCY a subtle glow at the outline with a slow shimmer.")
+            .translation("galaxy_gravity.configuration.bubbles")
+            .defineEnum("bubbles", Bubbles.FANCY);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private GravityConfig() {

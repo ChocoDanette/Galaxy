@@ -49,8 +49,17 @@ already generated in their overworld.
 - You now start on a giant green (Verdant) planet with trees, no caves and a small pond of
   water. The Nether and End arrival planets stay normal size.
 - Half of the big green (Verdant) planets have a small pond of water on top.
+- Gravity bubbles have a new look, picked in Options, Video Settings, "Gravity Bubbles":
+  Fancy (new, the default) is nearly clear with a soft glow along the bubble's outline and a
+  slow shimmer; Fast is the old plain light blue shell. Also in the mod's own config.
 
 ### Fixed
+- Fire works on every side of a planet: lit with flint and steel or a fire charge, it stays on
+  the ground under it, burns forever on netherrack, burns out on stone, and spreads and burns
+  wood like fire on top (it spreads more toward the planet's "up").
+- Nether portals can be lit on every side of a planet, and in any direction: standing up on a
+  side face, lying flat, or upside down. Before, only frames standing upright in the world
+  worked.
 - Leaves of generated trees now fall apart after the trunk is cut, like in vanilla. Before,
   they stayed forever.
 
