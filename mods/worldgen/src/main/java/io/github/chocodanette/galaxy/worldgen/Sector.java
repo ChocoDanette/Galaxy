@@ -39,7 +39,8 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
         long seed = Hashing.mix(worldSeed ^ 0x5EC7012L, sectorX, 0, sectorZ);
         SplittableRandom random = new SplittableRandom(seed);
         double density = 0.55 + random.nextDouble() * 0.35;
-        PlanetTheme[] themes = PlanetTheme.COMMON.toArray(new PlanetTheme[0]);
+        // Fiery planets (Ember, lava) are never a sector's favorite: they stay an occasional find.
+        PlanetTheme[] themes = PlanetTheme.COMMON.stream().filter(t -> !t.isUncommon()).toArray(PlanetTheme[]::new);
         int favoriteCount = 2 + random.nextInt(3);
         PlanetTheme[] favorites = new PlanetTheme[favoriteCount];
         for (int i = 0; i < favoriteCount; i++) {
@@ -89,7 +90,17 @@ public record Sector(int x, int z, long seed, int thickness, double density, Lis
         if (theme.isRare()) {
             return 0;
         }
-        return favorites.contains(theme) ? 6 : 1;
+        if (theme.isUncommon()) {
+            return 1;
+        }
+        int weight = favorites.contains(theme) ? 18 : 3;
+        return switch (theme) {
+            // The most common kind everywhere (Lucas, 2026-12-04).
+            case VERDANT -> weight * 2;
+            // A third as common as the others.
+            case MOSSY, OCEAN, WATER -> weight / 3;
+            default -> weight;
+        };
     }
 
     private static boolean contains(PlanetTheme[] array, PlanetTheme theme) {

@@ -68,7 +68,8 @@ class PlanetFeaturesTest {
                 }
             }
         }
-        assertTrue(lichen > 20, "only " + lichen + " lichen");
+        // Rare on purpose (caves must stay dark enough for monsters), but still there.
+        assertTrue(lichen > 5, "only " + lichen + " lichen");
     }
 
     @Test

@@ -1,7 +1,11 @@
 package io.github.chocodanette.galaxy.gravity.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -15,6 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
+import io.github.chocodanette.galaxy.gravity.TurnedView;
 
 /**
  * The outline and collision box of a block that faces its planet are turned with it, so a
@@ -32,27 +37,62 @@ public abstract class BlockShapeMixin {
             at = @At("RETURN"), cancellable = true)
     private void galaxy$turnShape(BlockGetter level, BlockPos pos, CollisionContext context,
             CallbackInfoReturnable<VoxelShape> cir) {
+        if (GALAXY$MAKING_COLLISION.get() > 0) {
+            return;
+        }
+        if (level instanceof TurnedView view) {
+            cir.setReturnValue(galaxy$fromView(view, pos, cir.getReturnValue()));
+            return;
+        }
         Direction down = PlanetBlockUp.downFor(level, pos, asState());
         if (down != Direction.DOWN) {
             cir.setReturnValue(PlanetBlockUp.turnShape(cir.getReturnValue(), down));
         }
     }
 
-    @Inject(method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
-            at = @At("RETURN"), cancellable = true)
-    private void galaxy$turnCollision(BlockGetter level, BlockPos pos, CollisionContext context,
-            CallbackInfoReturnable<VoxelShape> cir) {
-        Direction down = PlanetBlockUp.downFor(level, pos, asState());
-        if (down != Direction.DOWN) {
-            cir.setReturnValue(PlanetBlockUp.turnShape(cir.getReturnValue(), down));
+    /**
+     * The collision box, turned once. Most blocks build it from their outline
+     * ({@code state.getShape}), which is turned on its own; while the collision box is being
+     * made that inner outline is left upright, or it would be turned twice (open doors lay
+     * flat on a planet's side and stairs turned sideways, so you couldn't walk through or onto them).
+     */
+    @WrapMethod(method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;")
+    private VoxelShape galaxy$turnCollision(BlockGetter level, BlockPos pos, CollisionContext context,
+            Operation<VoxelShape> original) {
+        VoxelShape shape;
+        GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() + 1);
+        try {
+            shape = original.call(level, pos, context);
+        } finally {
+            GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() - 1);
         }
+        if (level instanceof TurnedView view) {
+            return galaxy$fromView(view, pos, shape);
+        }
+        Direction down = PlanetBlockUp.downFor(level, pos, asState());
+        return down == Direction.DOWN ? shape : PlanetBlockUp.turnShape(shape, down);
+    }
+
+    /** How deep this thread is in making collision boxes (see {@link #galaxy$turnCollision}). */
+    @Unique
+    private static final ThreadLocal<Integer> GALAXY$MAKING_COLLISION = ThreadLocal.withInitial(() -> 0);
+
+    /**
+     * A block seen from a turned neighbor (through its {@link TurnedView}): its real shape,
+     * turned into the neighbor's upright frame.
+     */
+    @Unique
+    private VoxelShape galaxy$fromView(TurnedView view, BlockPos pos, VoxelShape shape) {
+        BlockState state = asState();
+        Direction own = PlanetBlockUp.canTurn(state) ? PlanetBlockUp.downFor(view.level(), view.real(pos), state) : Direction.DOWN;
+        return PlanetBlockUp.reshape(shape, own, view.down());
     }
 
     /** The cached collision shape is the upright one; turned blocks go through the turning path. */
     @Inject(method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
             at = @At("HEAD"), cancellable = true)
     private void galaxy$turnCachedCollision(BlockGetter level, BlockPos pos, CallbackInfoReturnable<VoxelShape> cir) {
-        if (PlanetBlockUp.downFor(level, pos, asState()) != Direction.DOWN) {
+        if (level instanceof TurnedView || PlanetBlockUp.downFor(level, pos, asState()) != Direction.DOWN) {
             cir.setReturnValue(getCollisionShape(level, pos, CollisionContext.empty()));
         }
     }

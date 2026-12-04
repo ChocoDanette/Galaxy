@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * Items from a block someone broke fall along that person's own down, not the planet's down
  * where the block was. Deep in a mine your down stays what it was when you went in, while the
  * planet's down can point sideways there, which sent the drops flying off along the tunnel.
- * Drops nobody caused (explosions, mobs, blocks that pop off) keep the planet's down.
+ * Loot from mobs a player killed does the same. Drops nobody caused (explosions, mobs, blocks
+ * that pop off) keep the planet's down.
  *
  * The direction is kept on the item (saved, and sent to players so their game moves it the
  * same way).
@@ -44,6 +45,25 @@ public final class MinedItems {
     static void register(IEventBus modEventBus) {
         ATTACHMENTS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(MinedItems::onDrops);
+        NeoForge.EVENT_BUS.addListener(MinedItems::onMobDrops);
+    }
+
+    /**
+     * Loot from a mob a player killed falls along the player's down too, like mined blocks:
+     * a mob deep in a mine keeps its own down there, which may not be the planet's.
+     */
+    private static void onMobDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player killer)) {
+            return;
+        }
+        GravityFrame frame = GravityFrames.of(killer);
+        if (frame == null || GravityFrames.worldFor(killer).fields().isEmpty()) {
+            return;
+        }
+        Direction down = GravityFrames.boxAxis(frame).getOpposite();
+        for (ItemEntity item : event.getDrops()) {
+            item.setData(DOWN.get(), (byte) down.get3DDataValue());
+        }
     }
 
     private static void onDrops(BlockDropsEvent event) {

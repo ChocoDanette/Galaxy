@@ -53,7 +53,7 @@ public abstract class BlockItemFacingMixin {
         // The block wasn't placed: don't leave a turn behind for whatever comes here next.
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
-        if (BlockFacings.get(level, pos) != null && !level.getBlockState(pos).is(PlanetBlockUp.FACES_PLANET)) {
+        if (BlockFacings.get(level, pos) != null && !PlanetBlockUp.canTurn(level.getBlockState(pos))) {
             BlockFacings.set(level, pos, null);
         }
     }

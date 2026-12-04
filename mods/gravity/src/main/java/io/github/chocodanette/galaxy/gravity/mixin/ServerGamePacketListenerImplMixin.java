@@ -5,7 +5,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -18,6 +19,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrame;
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
 import io.github.chocodanette.galaxy.gravity.MoveDebug;
+import io.github.chocodanette.galaxy.gravity.PlayerFrameSyncPayload;
 
 /**
  * Server checks on player movement that assume vanilla gravity.
@@ -69,9 +71,9 @@ public abstract class ServerGamePacketListenerImplMixin {
      * fall there was forgotten: no fall damage. Forget it only when the move goes up along
      * the player's own up.
      */
-    @Redirect(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+    @WrapOperation(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;resetFallDistance()V"))
-    private void galaxy$resetFallAlongUp(ServerPlayer self) {
+    private void galaxy$resetFallAlongUp(ServerPlayer self, Operation<Void> original) {
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame != null) {
             Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
@@ -79,7 +81,7 @@ public abstract class ServerGamePacketListenerImplMixin {
                 return;
             }
         }
-        self.resetFallDistance();
+        original.call(self);
     }
 
     /** Counts the times the server sent the player back (for /galaxy debug ground). */
@@ -88,6 +90,24 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void galaxy$countCorrection(double x, double y, double z, float yRot, float xRot, boolean onGround,
             boolean horizontalCollision, CallbackInfo ci) {
         MoveDebug.correction(player);
+        // Sent back again and again: the player's game and the server disagree about which way
+        // gravity points. Hand the player the server's (see PlayerFrameSyncPayload).
+        galaxy$sentBackInARow++;
+        if (galaxy$sentBackInARow % PlayerFrameSyncPayload.SENT_BACK_LIMIT == 0 && galaxy$hasPlanets(player)) {
+            PlayerFrameSyncPayload.send(player);
+        }
+    }
+
+    /** Moves in a row the server refused (sent the player back). */
+    @Unique
+    private int galaxy$sentBackInARow;
+
+    /** A move the server accepted: the two sides agree again. */
+    @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;absSnapTo(DDDFF)V"))
+    private void galaxy$moveAccepted(double x, double y, double z, float yRot, float xRot, boolean onGround,
+            boolean horizontalCollision, CallbackInfo ci) {
+        galaxy$sentBackInARow = 0;
     }
 
     private static boolean galaxy$hasPlanets(Entity entity) {

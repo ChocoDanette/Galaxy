@@ -42,13 +42,56 @@ public abstract class MoveControlMixin {
     @Shadow
     protected abstract float rotlerp(float a, float b, float max);
 
+    @Shadow
+    protected float strafeForwards;
+    @Shadow
+    protected float strafeRight;
+
+    /**
+     * Strafing (skeletons circling while they shoot) checks the ground in the mob's own frame.
+     * Vanilla tests the spot beside it along world X and Z at its world height; on a planet's
+     * side or underground that spot is rock or air, so the mob gave up strafing and only ran
+     * straight ahead.
+     */
+    private void galaxy$strafe(GravityFrame frame) {
+        float speed = (float) (speedModifier * mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
+        float forward = strafeForwards;
+        float right = strafeRight;
+        float dist = Math.max(1.0F, Mth.sqrt(forward * forward + right * right));
+        float scale = speed / dist;
+        float sin = Mth.sin(mob.getYRot() * Mth.DEG_TO_RAD);
+        float cos = Mth.cos(mob.getYRot() * Mth.DEG_TO_RAD);
+        double lx = forward * scale * cos - right * scale * sin;
+        double lz = right * scale * cos + forward * scale * sin;
+        Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
+        Vec3 spot = mob.position().add(up.scale(0.5)).add(frame.toWorld(new Vec3(lx, 0.0, lz)));
+        net.minecraft.core.BlockPos cell = net.minecraft.core.BlockPos.containing(spot);
+        net.minecraft.core.BlockPos ground = cell.relative(GravityFrames.boxAxis(frame).getOpposite());
+        var level = mob.level();
+        boolean walkable = level.getBlockState(cell).getCollisionShape(level, cell).isEmpty()
+                && !level.getBlockState(ground).getCollisionShape(level, ground).isEmpty();
+        if (!walkable) {
+            strafeForwards = 1.0F;
+            strafeRight = 0.0F;
+        }
+        mob.setSpeed(speed);
+        mob.setZza(strafeForwards);
+        mob.setXxa(strafeRight);
+        operation = MoveControl.Operation.WAIT;
+    }
+
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void galaxy$tick(CallbackInfo ci) {
-        if (operation != MoveControl.Operation.MOVE_TO) {
+        if (operation != MoveControl.Operation.MOVE_TO && operation != MoveControl.Operation.STRAFE) {
             return;
         }
         GravityFrame frame = GravityFrames.tilted(mob);
         if (frame == null) {
+            return;
+        }
+        if (operation == MoveControl.Operation.STRAFE) {
+            ci.cancel();
+            galaxy$strafe(frame);
             return;
         }
         ci.cancel();

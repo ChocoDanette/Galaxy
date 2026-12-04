@@ -52,6 +52,15 @@ public final class GravityFrames {
         if (!(event.getEntity() instanceof LivingEntity entity) || entity instanceof net.minecraft.world.entity.player.Player) {
             return;
         }
+        standOnPlanet(entity);
+    }
+
+    /**
+     * Stands a mob on the planet side it is on: frame and hitbox turned so its feet face the
+     * ground. Used when it joins the world, and by the natural spawner before it checks
+     * whether the mob fits (an upright hitbox on a planet's underside would be inside the ground).
+     */
+    public static void standOnPlanet(LivingEntity entity) {
         GravityWorld world = worldFor(entity);
         if (world.fields().isEmpty()) {
             return;
@@ -215,13 +224,27 @@ public final class GravityFrames {
      */
     private static void updateLaunch(LivingEntity entity, GravityWorld world, GravityFrame frame) {
         boolean onPlanet = entity.onGround()
-                && GravityMath.governingField(world.fields(), entity.position()).isPresent();
+                && GravityMath.governingField(world.fields(), entity.position()).isPresent()
+                && atSurface(entity, frame);
         frame.updateCharge(onPlanet && entity.isCrouching());
         if (frame.isLaunched() && (entity.onGround() || entity.isInLiquid() || entity.onClimbable()
                 || entity.isFallFlying()
                 || entity instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().flying)) {
             frame.setLaunched(false);
         }
+    }
+
+    /** Sky light (0-15) at least this bright at your head counts as out under open space. */
+    private static final int SURFACE_SKY_LIGHT = 12;
+
+    /**
+     * True when standing at a planet's surface, under open space: not in a mine (down kept)
+     * and not in a cave or inside a hollow planet, where space light doesn't reach. The
+     * charged jump only charges there.
+     */
+    private static boolean atSurface(LivingEntity entity, GravityFrame frame) {
+        return frame.keptUp() == null && entity.level().getBrightness(
+                net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(entity.getEyePosition())) >= SURFACE_SKY_LIGHT;
     }
 
     /**
@@ -405,6 +428,33 @@ public final class GravityFrames {
         return false;
     }
 
+    /** How many blocks over the head along a new "up" must be open before gravity switches to it out of a mine. */
+    private static final int OPEN_ABOVE_BLOCKS = 3;
+
+    /**
+     * True when the blocks right over the entity's head along {@code up} are open: it is out
+     * on a planet's surface, not in a tunnel. Inside a tunnel near another side of the planet
+     * there is ground toward that side's down too (the tunnel wall), but rock overhead, and
+     * gravity must not flip there.
+     */
+    private static boolean openAbove(LivingEntity entity, Direction up) {
+        AABB box = entity.getBoundingBox();
+        Vec3 step = up.getUnitVec3();
+        double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
+                + Math.abs(step.z) * box.getZsize() / 2;
+        Vec3 center = box.getCenter();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        Level level = entity.level();
+        for (int i = 0; i < OPEN_ABOVE_BLOCKS; i++) {
+            Vec3 at = center.add(step.scale(reach + 0.5 + i));
+            cursor.set(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
+            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Ticks after leaving the ground during which "up" still follows the ground. */
     private static final int GROUND_GRACE_TICKS = 3;
 
@@ -452,6 +502,7 @@ public final class GravityFrames {
             Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
             boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
                     || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z))
+                            && openAbove(entity, Direction.getApproximateNearest(next.x, next.y, next.z))
                     || fallingAway(entity, pull.get().field(), kept);
             int inAir = frame.updateKeptInAir(!entity.onGround());
             if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
@@ -517,8 +568,16 @@ public final class GravityFrames {
         Direction axisAfter = boxAxis(frame);
         if (axisAfter != axisBefore) {
             standUpNewBox(entity, axisAfter);
+            // Gravity just swung to another side of the planet. What you fell before the swing
+            // was along the old down and doesn't count, and the drop to the new side gets a few
+            // free blocks: around a planet's edge the new side can be up to about 3 blocks
+            // "below" you, so hopping across an edge used to hurt.
+            entity.fallDistance = -EDGE_FALL_GRACE;
         }
     }
+
+    /** Blocks of free fall right after gravity swings to another side (see {@link #afterTurn}). */
+    static final double EDGE_FALL_GRACE = 3.0;
 
     /**
      * When the hitbox swings to a new axis it can end up partly inside the planet. Rebuild it

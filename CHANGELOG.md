@@ -3,6 +3,148 @@
 All mods (Core, Gravity, Galaxy Generation) share one version number and are
 released together. Install all jars of the same version on both the server and the client.
 
+## 0.6.3
+
+### Fixed
+- Items lying on a planet's side or underside lie flat on the ground. Before, they were
+  turned by the planet's round pull and leaned at an angle.
+- Name tags above other players and mobs standing on a planet's side face you straight
+  instead of leaning with them.
+- The player shown in the inventory stands upright whatever planet face you are on.
+- Particles (block breaking, dust falling from sand and gravel...) fall along the down of the
+  block they are in, like water does. Sand and gravel only drop dust from their bottom face
+  toward the planet's sky, not from every face that points world down.
+- Jumping back and forth across the edge between two planet faces no longer hurts. Each
+  gravity switch now forgives the first 3 blocks of falling. Checked with mobs hopping across
+  an edge for 8 seconds: none took fall damage.
+
+### Changed
+- Verdant planets are now the most common kind. Mossy, ocean and water planets are rarer.
+
+### Not reproduced
+- Items that couldn't be picked up on one planet face: not reproduced by a test player on
+  all 6 faces, or in game on 0.6.3. Report it again if it comes back.
+
+## 0.6.2
+
+### Fixed
+- Open doors on a planet's side or underside can be walked through again. The collision box
+  of a turned block was turned twice, so on side faces an open door lay flat against the
+  ground and blocked the doorway, and stairs and slabs were solid in the wrong places, so you
+  couldn't step onto them. Checked with a test player walking through doors and up stairs
+  and slabs in all 4 directions on all 6 faces.
+- Items you drop or throw on a planet's side or underside leave your hand and fly where you
+  look. Before, they appeared 1.3 blocks along world up (inside the ground on a planet's
+  underside) and flew off along world directions.
+
+## 0.6.1
+
+Friendlier to other mods. Nothing should play differently.
+
+### Changed
+- The gravity mod's code hooks into Minecraft in a gentler way. Before, 42 of its hooks
+  replaced a piece of Minecraft's code outright, so another mod hooking the same spot made the
+  game refuse to start, or one of the two mods silently lost. Now every one of them wraps that
+  piece instead: several mods can wrap the same spot, and on a plain upright block or player
+  the original code (with any other mod's changes) still runs as before.
+
+## 0.6.0
+
+Vanilla blocks work on every side of a planet.
+
+### Added
+- Blocks you place while standing on a planet's side or underside are placed as if that side
+  were the top: stairs, slabs, fences, walls, panes, doors, trapdoors, beds, signs, chests,
+  carpets, pressure plates, buttons, plants, flowers, saplings, scaffolding and so on. They
+  are drawn, shaped and held up turned, connect to their neighbors on that side, and pop off
+  when what holds them goes. This applies automatically to every block that has an "up" of
+  its own but can't already face all six ways; plain cubes (stone, planks) and blocks that
+  already face any way (logs, pistons, observers) are placed as before. Blocks placed before
+  this version keep their old placement.
+- Tall blocks build their other half along the side: doors, beds, tall flowers and tall grass.
+- Cactus, sugar cane and bamboo planted on a side grow along it.
+- Chests, signs, beds, banners and other blocks with their own renderer are drawn turned.
+- Data pack tags for other mods: `galaxy_gravity:turns_on_planets` (always turn) and
+  `galaxy_gravity:stays_upright` (never turn).
+
+### Known limits
+- Powered, detector and activator rails and pointed dripstone can't be placed on a planet's
+  side yet, and hanging signs may hang oddly there. Minecarts don't ride on side rails.
+- A note block's sound still comes from the block under it in the world, not on its side.
+- Redstone between turned blocks and wires is only partly turned.
+
+## 0.5.2
+
+### Added
+- Saplings can be planted on every side of a planet, and grow their tree along that side
+  (the same tree shapes as the planets' own trees, in the sapling's wood).
+- Torches, ladders, lanterns, buttons and levers placed while standing on a planet's side are
+  placed as you see them: a torch on the ground stands up from the ground, one on a wall
+  sticks out of the wall. They pop off when the block holding them goes, like upright ones.
+  Blocks you placed before this version keep their old (world-up) placement.
+
+### Fixed
+- The full charged jump did nothing on planet sides when looking slightly down: crouching's
+  "don't walk off the edge" check looked for ground along world down and held the launch
+  back. It now checks along your own down, and never holds back a charged jump.
+
+### Changed
+- Charged jumps only charge at a planet's surface, under open space: not in mines, caves or
+  inside hollow planets.
+
+## 0.5.1
+
+Fixes from the first mob test. Install all three jars on the server and on your game.
+
+### Fixed
+- Endless fall underground: when your down switched near another face of the planet while
+  you were inside it, your game and the server could disagree about your down, and the server
+  kept sending you back in the air. The server now resends your gravity to your game when it
+  has to send you back several times in a row. Also, underground you now only switch to a
+  new down when there is open space over your head on that side.
+- Magma cubes and slimes jump along their own up on planet sides and inside hollow planets,
+  instead of hopping toward the world's sky.
+- Skeletons (and other mobs) on planet sides and in caves turn their head toward their target
+  in their own frame, so they aim at you; their arrows are aimed along their own up. Their
+  side-steps while shooting now work on every face.
+- Loot from a mob a player kills falls toward the killer's down, like mined blocks.
+
+### Changed
+- Ember and lava planets (with magma cubes and zombified piglins) are much rarer and never
+  the main kind of planet in a sector.
+- New planets get starting herds of animals about three times as often, so farm animals,
+  foxes and rabbits are easier to find on the matching planets.
+
+## 0.5.0
+
+Mobs live on the planets now. **Make a new world**: the new lighting only applies to newly
+generated planets.
+
+### Added
+- Light from space reaches every side of a planet, the sides and the underside as much as
+  the top. Inside a planet it is dark: caves, tunnels you dig and the inside of hollow planets
+  only get light that spreads in from an opening, fading by one each block like vanilla. Caves
+  are now pitch black away from torches and glow lichen.
+- Monsters spawn in dark places on every side of a planet, like in vanilla caves: zombies,
+  skeletons, spiders, creepers, endermen and witches (only endermen on Void planets, none on
+  mushroom planets). Space is always lit, so open ground stays safe.
+- Ember and lava planets also get zombified piglins and magma cubes, which, like in the
+  Nether, don't need darkness.
+- Animals spawn on every side of a planet, chosen by the kind of planet, as in the matching
+  vanilla biome: sheep, pigs, chickens, cows and horses on green planets; foxes, rabbits and
+  wolves on snowy ones; rabbits on dune planets; goats on rocky ones; armadillos on canyon
+  planets; mooshrooms on mushroom planets. New planets also start with a few herds.
+- Bats in planet caves; squid, dolphins, cod, tropical fish and pufferfish in planet seas.
+- `/galaxy light [pos]` shows the light at a block, whether space light reaches it directly,
+  and which mobs that planet can spawn.
+
+### Changed
+- Glow lichen in caves is much rarer (it used to light most of a cave), so caves are dark
+  enough for monsters.
+- A small planet near a player no longer collects every monster or animal allowed around
+  that player: spawning stops once 5 monsters (or 6 animals) are within 16 blocks.
+- Cave sounds and the vanilla game music play again in the galaxy.
+
 ## 0.4.0
 
 The overworld is now the galaxy. **Make a new world**: existing worlds keep their old terrain

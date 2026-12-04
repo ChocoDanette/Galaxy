@@ -118,6 +118,14 @@ public enum PlanetTheme {
         return this == VOID;
     }
 
+    /**
+     * Fiery, Nether-like kinds (Ember, lava): a third as common as other kinds and never a
+     * sector's favorite, so they stay a place you find now and then.
+     */
+    boolean isUncommon() {
+        return this == EMBER || this == LAVA;
+    }
+
     /** Whether planet grass and starblooms grow on this kind of planet. */
     boolean hasPlants() {
         return this == VERDANT || this == MOSSY || this == OCEAN;

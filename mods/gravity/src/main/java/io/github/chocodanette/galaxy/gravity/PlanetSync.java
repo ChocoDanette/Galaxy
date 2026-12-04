@@ -21,7 +21,7 @@ public final class PlanetSync {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar(GalaxyGravity.MODID).versioned("8");
+        var registrar = event.registrar(GalaxyGravity.MODID).versioned("9");
         registrar.playToClient(
                 SyncPlanetsPayload.TYPE,
                 SyncPlanetsPayload.STREAM_CODEC,
@@ -38,6 +38,10 @@ public final class PlanetSync {
                 FlightFrameUpdatePayload.TYPE,
                 FlightFrameUpdatePayload.STREAM_CODEC,
                 (payload, context) -> SpaceFlight.onFromServer(context.player().level(), payload));
+        registrar.playToClient(
+                PlayerFrameSyncPayload.TYPE,
+                PlayerFrameSyncPayload.STREAM_CODEC,
+                (payload, context) -> PlayerFrameSyncPayload.onFromServer(context.player(), payload));
     }
 
     /** Sends the planets of a dimension to everyone in it. Call after any change. */

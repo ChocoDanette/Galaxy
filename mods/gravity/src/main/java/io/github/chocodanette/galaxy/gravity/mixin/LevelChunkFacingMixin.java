@@ -21,7 +21,7 @@ public abstract class LevelChunkFacingMixin {
     @Inject(method = "setBlockState", at = @At("RETURN"))
     private void galaxy$forgetTurn(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {
         LevelChunk self = (LevelChunk) (Object) this;
-        if (cir.getReturnValue() == null || !BlockFacings.hasAny(self) || state.is(PlanetBlockUp.FACES_PLANET)) {
+        if (cir.getReturnValue() == null || !BlockFacings.hasAny(self) || PlanetBlockUp.canTurn(state)) {
             return;
         }
         if (BlockFacings.get(self.getLevel(), pos) != null) {
