@@ -74,6 +74,11 @@ already generated in their overworld.
   worked.
 - Leaves of generated trees now fall apart after the trunk is cut, like in vanilla. Before,
   they stayed forever.
+- Water no longer pours off planets into space. A planet's gravity used to switch on only when
+  a player came within about 190 blocks, but its chunks could already be loaded (and its water
+  flowing) from farther away, so the water fell "down" in world terms. Now a planet gets its
+  gravity as soon as any of its chunks loads, and keeps it while any of them stays loaded.
+  This also keeps plants and fire on far planets from breaking for the same reason.
 
 ### Removed
 - The message "This portal leads nowhere out here": portals lead somewhere again.
