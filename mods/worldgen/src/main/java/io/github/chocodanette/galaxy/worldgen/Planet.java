@@ -232,6 +232,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
 
         // 0 just under the soil, 1 at the very center.
+        if (inner > 0.7 && hasObsidianHeart()) {
+            return Material.HEART;
+        }
         Material rock = inner > 0.7 ? Material.CORE : inner > 0.4 ? Material.DEEP : Material.STONE;
         Material.Ore ore = oreAt(x, y, z, inner);
         return ore == null ? rock : Material.ore(ore, rock != Material.STONE);
@@ -446,6 +449,101 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     }
 
     // ---------------------------------------------------------------- trees
+
+    // ---------------------------------------------------------------- obsidian and lava (for nether portals)
+
+    /** Share of rocky and canyon planets with an obsidian heart. */
+    static final double OBSIDIAN_HEART_CHANCE = 0.5;
+    /** Share of big enough dune planets with a small lava lake on top. */
+    static final double LAVA_LAKE_CHANCE = 0.4;
+    /** Smallest dune planet (half size or radius) with room for a lava lake beside its landing spot. */
+    static final double MIN_LAVA_LAKE_RADIUS = 12.0;
+    /** How far the lava lake's middle is from the top middle of the planet, along the ground. */
+    static final double LAVA_LAKE_OFFSET = 6.0;
+
+    private static boolean isSolidShape(GravityField.Shape shape) {
+        return shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.CUBE
+                || shape == GravityField.Shape.ROUNDED_CUBE;
+    }
+
+    /**
+     * Whether this planet's core is obsidian instead of its usual rock: half of the rocky and
+     * canyon planets. The overworld has no Nether planets any more, so this is where obsidian
+     * for nether portals comes from (with a diamond pickaxe).
+     */
+    public boolean hasObsidianHeart() {
+        return (theme == PlanetTheme.ROCKY || theme == PlanetTheme.CANYON) && isSolidShape(shape) && radius >= 8.0
+                && Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < OBSIDIAN_HEART_CHANCE;
+    }
+
+    /**
+     * A small lava lake sunk into the top of a dune planet, a few blocks from its landing spot.
+     * The lava fills the blocks at {@code level} and just under it, in a round pool.
+     */
+    public record LavaLake(int x, int z, int level, int radius) {
+        boolean covers(int px, int pz) {
+            int dx = px - x;
+            int dz = pz - z;
+            return dx * dx + dz * dz <= radius * radius + 1;
+        }
+    }
+
+    private static final Map<Planet, java.util.Optional<LavaLake>> LAKE_CACHE = new ConcurrentHashMap<>();
+
+    /** This planet's lava lake, or null for none. Only some big dune planets have one. */
+    public LavaLake lavaLake() {
+        if (theme != PlanetTheme.DUNE || isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS
+                || Hashing.unit(seed ^ 0x1A7A1A7AL, 0, 0, 0) >= LAVA_LAKE_CHANCE) {
+            return null;
+        }
+        java.util.Optional<LavaLake> cached = LAKE_CACHE.get(this);
+        if (cached == null) {
+            if (LAKE_CACHE.size() > TREE_CACHE_LIMIT) {
+                LAKE_CACHE.clear();
+            }
+            cached = java.util.Optional.ofNullable(findLavaLake());
+            LAKE_CACHE.put(this, cached);
+        }
+        return cached.orElse(null);
+    }
+
+    /**
+     * Where the lake goes: a spot on the top face, with ground at least as high as the lava all
+     * around it, so the lava stays in its pool. Null when the top is too bumpy there.
+     */
+    private LavaLake findLavaLake() {
+        double angle = Hashing.unit(seed ^ 0x1A7EA4C3L, 0, 0, 0) * Math.PI * 2.0;
+        int x = (int) Math.floor(center.x + Math.cos(angle) * LAVA_LAKE_OFFSET);
+        int z = (int) Math.floor(center.z + Math.sin(angle) * LAVA_LAKE_OFFSET);
+        int lakeRadius = radius >= 16 ? 3 : 2;
+        int top = topY(x, z);
+        if (top == Integer.MIN_VALUE) {
+            return null;
+        }
+        int level = top - 1;
+        for (int dx = -lakeRadius - 1; dx <= lakeRadius + 1; dx++) {
+            for (int dz = -lakeRadius - 1; dz <= lakeRadius + 1; dz++) {
+                int columnTop = topY(x + dx, z + dz);
+                if (columnTop == Integer.MIN_VALUE || columnTop < level
+                        || upAt(x + dx, columnTop + 1, z + dz) != Direction.UP) {
+                    return null;
+                }
+            }
+        }
+        return new LavaLake(x, z, level, lakeRadius);
+    }
+
+    /** Whether this block is lava of the planet's lava lake. */
+    public boolean lavaAt(int x, int y, int z) {
+        LavaLake lake = lavaLake();
+        return lake != null && (y == lake.level() || y == lake.level() - 1) && lake.covers(x, z);
+    }
+
+    /** Whether this block is kept open above the lava lake (ground dug away over the pool). */
+    public boolean overLavaAt(int x, int y, int z) {
+        LavaLake lake = lavaLake();
+        return lake != null && y > lake.level() && lake.covers(x, z);
+    }
 
     /** One block of a tree. */
     public record TreeBlock(int x, int y, int z, Trees.Part part, Trees.Style style, Direction up) {

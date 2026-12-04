@@ -174,6 +174,64 @@ class RealmsTest {
         }
     }
 
+    @Test
+    void theOverworldHasObsidianHeartsAndLavaLakes() {
+        int hearts = 0;
+        int lakes = 0;
+        for (int area = 1; area <= 3; area++) {
+            for (Planet p : planetsOf(galaxy(Realm.OVERWORLD), area)) {
+                if (p.hasObsidianHeart()) {
+                    hearts++;
+                    if (area == 1 && hearts < 3) {
+                        System.out.println("OBSIDIAN HEART at " + p.center());
+                    }
+                    Vec3 c = p.center();
+                    assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x), (int) Math.floor(c.y),
+                            (int) Math.floor(c.z)), "no obsidian at the heart of " + p);
+                }
+                Planet.LavaLake lake = p.lavaLake();
+                if (lake == null) {
+                    continue;
+                }
+                lakes++;
+                if (area == 1) {
+                    System.out.println("LAVA LAKE at " + lake.x() + " " + lake.level() + " " + lake.z());
+                }
+                assertEquals(PlanetTheme.DUNE, p.theme());
+                // The pool holds: every lava block has lava or ground beside and under it.
+                for (int x = lake.x() - 4; x <= lake.x() + 4; x++) {
+                    for (int z = lake.z() - 4; z <= lake.z() + 4; z++) {
+                        for (int y = lake.level() - 1; y <= lake.level(); y++) {
+                            if (!p.lavaAt(x, y, z)) {
+                                continue;
+                            }
+                            int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}};
+                            for (int[] d : sides) {
+                                int nx = x + d[0];
+                                int ny = y + d[1];
+                                int nz = z + d[2];
+                                assertTrue(p.lavaAt(nx, ny, nz)
+                                        || (p.materialAt(nx, ny, nz) != null && !p.overLavaAt(nx, ny, nz)),
+                                        "lava leaks out of the lake at " + nx + " " + ny + " " + nz);
+                            }
+                        }
+                    }
+                }
+                Vec3 spot = p.landingSpot();
+                assertTrue(!p.lavaAt((int) Math.floor(spot.x), (int) Math.floor(spot.y) - 1, (int) Math.floor(spot.z)),
+                        "landing spot over lava");
+            }
+        }
+        System.out.println("OBSIDIAN HEARTS " + hearts + " LAVA LAKES " + lakes);
+        assertTrue(hearts >= 10, "only " + hearts + " obsidian hearts");
+        assertTrue(lakes >= 3, "only " + lakes + " lava lakes");
+        for (Realm realm : new Realm[] {Realm.NETHER, Realm.END}) {
+            for (Planet p : planetsOf(galaxy(realm), 1)) {
+                assertTrue(!p.hasObsidianHeart() && p.lavaLake() == null);
+            }
+        }
+    }
+
     /** Prints where to find shrines and gates, for testing on a server with this seed. */
     @Test
     void printShrines() {

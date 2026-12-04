@@ -31,7 +31,8 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  *                       "ocean" an island sea planet, "lava" a lava planet and
  *                       "water" a deep water planet and "giant" a giant planet;
  *                       "gate" an End gate (overworld), "crimson", "warped" and "soul"
- *                       Nether planets, "chorus" an End chorus planet. Only planets of
+ *                       Nether planets, "chorus" an End chorus planet, "obsidian" a planet
+ *                       with an obsidian heart; "lava" also finds dune planets' lava lakes. Only planets of
  *                       the dimension you're in are found.
  * </pre>
  */
@@ -69,6 +70,7 @@ public final class GalaxyCommands {
                         .then(Commands.literal("warped").executes(ctx -> find(ctx, "warped")))
                         .then(Commands.literal("soul").executes(ctx -> find(ctx, "soul")))
                         .then(Commands.literal("gate").executes(ctx -> find(ctx, "gate")))
+                        .then(Commands.literal("obsidian").executes(ctx -> find(ctx, "obsidian")))
                         .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
                         .then(Commands.literal("lava").executes(ctx -> find(ctx, "lava")))
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
@@ -97,7 +99,8 @@ public final class GalaxyCommands {
             case "soul" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.SOUL);
             case "gate" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.GATE);
             case "ocean" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.OCEAN && p.hasSea());
-            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea());
+            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea() || p.lavaLake() != null);
+            case "obsidian" -> cell.stream().anyMatch(Planet::hasObsidianHeart);
             case "water" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WATER && p.hasSea());
             case "giant" -> cell.stream().anyMatch(Planet::isGiant);
             default -> cell.stream().anyMatch(p -> !p.trees().isEmpty());
@@ -133,7 +136,9 @@ public final class GalaxyCommands {
                             .findFirst().orElseThrow();
                     case "void", "chorus", "crimson", "warped", "soul" -> cell.stream()
                             .filter(p -> p.theme().displayName().equals(kind)).findFirst().orElseThrow();
-                    case "ocean", "lava", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
+                    case "lava" -> cell.stream().filter(p -> p.hasSea() || p.lavaLake() != null).findFirst().orElseThrow();
+                    case "obsidian" -> cell.stream().filter(Planet::hasObsidianHeart).findFirst().orElseThrow();
+                    case "ocean", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
                     default -> cell.get(0);
                 };
                 double distance = planet.center().distanceToSqr(player.position());

@@ -240,6 +240,7 @@ public enum PlanetTheme {
             case DEEP -> deep.get();
             case CORE -> core.get();
             case GLOW -> Blocks.SHROOMLIGHT;
+            case HEART -> Blocks.OBSIDIAN;
             case SEABED -> seabed != null ? seabed.get() : top.get();
             case SEABED_PATCH -> seabedPatch != null ? seabedPatch.get() : top.get();
             default -> material.ore().block(material.isDeepOre());

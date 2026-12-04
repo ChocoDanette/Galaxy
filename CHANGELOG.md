@@ -34,8 +34,13 @@ already generated in their overworld.
   of ender flies toward the nearest gate (within about 1,150 blocks).
 - The End portal takes you to the top of the End's middle planet. A return portal sits five
   blocks away: jump in to go home to your bed or the world spawn (no end poem).
+- Obsidian and lava in the overworld, so you can build your first nether portal: half of the
+  big rocky and canyon planets have an obsidian heart (mine it with a diamond pickaxe), and
+  some big dune planets have a small lava lake on top, a few blocks from where you land (pour
+  water on it for obsidian, like in vanilla).
 - `/galaxy find` works in all three dimensions and only finds planets of the one you're in.
-  New kinds: `gate`, `crimson`, `warped`, `soul` and `chorus`.
+  New kinds: `gate`, `crimson`, `warped`, `soul`, `chorus` and `obsidian`; `lava` also finds
+  dune planets with a lava lake.
 
 ### Changed
 - Ember, lava and Void planets no longer appear in the overworld.
