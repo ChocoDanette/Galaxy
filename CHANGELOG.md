@@ -64,8 +64,8 @@ already generated in their overworld.
 - Verdant planets are now the most common kind. Mossy, ocean and water planets are rarer.
 
 ### Not reproduced
-- Items that couldn't be picked up on one planet face: a test player picked up dropped and
-  mined items on all 6 faces just like on the top face.
+- Items that couldn't be picked up on one planet face: not reproduced by a test player on
+  all 6 faces, or in game on 0.6.3. Report it again if it comes back.
 
 ## 0.6.2
 
