@@ -101,7 +101,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * Safe to call from several threads at once.
      */
     public Material materialAt(int x, int y, int z) {
-        return materialAt(x, y, z, true);
+        Material material = materialAt(x, y, z, true);
+        if (material == null && hasLakes() && lakes().dams().contains(net.minecraft.core.BlockPos.asLong(x, y, z))) {
+            return Material.TOP;
+        }
+        return material;
     }
 
     private Material materialAt(int x, int y, int z, boolean carve) {
@@ -417,8 +421,86 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (!hasWater()) {
             return false;
         }
+        if (hasLakes()) {
+            return lakeWater().contains(net.minecraft.core.BlockPos.asLong(x, y, z));
+        }
+        return rawLiquidAt(x, y, z);
+    }
+
+    /** Below the sea's or lakes' surface and outside the ground. */
+    private boolean rawLiquidAt(int x, int y, int z) {
         double gap = seaGap(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z);
         return gap > 0 && materialAt(x, y, z, false) == null;
+    }
+
+    /** A planet's lake water and the dams that keep it in. */
+    private record Lakes(it.unimi.dsi.fastutil.longs.LongOpenHashSet water, it.unimi.dsi.fastutil.longs.LongOpenHashSet dams) {
+    }
+
+    private static final Map<Planet, Lakes> LAKES = new ConcurrentHashMap<>();
+
+    private it.unimi.dsi.fastutil.longs.LongOpenHashSet lakeWater() {
+        return lakes().water();
+    }
+
+    /**
+     * Every water block of this planet's lakes, and the dams around them. Where the ground
+     * curves away under a lake (over a rounded edge), the water would pour off into space, so
+     * each spot where a lake block has no ground or water under it or beside it (seen with the
+     * planet's "down" there, the way the water flows) gets a block of ground: a little grassy
+     * rim along the lake's edge.
+     */
+    private Lakes lakes() {
+        Lakes cached = LAKES.get(this);
+        if (cached != null) {
+            return cached;
+        }
+        Lakes found = findLakes();
+        if (LAKES.size() > TREE_CACHE_LIMIT) {
+            LAKES.clear();
+        }
+        LAKES.put(this, found);
+        return found;
+    }
+
+    private Lakes findLakes() {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet water = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        double deepest = bumpiness * radius * 3.0 + 4.0;
+        int reach = (int) Math.ceil(extent()) + 1;
+        int cx = (int) Math.floor(center.x);
+        int cy = (int) Math.floor(center.y);
+        int cz = (int) Math.floor(center.z);
+        for (int x = cx - reach; x <= cx + reach; x++) {
+            for (int y = cy - reach; y <= cy + reach; y++) {
+                for (int z = cz - reach; z <= cz + reach; z++) {
+                    double gap = seaGap(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z);
+                    if (gap > 0 && gap <= deepest && materialAt(x, y, z, false) == null) {
+                        water.add(net.minecraft.core.BlockPos.asLong(x, y, z));
+                    }
+                }
+            }
+        }
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet dams = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (it.unimi.dsi.fastutil.longs.LongIterator it = water.iterator(); it.hasNext();) {
+            long key = it.nextLong();
+            int x = net.minecraft.core.BlockPos.getX(key);
+            int y = net.minecraft.core.BlockPos.getY(key);
+            int z = net.minecraft.core.BlockPos.getZ(key);
+            Direction up = upAt(x, y, z);
+            for (Direction side : Direction.values()) {
+                if (side == up) {
+                    continue;
+                }
+                int nx = x + side.getStepX();
+                int ny = y + side.getStepY();
+                int nz = z + side.getStepZ();
+                long next = net.minecraft.core.BlockPos.asLong(nx, ny, nz);
+                if (!water.contains(next) && materialAt(nx, ny, nz, true) == null) {
+                    dams.add(next);
+                }
+            }
+        }
+        return new Lakes(water, dams);
     }
 
     private Material seabedAt(int x, int y, int z) {
