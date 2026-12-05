@@ -24,10 +24,10 @@ jobs:
       - name: Build and test every mod
         run: ./gradlew build
 
-      - name: Gather all mod jars in one folder
+      - name: Gather the Gravity Isles jar (it holds every mod)
         run: |
           mkdir -p dist
-          cp mods/*/build/libs/*.jar dist/
+          cp mods/isles/build/libs/*.jar dist/
 
       - name: Upload mod jars
         uses: actions/upload-artifact@v4

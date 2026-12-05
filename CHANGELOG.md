@@ -1,7 +1,22 @@
 # Changelog
 
-All mods (Core, Gravity, Galaxy Generation) share one version number and are
-released together. Install all jars of the same version on both the server and the client.
+From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
+`gravity_isles-<version>.jar`, which holds every part (Core, Planet Gravity, Galaxy
+Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
+came as three separate jars of the same version.
+
+## 0.7.1
+
+### Changed
+- The mod is now called Gravity Isles and ships as a single jar, `gravity_isles-0.7.1.jar`.
+  It carries Core, Planet Gravity and Galaxy Generation inside it, and NeoForge loads them
+  from there. **Remove the old `galaxy_core`, `galaxy_gravity` and `galaxy_worldgen` jars**
+  from your mods folders (server and client) before adding it.
+- The parts show in the mods list as Gravity Isles Core, Gravity Isles Planet Gravity and
+  Gravity Isles Galaxy Generation. Their internal ids are unchanged, so existing worlds,
+  configs and data packs keep working.
+- Nothing plays differently. Checked by starting a dedicated server with only the new jar: all
+  four mods loaded, and the spawn planet and galaxy were generated as before.
 
 ## 0.7.0
 

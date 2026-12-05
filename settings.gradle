@@ -18,3 +18,7 @@ include 'worldgen'
 project(':core').projectDir = file('mods/core')
 project(':gravity').projectDir = file('mods/gravity')
 project(':worldgen').projectDir = file('mods/worldgen')
+
+// The one jar players install: it bundles the three mods above.
+include 'isles'
+project(':isles').projectDir = file('mods/isles')
