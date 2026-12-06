@@ -5,6 +5,31 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.3
+
+Second round of fixes from the multiplayer test. Bedrock and chorus changes apply to
+planets generated after updating (new chunks or a new world).
+
+### Changed
+- Every planet has a bedrock block at its exact center now, hollow ones and donuts too.
+- The spawn planet follows the same rules as any planet again, except two: it is a giant
+  rounded-cube Verdant planet, and you land in a clear spot without trees. So it can have
+  a pond or wet valleys like other Verdant planets.
+- Item pickup is back to its normal reach (the wider reach from 0.7.2 is gone).
+- Loot from mobs falls along the killer's down again, for all mobs. Once a drop leaves the
+  ground it was meant for (falls off the side of a small planet), it follows the planet's
+  gravity instead of falling forever into space.
+- Chorus plants grow on every side of End planets, not only on top.
+
+### Fixed
+- Real cause of items you couldn't pick up: the server's copy of a player on a planet's side
+  still fell along world down between moves, so the server often thought you weren't
+  standing on the ground and missed items at your feet. The server now uses planet gravity
+  for players too. This can also have caused other odd things on side faces (mostly
+  anything that checks "is the player on the ground").
+- Endermen on planet sides got angry when you looked at their feet: the game looked for
+  their eyes along world up. It now uses their own up.
+
 ## 0.7.2
 
 Bug fixes from the first multiplayer test of Gravity Isles. The pond and center changes

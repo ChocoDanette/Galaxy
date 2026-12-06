@@ -270,6 +270,14 @@ public abstract class EntityMixin {
             // expect and lie flat on the face under you.
             // Mined items fall along the miner's down instead (see MinedItems).
             Direction cellDown = io.github.chocodanette.galaxy.gravity.MinedItems.downOf(self);
+            if (cellDown != null && itemPull.field().distanceToSurface(self.position())
+                    > io.github.chocodanette.galaxy.gravity.MinedItems.KEEP_DOWN_OUTSIDE) {
+                // Out in the open, past the planet's ground: the miner's or killer's down no
+                // longer holds, as for players leaving a mine. Loot from a mob on another side
+                // of a small planet used to fall along the killer's down forever, off the planet.
+                io.github.chocodanette.galaxy.gravity.MinedItems.release(self);
+                cellDown = null;
+            }
             if (cellDown == null) {
                 cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
                         BlockPos.containing(self.getBoundingBox().getCenter()));

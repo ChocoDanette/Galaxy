@@ -108,12 +108,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     }
 
     /**
-     * Whether this is the block at the very middle of a solid planet, which is bedrock so
-     * players digging in know they reached the center.
+     * Whether this is the block at the very middle of a planet, which is bedrock on every
+     * planet (in a hollow planet's little sun, floating in a donut's hole) so players know
+     * where the center is.
      */
     public boolean isCenterBlock(int x, int y, int z) {
-        return (isSolidShape(shape) || shape == GravityField.Shape.PLATE)
-                && x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
+        return x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
     }
 
     private Material materialAt(int x, int y, int z, boolean carve) {
@@ -389,10 +389,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * sea (verdant planets). Same rules as a sea for which planets can hold one.
      */
     public boolean hasLakes() {
-        // Never on the spawn planet (Lucas asked for no pond there, 0.7.2).
         return theme.hasLakes() && !isGateway() && bumpiness > 0
-                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE)
-                && !GalaxyLayout.isArrival(this);
+                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
     }
 
     /** Whether open water or lava lies outside the ground somewhere (a sea or lakes). */
@@ -543,8 +541,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         } else {
             return null;
         }
-        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS
-                || (water && GalaxyLayout.isArrival(this))) {
+        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
             return null;
         }
         double chance = water ? POND_CHANCE : LAVA_LAKE_CHANCE;
@@ -829,7 +826,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             for (int k = 0; k <= far; k++) {
                 int[] at = along(ux, uy, uz, k);
                 Material m = materialAt(at[0], at[1], at[2]);
-                if (m != null && m != Material.GLOW) {
+                if (m != null && m != Material.GLOW && m != Material.CENTER) {
                     return at;
                 }
             }

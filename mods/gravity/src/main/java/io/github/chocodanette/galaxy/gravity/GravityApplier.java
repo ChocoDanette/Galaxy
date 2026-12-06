@@ -22,6 +22,12 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * off with an attribute modifier and replaced by a pull toward the planet. Each entity is handled on the side that owns its
  * movement: the server for mobs, the player's own client for players. That way both sides
  * agree in multiplayer without fighting over the entity's position.
+ *
+ * The server also keeps its own copy of each player in step every tick between the moves
+ * the player's game sends (as vanilla does, with vanilla gravity). That copy gets the planet
+ * pull too: with vanilla gravity it fell along world down every tick, away from the ground
+ * on a planet's underside or along a side, so the server thought the player was in the air
+ * and looked for items to pick up where the player wasn't.
  */
 public final class GravityApplier {
     private static final Identifier NO_VANILLA_GRAVITY =
@@ -51,7 +57,8 @@ public final class GravityApplier {
     }
 
     private static void onEntityTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof LivingEntity entity) || !entity.isLocalInstanceAuthoritative()) {
+        if (!(event.getEntity() instanceof LivingEntity entity) || !entity.isLocalInstanceAuthoritative()
+                && !(entity instanceof net.minecraft.server.level.ServerPlayer)) {
             return;
         }
         AttributeInstance gravity = entity.getAttribute(Attributes.GRAVITY);

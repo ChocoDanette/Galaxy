@@ -347,7 +347,7 @@ class RealmsTest {
         assertTrue(average > 0.08 && average < 0.45, "lake share " + average);
         Planet home = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD));
         assertEquals(GravityField.Shape.ROUNDED_CUBE, home.shape());
-        assertTrue(!home.hasLakes() && home.pond() == null, "spawn planet has water");
+        assertTrue(home.hasLakes());
         Vec3 spot = home.landingSpot();
         assertTrue(!home.liquidAt((int) Math.floor(spot.x), (int) Math.floor(spot.y), (int) Math.floor(spot.z)), "spawn in a lake");
     }
