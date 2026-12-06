@@ -1,6 +1,6 @@
-# Galaxy
+# Gravity Isles
 
-Galaxy (working title) is a multiplayer survival and exploration modpack for **Minecraft 26.3 on NeoForge**. The overworld is replaced by an endless galaxy: space full of small planets with their own gravity, where players start on a planet and gather resources to survive.
+Gravity Isles is a multiplayer survival and exploration modpack for **Minecraft 26.3 on NeoForge**. The overworld is replaced by an endless galaxy: space full of small planets with their own gravity, where players start on a planet and gather resources to survive.
 
 ## Repository layout
 
@@ -11,6 +11,7 @@ Every mod in the pack is its own Gradle project under `mods/`. They share one bu
 | `mods/core` | `galaxy_core` | Shared code: ids, networking and save data used by the other mods |
 | `mods/gravity` | `galaxy_gravity` | Planet gravity that pulls toward a planet's center |
 | `mods/worldgen` | `galaxy_worldgen` | Galaxy Generation: turns the overworld into the galaxy and generates its planets |
+| `mods/isles` | `gravity_isles` | The one jar players install: it carries the three mods above inside it (NeoForge "jar in jar") |
 
 Planned next: Survival, Creatures.
 
@@ -25,7 +26,7 @@ Planned next: Survival, Creatures.
 ./gradlew build
 ```
 
-Each mod's jar lands in `mods/<mod>/build/libs/`. GitHub Actions builds every mod on each push and pull request and uploads the jars as a `mod-jars` artifact.
+The jar to install is `mods/isles/build/libs/gravity_isles-<version>.jar`: it holds every mod. Each part's own jar also lands in `mods/<mod>/build/libs/`. GitHub Actions builds on each push and pull request and uploads the Gravity Isles jar as a `mod-jars` artifact.
 
 Run one mod in a dev client or server:
 
@@ -37,7 +38,7 @@ Run one mod in a dev client or server:
 ## Testing in a CurseForge instance
 
 1. In CurseForge, create a custom profile for Minecraft 26.3 with NeoForge 26.3.0.115 or newer.
-2. Build, then copy the jar of the mod you are testing **and `galaxy_core`** into the profile's `mods` folder.
+2. Build, then copy `gravity_isles-<version>.jar` into the profile's `mods` folder.
 3. To test multiplayer, run `./gradlew :<mod>:runServer` and join `localhost` from the instance, or put the same jars on a dedicated server.
 
 ## Trying planet gravity

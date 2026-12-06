@@ -1,7 +1,107 @@
 # Changelog
 
-All mods (Core, Gravity, Galaxy Generation) share one version number and are
-released together. Install all jars of the same version on both the server and the client.
+From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
+`gravity_isles-<version>.jar`, which holds every part (Core, Planet Gravity, Galaxy
+Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
+came as three separate jars of the same version.
+
+## 0.7.5
+
+Third round of fixes from the multiplayer test.
+
+### Fixed
+- Digging out of a planet through a tunnel could still leave you tilted halfway between two
+  sides, with your head in the tunnel wall (which hurt). Gravity used to start turning to the
+  new side, find no room for your body, and stop halfway. Now the turn only starts when your
+  body fits standing on the new side; until then body, view and gravity all stay on the old
+  side.
+- Loot from mobs on a planet's side fell through the planet and came out on the far side.
+  Vanilla drops loot at the mob's feet, which on a side face is half inside the ground, and
+  an item inside blocks moves through them. Loot now starts just above the mob's feet along
+  its own up (all mobs).
+- Items on a planet's side crept toward world up. Vanilla gives drops a small hop along world
+  up and bounces them along world y when they touch the ground. Drops from broken blocks and
+  mobs now hop along their own up, and items on any side slow down, rest and bounce along
+  the planet's down. Checked on a test server: drops on a side face stay put.
+- No more weather in space (overworld galaxy, Nether, End). There is no day cycle, but the
+  weather cycle kept running: rain and storms dim sky light and hide the stars, so planets went
+  darker and brighter every so often, like a day/night cycle. It also rained along world down.
+
+## 0.7.4
+
+### Changed
+- Donut planets have no bedrock in their middle any more (it floated in the hole). Every
+  other planet keeps its center bedrock.
+
+## 0.7.3
+
+Second round of fixes from the multiplayer test. Bedrock and chorus changes apply to
+planets generated after updating (new chunks or a new world).
+
+### Changed
+- Every planet has a bedrock block at its exact center now, hollow ones and donuts too
+  (donuts dropped again in 0.7.4).
+- The spawn planet follows the same rules as any planet again, except two: it is a giant
+  rounded-cube Verdant planet, and you land in a clear spot without trees. So it can have
+  a pond or wet valleys like other Verdant planets.
+- Item pickup is back to its normal reach (the wider reach from 0.7.2 is gone).
+- Loot from mobs falls along the killer's down again, for all mobs. Once a drop leaves the
+  ground it was meant for (falls off the side of a small planet), it follows the planet's
+  gravity instead of falling forever into space.
+- Chorus plants grow on every side of End planets, not only on top.
+
+### Fixed
+- Real cause of items you couldn't pick up: the server's copy of a player on a planet's side
+  still fell along world down between moves, so the server often thought you weren't
+  standing on the ground and missed items at your feet. The server now uses planet gravity
+  for players too. This can also have caused other odd things on side faces (mostly
+  anything that checks "is the player on the ground").
+- Endermen on planet sides got angry when you looked at their feet: the game looked for
+  their eyes along world up. It now uses their own up.
+
+## 0.7.2
+
+Bug fixes from the first multiplayer test of Gravity Isles. The pond and center changes
+apply to planets generated after updating (new chunks or a new world).
+
+### Changed
+- The spawn planet has no pond and no water in its valleys any more.
+- Every solid planet (ball, cube, rounded cube, plate) has a bedrock block at its exact
+  center, so you know when you've dug to the middle.
+- Sneaking into a one-block gap no longer drops you to crawling, so you can't slip into 1x1
+  holes in walls (as in vanilla). You still get up from crawling as before.
+- Picking up items on planets reaches 1 block in every direction (it was half a block along
+  your up), so items at your feet are always in reach.
+
+### Fixed
+- Nether portals now remember which portal they lead to. A trip through a portal comes out
+  at the portal it was joined to before, both ways, instead of building a new portal next to
+  the planet. Before building a new one, it also looks for a portal already standing on the
+  planet it would build on. Checked on a test server: an item sent to the Nether and back
+  came out at the portal it left from (vanilla would have built a new one).
+- Sneaking at the edge of a block no longer flickers: while you sneak on the ground,
+  gravity stays on the side you stand on instead of swinging to the next side and back.
+- Digging out of a planet could leave gravity pulling one way while your body stood
+  another, stuck between two directions. When there's no room to turn yet, gravity now
+  keeps pulling the way you stand.
+- Loot from mobs killed by a player falls onto the ground the mob stood on. It used to fall
+  along the killer's down, which threw it off small planets when the mob stood on another
+  side (Endermen in the Nether seemed to drop nothing).
+- The End's purple flashes no longer light some planet faces and not others: in a galaxy the
+  flash still shows in the sky but doesn't change block light.
+
+## 0.7.1
+
+### Changed
+- The mod is now called Gravity Isles and ships as a single jar, `gravity_isles-0.7.1.jar`.
+  It carries Core, Planet Gravity and Galaxy Generation inside it, and NeoForge loads them
+  from there. **Remove the old `galaxy_core`, `galaxy_gravity` and `galaxy_worldgen` jars**
+  from your mods folders (server and client) before adding it.
+- The parts show in the mods list as Gravity Isles Core, Gravity Isles Planet Gravity and
+  Gravity Isles Galaxy Generation. Their internal ids are unchanged, so existing worlds,
+  configs and data packs keep working.
+- Nothing plays differently. Checked by starting a dedicated server with only the new jar: all
+  four mods loaded, and the spawn planet and galaxy were generated as before.
 
 ## 0.7.0
 

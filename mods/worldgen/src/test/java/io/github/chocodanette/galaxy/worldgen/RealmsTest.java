@@ -187,7 +187,7 @@ class RealmsTest {
                         System.out.println("OBSIDIAN HEART at " + p.center());
                     }
                     Vec3 c = p.center();
-                    assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x), (int) Math.floor(c.y),
+                    assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x) + 1, (int) Math.floor(c.y),
                             (int) Math.floor(c.z)), "no obsidian at the heart of " + p);
                 }
                 Planet.Lake lake = p.lake();

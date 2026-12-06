@@ -101,7 +101,19 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * Safe to call from several threads at once.
      */
     public Material materialAt(int x, int y, int z) {
+        if (isCenterBlock(x, y, z)) {
+            return Material.CENTER;
+        }
         return materialAt(x, y, z, true);
+    }
+
+    /**
+     * Whether this is the block at the very middle of a planet, which is bedrock on every
+     * planet except donuts (in a hollow planet it sits inside the little sun) so players know
+     * where the center is. A donut's middle is its open hole, so it has none.
+     */
+    public boolean isCenterBlock(int x, int y, int z) {
+        return shape != GravityField.Shape.DONUT && x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
     }
 
     private Material materialAt(int x, int y, int z, boolean carve) {
@@ -814,7 +826,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             for (int k = 0; k <= far; k++) {
                 int[] at = along(ux, uy, uz, k);
                 Material m = materialAt(at[0], at[1], at[2]);
-                if (m != null && m != Material.GLOW) {
+                if (m != null && m != Material.GLOW && m != Material.CENTER) {
                     return at;
                 }
             }

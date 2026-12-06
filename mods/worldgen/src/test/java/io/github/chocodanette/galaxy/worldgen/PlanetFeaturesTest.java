@@ -126,7 +126,8 @@ class PlanetFeaturesTest {
         assertNotNull(hollow.materialAt((int) Math.ceil(inner) + 1, 100, 0));
         assertNull(hollow.materialAt(0, 100 + 20, 0));
         assertNull(hollow.materialAt(0, 100 - 20, 0));
-        assertEquals(Material.GLOW, hollow.materialAt(0, 100, 0), "the little sun in the middle");
+        assertEquals(Material.CENTER, hollow.materialAt(0, 100, 0), "bedrock in the middle of the sun");
+        assertEquals(Material.GLOW, hollow.materialAt(1, 100, 0), "the little sun in the middle");
 
         // The inner ground is grassy, and gravity there points out into it.
         int floor = (int) Math.floor(inner);

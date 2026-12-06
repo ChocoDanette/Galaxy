@@ -180,13 +180,30 @@ public final class GravityFrames {
         }
         updateLaunch(entity, world, frame);
         Vec3 up = upFor(entity, world, frame);
-        frame.setGravityDown(up.scale(-1));
         Direction axisBefore = boxAxis(frame);
+        if (Direction.getApproximateNearest(up.x, up.y, up.z) != axisBefore && !hasRoomToTurn(entity,
+                Direction.getApproximateNearest(up.x, up.y, up.z))) {
+            // No room to stand along the new up (in a tunnel just under another side of the
+            // planet): don't start the turn at all. Body, view and gravity all stay on the old
+            // side, and the turn happens once there's room. Starting it and stopping halfway left
+            // players tilted between two sides, with their head in the tunnel wall.
+            up = axisBefore.getUnitVec3();
+            if (frame.stepUp() != null) {
+                frame.setStepUp(axisBefore);
+            }
+        }
+        frame.setGravityDown(up.scale(-1));
         org.joml.Quaternionf before = frame.currentRotation();
         frame.tick(up, facing(entity, frame));
         if (boxAxis(frame) != axisBefore && !hasRoomToTurn(entity, boxAxis(frame))) {
-            // Turning now would push the hitbox into rock: wait until there's room.
+            // Turning now would push the hitbox into rock: wait until there's room. Gravity
+            // keeps pulling the way the body stands meanwhile, so it never pulls one way while
+            // you stand the other (that left players stuck between two downs digging out).
             frame.undoTurn();
+            frame.setGravityDown(axisBefore.getUnitVec3().scale(-1));
+            if (frame.stepUp() != null) {
+                frame.setStepUp(axisBefore);
+            }
         }
         if (!before.equals(frame.currentRotation(), 1.0E-6F) && frame.trueUp() == null) {
             // (With a view tilt, the tilt itself keeps the view still while the frame turns.)
@@ -518,6 +535,13 @@ public final class GravityFrames {
             if (GravityMath.governingField(world.fields(), entity.position()).isEmpty()) {
                 frame.setStepUp(null);
                 return planetUp;
+            }
+            if (entity instanceof net.minecraft.world.entity.player.Player player && player.isShiftKeyDown()
+                    && entity.onGround() && frame.stepUp() != null) {
+                // Sneaking holds you on the side you stand on, as it holds you on a block's
+                // edge: leaning out over an edge used to swing gravity to the next side and
+                // back again every few ticks, which made the view flicker.
+                return frame.stepUp().getUnitVec3();
             }
             Direction step = GravityMath.stepUp(planetUp, frame.stepUp());
             frame.setStepUp(step);

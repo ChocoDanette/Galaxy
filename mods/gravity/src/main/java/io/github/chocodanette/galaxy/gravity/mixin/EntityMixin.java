@@ -38,7 +38,12 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  * Everything here is skipped for upright entities, so vanilla behavior is unchanged off-planet.
  */
 @Mixin(Entity.class)
-public abstract class EntityMixin {
+public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravity.ItemPull {
+    @Override
+    public @org.jspecify.annotations.Nullable Vec3 galaxy$pullDown() {
+        return galaxy$itemPull == null ? null : galaxy$itemPull.down();
+    }
+
     @Shadow
     private EntityDimensions dimensions;
 
@@ -270,6 +275,14 @@ public abstract class EntityMixin {
             // expect and lie flat on the face under you.
             // Mined items fall along the miner's down instead (see MinedItems).
             Direction cellDown = io.github.chocodanette.galaxy.gravity.MinedItems.downOf(self);
+            if (cellDown != null && itemPull.field().distanceToSurface(self.position())
+                    > io.github.chocodanette.galaxy.gravity.MinedItems.KEEP_DOWN_OUTSIDE) {
+                // Out in the open, past the planet's ground: the miner's or killer's down no
+                // longer holds, as for players leaving a mine. Loot from a mob on another side
+                // of a small planet used to fall along the killer's down forever, off the planet.
+                io.github.chocodanette.galaxy.gravity.MinedItems.release(self);
+                cellDown = null;
+            }
             if (cellDown == null) {
                 cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
                         BlockPos.containing(self.getBoundingBox().getCenter()));
@@ -338,15 +351,7 @@ public abstract class EntityMixin {
         if (into > 0) {
             setDeltaMovement(getDeltaMovement().subtract(down.scale(into)));
         }
-        if (self instanceof ItemEntity) {
-            // Vanilla ground friction only slows world x and z, so on a planet's side an item
-            // would keep sliding along world y. Slow it along the face it lies on instead.
-            BlockPos under = BlockPos.containing(position().add(down.scale(0.5)));
-            float slip = self.level().getBlockState(under).getFriction(self.level(), under, self);
-            Vec3 movement = getDeltaMovement();
-            Vec3 along = movement.subtract(down.scale(movement.dot(down)));
-            setDeltaMovement(movement.subtract(along.scale(1.0 - slip)));
-        }
+        // (Items slow down along the face they lie on in ItemEntityMixin.)
         if (self instanceof FallingBlockEntity falling && self.level() instanceof ServerLevel level && falling.isAlive()) {
             BlockPos pos = BlockPos.containing(self.getBoundingBox().getCenter());
             BlockState state = falling.getBlockState();

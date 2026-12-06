@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.GravityField;
+import io.github.chocodanette.galaxy.gravity.TurnedAttach;
 
 /**
  * Small structures built on top of planets.
@@ -303,33 +304,68 @@ public final class Shrines {
     }
 
     /** Chorus plants on the top face of an End planet, grown the way the End grows them. */
+    /** How far around a chorus spot the planet's up must stay the same (so the plant never crosses a bevel). */
+    private static final int CHORUS_ROOM = 4;
+    /** How high a chorus plant can grow, for the same check. */
+    private static final int CHORUS_HEIGHT = 10;
+
+    /**
+     * Grows chorus plants on every side of an End planet. Each plant grows away from its own
+     * ground: the vanilla growth code runs turned (see {@code TurnedAttach.enter}), so its
+     * "above" and "north" follow the face it stands on. Spots near a bevel are skipped, so a
+     * whole plant always stands on one face.
+     */
     private static void growChorus(WorldGenLevel level, Planet planet, int minX, int minZ, int maxX, int maxZ) {
         BlockPos shrine = of(planet) != null ? platformCenter(planet) : null;
+        Vec3 center = planet.center();
+        int minY = Math.max(level.getMinY(), (int) Math.floor(center.y - planet.reach()));
+        int maxY = Math.min(level.getMaxY() - 1, (int) Math.ceil(center.y + planet.reach()));
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (Hashing.unit(planet.seed() ^ 0xC40205L, x, 0, z) >= planet.theme().chorusChance()) {
-                    continue;
+                for (int y = minY; y <= maxY; y++) {
+                    if (Hashing.unit(planet.seed() ^ 0xC40205L, x, y, z) >= planet.theme().chorusChance()) {
+                        continue;
+                    }
+                    BlockPos spot = new BlockPos(x, y, z);
+                    if (shrine != null && spot.distChessboard(shrine) <= HALF + 3) {
+                        continue;
+                    }
+                    Direction up = planet.upAt(x, y, z);
+                    if (isArrival(planet) && up == Direction.UP
+                            && Math.abs(x - center.x) <= 4 && Math.abs(z - center.z) <= 4) {
+                        // Where players arrive in the End stays clear.
+                        continue;
+                    }
+                    if (!level.getBlockState(spot).isAir() || !level.getBlockState(spot.relative(up.getOpposite())).is(Blocks.END_STONE)
+                            || !oneFace(planet, spot, up)) {
+                        continue;
+                    }
+                    RandomSource random = RandomSource.create(planet.seed() ^ ((long) x * 31L + z) ^ ((long) y << 40));
+                    Object running = TurnedAttach.enter(level, up.getOpposite());
+                    try {
+                        ChorusFlowerBlock.generatePlant(level, spot, random, 8);
+                    } finally {
+                        TurnedAttach.leave(running);
+                    }
                 }
-                if (shrine != null && Math.abs(x - shrine.getX()) <= HALF + 3 && Math.abs(z - shrine.getZ()) <= HALF + 3) {
-                    continue;
-                }
-                if (isArrival(planet) && Math.abs(x - planet.center().x) <= 4 && Math.abs(z - planet.center().z) <= 4) {
-                    // Where players arrive in the End stays clear.
-                    continue;
-                }
-                int top = planet.topY(x, z);
-                if (top == Integer.MIN_VALUE || planet.materialAt(x, top, z) != Material.TOP
-                        || planet.upAt(x, top + 1, z) != Direction.UP) {
-                    continue;
-                }
-                BlockPos spot = new BlockPos(x, top + 1, z);
-                if (!level.getBlockState(spot).isAir() || !level.getBlockState(spot.below()).is(Blocks.END_STONE)) {
-                    continue;
-                }
-                RandomSource random = RandomSource.create(planet.seed() ^ ((long) x * 31L + z));
-                ChorusFlowerBlock.generatePlant(level, spot, random, 8);
             }
         }
+    }
+
+    /** True when the planet's up is the same all around (and above) a spot, so a plant there stays on one face. */
+    private static boolean oneFace(Planet planet, BlockPos spot, Direction up) {
+        for (Direction side : Direction.values()) {
+            if (side.getAxis() == up.getAxis()) {
+                continue;
+            }
+            for (int h : new int[] {0, CHORUS_HEIGHT}) {
+                BlockPos check = spot.relative(side, CHORUS_ROOM).relative(up, h);
+                if (planet.upAt(check.getX(), check.getY(), check.getZ()) != up) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static void set(WorldGenLevel level, BlockPos pos, BlockState state) {

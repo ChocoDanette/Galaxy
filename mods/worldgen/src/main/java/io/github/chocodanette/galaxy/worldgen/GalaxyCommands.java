@@ -173,7 +173,7 @@ public final class GalaxyCommands {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         if (!SpawnPlanet.toSpawnPlanet(player)) {
             ctx.getSource().sendFailure(Component.literal(
-                    "The overworld has no planets. Is Galaxy Generation installed on the server, and was the world made with it?"));
+                    "The overworld has no planets. Is Gravity Isles installed on the server, and was the world made with it?"));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("Back on the spawn planet."), false);

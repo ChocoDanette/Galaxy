@@ -9,6 +9,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
@@ -53,6 +54,21 @@ public final class MinedItems {
      * a mob deep in a mine keeps its own down there, which may not be the planet's.
      */
     private static void onMobDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        LivingEntity victim = event.getEntity();
+        GravityFrame victimFrame = GravityFrames.tilted(victim);
+        if (victimFrame != null) {
+            // Vanilla drops loot at the mob's feet, with a little hop along world up. On a
+            // planet's side the feet touch the ground sideways, so half the item sat inside the
+            // ground, and an item inside blocks moves through them: it fell right through the
+            // planet and came out on the far side. Start it just above the feet, along the
+            // mob's own up, and hop the same way.
+            Direction up = GravityFrames.boxAxis(victimFrame);
+            for (ItemEntity item : event.getDrops()) {
+                Vec3 center = victim.position().add(up.getUnitVec3().scale(ITEM_LIFT));
+                item.setPos(center.subtract(0.0, item.getBbHeight() / 2.0, 0.0));
+                item.setDeltaMovement(turnToDown(item.getDeltaMovement(), up.getOpposite()));
+            }
+        }
         if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player killer)) {
             return;
         }
@@ -66,17 +82,55 @@ public final class MinedItems {
         }
     }
 
+    /** How far above a dead mob's feet (along its up) its loot starts: clear of the ground under it. */
+    private static final double ITEM_LIFT = 0.25;
+
+    /**
+     * A movement meant for world down (vanilla's little hop up, its sideways spread) turned to
+     * go the same way around another down.
+     */
+    public static Vec3 turnToDown(Vec3 movement, Direction down) {
+        if (down == Direction.DOWN) {
+            return movement;
+        }
+        org.joml.Vector3f turned = new org.joml.Quaternionf()
+                .rotationTo(new org.joml.Vector3f(0, -1, 0), down.getUnitVec3f())
+                .transform(new org.joml.Vector3f((float) movement.x, (float) movement.y, (float) movement.z));
+        return new Vec3(turned.x, turned.y, turned.z);
+    }
+
     private static void onDrops(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof LivingEntity breaker)) {
+        GravityWorld world = PlanetFluids.worldOf(event.getLevel());
+        if (world == null || world.fields().isEmpty()) {
             return;
         }
-        GravityFrame frame = GravityFrames.of(breaker);
-        if (frame == null || GravityFrames.worldFor(breaker).fields().isEmpty()) {
-            return;
+        Direction down = null;
+        if (event.getBreaker() instanceof LivingEntity breaker && GravityFrames.of(breaker) != null) {
+            down = GravityFrames.boxAxis(GravityFrames.of(breaker)).getOpposite();
+            for (ItemEntity item : event.getDrops()) {
+                item.setData(DOWN.get(), (byte) down.get3DDataValue());
+            }
         }
-        Direction down = GravityFrames.boxAxis(frame).getOpposite();
+        if (down == null) {
+            down = PlanetFluids.downAt(world, event.getPos());
+        }
+        // Vanilla gives drops a little hop along world up. Hop along the way they will fall
+        // instead: on a planet's side the hop sent them drifting off sideways.
         for (ItemEntity item : event.getDrops()) {
-            item.setData(DOWN.get(), (byte) down.get3DDataValue());
+            item.setDeltaMovement(turnToDown(item.getDeltaMovement(), down));
+        }
+    }
+
+    /**
+     * Past the planet's ground by more than this (blocks), an item falls the planet's way again
+     * (the same margin players get when they leave a mine).
+     */
+    public static final double KEEP_DOWN_OUTSIDE = 1.0;
+
+    /** The item falls along the planet's own down from now on. */
+    public static void release(Entity entity) {
+        if (!entity.level().isClientSide() && entity.hasData(DOWN.get())) {
+            entity.setData(DOWN.get(), (byte) -1);
         }
     }
 

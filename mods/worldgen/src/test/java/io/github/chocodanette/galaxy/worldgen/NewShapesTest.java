@@ -20,7 +20,7 @@ class NewShapesTest {
     void donutIsARingWithAHole() {
         // Radius 20.5, tube 7: solid within 7 blocks of a circle 13.5 blocks out.
         Planet donut = new Planet(8L, CENTER, 20.5, GravityField.Shape.DONUT, PlanetTheme.VERDANT, 0.0, 1.0);
-        assertNull(donut.materialAt(0, 100, 0), "the hole");
+        assertNull(donut.materialAt(0, 100, 0), "the hole (no bedrock in a donut)");
         assertNull(donut.materialAt(4, 100, 0), "the hole");
         assertNotNull(donut.materialAt(14, 100, 0));
         assertNotNull(donut.materialAt(0, 100, -14));
@@ -51,7 +51,8 @@ class NewShapesTest {
     void hollowCubeIsABoxShellWithHoles() {
         // Half size 20.5, shell 5 thick: open inside up to 15.5 from the middle.
         Planet box = new Planet(10L, CENTER, 20.5, GravityField.Shape.HOLLOW_CUBE, PlanetTheme.VERDANT, 0.0, 1.0);
-        assertEquals(Material.GLOW, box.materialAt(0, 100, 0), "the little sun");
+        assertEquals(Material.CENTER, box.materialAt(0, 100, 0), "bedrock in the middle of the sun");
+        assertEquals(Material.GLOW, box.materialAt(1, 100, 0), "the little sun");
         assertNull(box.materialAt(10, 100, 0));
         assertNotNull(box.materialAt(0, 100, 19));
         assertNull(box.materialAt(0, 100, 21));
