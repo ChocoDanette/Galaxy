@@ -145,8 +145,9 @@ class GalaxyLayoutTest {
         assertEquals(Material.SOIL, planet.materialAt(0, 113, 0));
         assertNull(planet.materialAt(0, 116, 0));
         assertNull(planet.materialAt(11, 111, 0));
-        Material center = planet.materialAt(0, 100, 0);
-        assertTrue(center == Material.CORE || center.ore() != null, "center is " + center);
+        assertEquals(Material.CENTER, planet.materialAt(0, 100, 0), "bedrock at the very center");
+        Material core = planet.materialAt(1, 100, 0);
+        assertTrue(core == Material.CORE || core.ore() != null, "core is " + core);
         assertEquals(115, planet.topY(0, 0));
     }
 

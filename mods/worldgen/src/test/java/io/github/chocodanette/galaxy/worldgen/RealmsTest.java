@@ -187,7 +187,7 @@ class RealmsTest {
                         System.out.println("OBSIDIAN HEART at " + p.center());
                     }
                     Vec3 c = p.center();
-                    assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x), (int) Math.floor(c.y),
+                    assertEquals(Material.HEART, p.materialAt((int) Math.floor(c.x) + 1, (int) Math.floor(c.y),
                             (int) Math.floor(c.z)), "no obsidian at the heart of " + p);
                 }
                 Planet.Lake lake = p.lake();
@@ -347,7 +347,7 @@ class RealmsTest {
         assertTrue(average > 0.08 && average < 0.45, "lake share " + average);
         Planet home = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD));
         assertEquals(GravityField.Shape.ROUNDED_CUBE, home.shape());
-        assertTrue(home.hasLakes());
+        assertTrue(!home.hasLakes() && home.pond() == null, "spawn planet has water");
         Vec3 spot = home.landingSpot();
         assertTrue(!home.liquidAt((int) Math.floor(spot.x), (int) Math.floor(spot.y), (int) Math.floor(spot.z)), "spawn in a lake");
     }

@@ -101,7 +101,19 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * Safe to call from several threads at once.
      */
     public Material materialAt(int x, int y, int z) {
+        if (isCenterBlock(x, y, z)) {
+            return Material.CENTER;
+        }
         return materialAt(x, y, z, true);
+    }
+
+    /**
+     * Whether this is the block at the very middle of a solid planet, which is bedrock so
+     * players digging in know they reached the center.
+     */
+    public boolean isCenterBlock(int x, int y, int z) {
+        return (isSolidShape(shape) || shape == GravityField.Shape.PLATE)
+                && x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
     }
 
     private Material materialAt(int x, int y, int z, boolean carve) {
@@ -377,8 +389,10 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * sea (verdant planets). Same rules as a sea for which planets can hold one.
      */
     public boolean hasLakes() {
+        // Never on the spawn planet (Lucas asked for no pond there, 0.7.2).
         return theme.hasLakes() && !isGateway() && bumpiness > 0
-                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
+                && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE)
+                && !GalaxyLayout.isArrival(this);
     }
 
     /** Whether open water or lava lies outside the ground somewhere (a sea or lakes). */
@@ -529,7 +543,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         } else {
             return null;
         }
-        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
+        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS
+                || (water && GalaxyLayout.isArrival(this))) {
             return null;
         }
         double chance = water ? POND_CHANCE : LAVA_LAKE_CHANCE;

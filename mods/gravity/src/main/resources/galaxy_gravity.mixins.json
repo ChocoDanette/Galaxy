@@ -72,6 +72,7 @@
     "client.CameraMixin",
     "client.ClientLevelMixin",
     "client.FluidRendererMixin",
+    "client.EndFlashLightMixin",
     "client.FreeParticleMixin",
     "client.FrustumMixin",
     "client.ItemEntityRendererMixin",

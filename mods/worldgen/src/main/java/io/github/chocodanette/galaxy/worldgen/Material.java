@@ -21,7 +21,9 @@ public enum Material {
     QUARTZ(Ore.QUARTZ, false), NETHER_GOLD(Ore.NETHER_GOLD, false), GLOWSTONE(Ore.GLOWSTONE, false),
     DEBRIS(Ore.DEBRIS, false),
     /** The obsidian heart some rocky and canyon planets have instead of their usual core. */
-    HEART;
+    HEART,
+    /** The bedrock block at the very middle of a solid planet. */
+    CENTER;
 
     private final Ore ore;
     private final boolean deepOre;

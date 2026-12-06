@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * Items from a block someone broke fall along that person's own down, not the planet's down
  * where the block was. Deep in a mine your down stays what it was when you went in, while the
  * planet's down can point sideways there, which sent the drops flying off along the tunnel.
- * Loot from mobs a player killed does the same. Drops nobody caused (explosions, mobs, blocks
+ * Loot from mobs a player killed falls along the mob's own down. Drops nobody caused (explosions, mobs, blocks
  * that pop off) keep the planet's down.
  *
  * The direction is kept on the item (saved, and sent to players so their game moves it the
@@ -49,15 +49,18 @@ public final class MinedItems {
     }
 
     /**
-     * Loot from a mob a player killed falls along the player's down too, like mined blocks:
-     * a mob deep in a mine keeps its own down there, which may not be the planet's.
+     * Loot from a mob a player killed falls along the mob's own down, onto the ground it stood
+     * on: a mob deep in a mine keeps its own down there, which may not be the planet's. (It
+     * used to follow the killer's down, which threw the loot off the planet whenever the mob
+     * stood on another side than the player, as Endermen often do on small Nether planets.)
      */
     private static void onMobDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
-        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player killer)) {
+        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player)) {
             return;
         }
-        GravityFrame frame = GravityFrames.of(killer);
-        if (frame == null || GravityFrames.worldFor(killer).fields().isEmpty()) {
+        LivingEntity victim = event.getEntity();
+        GravityFrame frame = GravityFrames.of(victim);
+        if (frame == null || frame.isFree() || GravityFrames.worldFor(victim).fields().isEmpty()) {
             return;
         }
         Direction down = GravityFrames.boxAxis(frame).getOpposite();

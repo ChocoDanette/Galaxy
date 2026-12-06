@@ -9,9 +9,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Crawling through tight tunnels on a planet: sneak into a gap one block tall and you drop to
- * crawling (the swimming pose on land, as under a trapdoor in the overworld). You get up again
- * as soon as there's room. Works along any "up", so side tunnels and ceilings work too.
+ * Getting up from crawling on a planet: you stand again as soon as there's room, along any
+ * "up", so side tunnels and ceilings work too. (Sneaking into a one block gap used to start
+ * crawling here; that was removed in 0.7.2.)
  *
  * Both the server and the player's game run this, from the same inputs, so they agree.
  */
@@ -42,16 +42,9 @@ public final class CaveMoves {
             }
             return;
         }
-        if (!player.isShiftKeyDown() || !player.onGround() || player.isInWater() || player.isPassenger()
-                || player.getAbilities().flying || player.getForcedPose() != null) {
-            return;
-        }
-        double yaw = Math.toRadians(player.getYRot());
-        Vec3 ahead = frame.toWorld(new Vec3(-Math.sin(yaw), 0, Math.cos(yaw))).scale(LOOK_AHEAD);
-        if (!fits(player, frame, Pose.CROUCHING, ahead) && fits(player, frame, Pose.SWIMMING, ahead)) {
-            player.setForcedPose(Pose.SWIMMING);
-            frame.setCrawling(true);
-        }
+        // Sneaking into a gap one block tall no longer drops you to crawling: it let players
+        // slip into 1x1 holes in walls, which vanilla doesn't allow (Lucas, 0.7.2). Crawling
+        // still starts the vanilla ways (a trapdoor closing over you, swimming out of water).
     }
 
     /** True if the player's hitbox for that pose, stood along their "up", fits at an offset. */

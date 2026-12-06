@@ -5,6 +5,37 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.2
+
+Bug fixes from the first multiplayer test of Gravity Isles. The pond and center changes
+apply to planets generated after updating (new chunks or a new world).
+
+### Changed
+- The spawn planet has no pond and no water in its valleys any more.
+- Every solid planet (ball, cube, rounded cube, plate) has a bedrock block at its exact
+  center, so you know when you've dug to the middle.
+- Sneaking into a one-block gap no longer drops you to crawling, so you can't slip into 1x1
+  holes in walls (as in vanilla). You still get up from crawling as before.
+- Picking up items on planets reaches 1 block in every direction (it was half a block along
+  your up), so items at your feet are always in reach.
+
+### Fixed
+- Nether portals now remember which portal they lead to. A trip through a portal comes out
+  at the portal it was joined to before, both ways, instead of building a new portal next to
+  the planet. Before building a new one, it also looks for a portal already standing on the
+  planet it would build on. Checked on a test server: an item sent to the Nether and back
+  came out at the portal it left from (vanilla would have built a new one).
+- Sneaking at the edge of a block no longer flickers: while you sneak on the ground,
+  gravity stays on the side you stand on instead of swinging to the next side and back.
+- Digging out of a planet could leave gravity pulling one way while your body stood
+  another, stuck between two directions. When there's no room to turn yet, gravity now
+  keeps pulling the way you stand.
+- Loot from mobs killed by a player falls onto the ground the mob stood on. It used to fall
+  along the killer's down, which threw it off small planets when the mob stood on another
+  side (Endermen in the Nether seemed to drop nothing).
+- The End's purple flashes no longer light some planet faces and not others: in a galaxy the
+  flash still shows in the sky but doesn't change block light.
+
 ## 0.7.1
 
 ### Changed
