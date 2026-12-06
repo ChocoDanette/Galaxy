@@ -109,11 +109,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
 
     /**
      * Whether this is the block at the very middle of a planet, which is bedrock on every
-     * planet (in a hollow planet's little sun, floating in a donut's hole) so players know
-     * where the center is.
+     * planet except donuts (in a hollow planet it sits inside the little sun) so players know
+     * where the center is. A donut's middle is its open hole, so it has none.
      */
     public boolean isCenterBlock(int x, int y, int z) {
-        return x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
+        return shape != GravityField.Shape.DONUT && x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
     }
 
     private Material materialAt(int x, int y, int z, boolean carve) {

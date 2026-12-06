@@ -20,8 +20,7 @@ class NewShapesTest {
     void donutIsARingWithAHole() {
         // Radius 20.5, tube 7: solid within 7 blocks of a circle 13.5 blocks out.
         Planet donut = new Planet(8L, CENTER, 20.5, GravityField.Shape.DONUT, PlanetTheme.VERDANT, 0.0, 1.0);
-        assertEquals(Material.CENTER, donut.materialAt(0, 100, 0), "the bedrock marking the middle");
-        assertNull(donut.materialAt(1, 100, 0), "the hole");
+        assertNull(donut.materialAt(0, 100, 0), "the hole (no bedrock in a donut)");
         assertNull(donut.materialAt(4, 100, 0), "the hole");
         assertNotNull(donut.materialAt(14, 100, 0));
         assertNotNull(donut.materialAt(0, 100, -14));

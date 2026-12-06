@@ -5,13 +5,20 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.4
+
+### Changed
+- Donut planets have no bedrock in their middle any more (it floated in the hole). Every
+  other planet keeps its center bedrock.
+
 ## 0.7.3
 
 Second round of fixes from the multiplayer test. Bedrock and chorus changes apply to
 planets generated after updating (new chunks or a new world).
 
 ### Changed
-- Every planet has a bedrock block at its exact center now, hollow ones and donuts too.
+- Every planet has a bedrock block at its exact center now, hollow ones and donuts too
+  (donuts dropped again in 0.7.4).
 - The spawn planet follows the same rules as any planet again, except two: it is a giant
   rounded-cube Verdant planet, and you land in a clear spot without trees. So it can have
   a pond or wet valleys like other Verdant planets.
