@@ -38,7 +38,12 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  * Everything here is skipped for upright entities, so vanilla behavior is unchanged off-planet.
  */
 @Mixin(Entity.class)
-public abstract class EntityMixin {
+public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravity.ItemPull {
+    @Override
+    public @org.jspecify.annotations.Nullable Vec3 galaxy$pullDown() {
+        return galaxy$itemPull == null ? null : galaxy$itemPull.down();
+    }
+
     @Shadow
     private EntityDimensions dimensions;
 
@@ -346,15 +351,7 @@ public abstract class EntityMixin {
         if (into > 0) {
             setDeltaMovement(getDeltaMovement().subtract(down.scale(into)));
         }
-        if (self instanceof ItemEntity) {
-            // Vanilla ground friction only slows world x and z, so on a planet's side an item
-            // would keep sliding along world y. Slow it along the face it lies on instead.
-            BlockPos under = BlockPos.containing(position().add(down.scale(0.5)));
-            float slip = self.level().getBlockState(under).getFriction(self.level(), under, self);
-            Vec3 movement = getDeltaMovement();
-            Vec3 along = movement.subtract(down.scale(movement.dot(down)));
-            setDeltaMovement(movement.subtract(along.scale(1.0 - slip)));
-        }
+        // (Items slow down along the face they lie on in ItemEntityMixin.)
         if (self instanceof FallingBlockEntity falling && self.level() instanceof ServerLevel level && falling.isAlive()) {
             BlockPos pos = BlockPos.containing(self.getBoundingBox().getCenter());
             BlockState state = falling.getBlockState();

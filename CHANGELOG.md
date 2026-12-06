@@ -5,6 +5,28 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.5
+
+Third round of fixes from the multiplayer test.
+
+### Fixed
+- Digging out of a planet through a tunnel could still leave you tilted halfway between two
+  sides, with your head in the tunnel wall (which hurt). Gravity used to start turning to the
+  new side, find no room for your body, and stop halfway. Now the turn only starts when your
+  body fits standing on the new side; until then body, view and gravity all stay on the old
+  side.
+- Loot from mobs on a planet's side fell through the planet and came out on the far side.
+  Vanilla drops loot at the mob's feet, which on a side face is half inside the ground, and
+  an item inside blocks moves through them. Loot now starts just above the mob's feet along
+  its own up (all mobs).
+- Items on a planet's side crept toward world up. Vanilla gives drops a small hop along world
+  up and bounces them along world y when they touch the ground. Drops from broken blocks and
+  mobs now hop along their own up, and items on any side slow down, rest and bounce along
+  the planet's down. Checked on a test server: drops on a side face stay put.
+- No more weather in space (overworld galaxy, Nether, End). There is no day cycle, but the
+  weather cycle kept running: rain and storms dim sky light and hide the stars, so planets went
+  darker and brighter every so often, like a day/night cycle. It also rained along world down.
+
 ## 0.7.4
 
 ### Changed

@@ -180,8 +180,19 @@ public final class GravityFrames {
         }
         updateLaunch(entity, world, frame);
         Vec3 up = upFor(entity, world, frame);
-        frame.setGravityDown(up.scale(-1));
         Direction axisBefore = boxAxis(frame);
+        if (Direction.getApproximateNearest(up.x, up.y, up.z) != axisBefore && !hasRoomToTurn(entity,
+                Direction.getApproximateNearest(up.x, up.y, up.z))) {
+            // No room to stand along the new up (in a tunnel just under another side of the
+            // planet): don't start the turn at all. Body, view and gravity all stay on the old
+            // side, and the turn happens once there's room. Starting it and stopping halfway left
+            // players tilted between two sides, with their head in the tunnel wall.
+            up = axisBefore.getUnitVec3();
+            if (frame.stepUp() != null) {
+                frame.setStepUp(axisBefore);
+            }
+        }
+        frame.setGravityDown(up.scale(-1));
         org.joml.Quaternionf before = frame.currentRotation();
         frame.tick(up, facing(entity, frame));
         if (boxAxis(frame) != axisBefore && !hasRoomToTurn(entity, boxAxis(frame))) {
