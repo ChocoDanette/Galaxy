@@ -105,3 +105,7 @@ Operator commands for testing:
 ## Content
 
 All art, names, sounds and music are original. Nothing is copied from Nintendo games.
+
+## License
+
+Gravity Isles is released under the [MIT license](LICENSE).

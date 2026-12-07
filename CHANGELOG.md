@@ -5,6 +5,13 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.6
+
+### Changed
+- Gravity Isles is now open source under the MIT license (see `LICENSE`): anyone may use,
+  change and share the code, including in add-ons and modpacks, as long as the license
+  notice is kept. The jars say MIT instead of All Rights Reserved. Nothing plays differently.
+
 ## 0.7.5
 
 Third round of fixes from the multiplayer test.
