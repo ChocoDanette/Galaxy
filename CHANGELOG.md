@@ -5,6 +5,25 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.7
+
+Tested next to other popular NeoForge 26.3 mods: Sodium 0.9.4, Lithium 0.26.2 and
+Farmer's Delight (NeoForged 1.3.4).
+
+### Fixed
+- With Sodium installed, blocks on a planet's side or underside (stairs, torches, doors,
+  plants...) were drawn standing world-up instead of facing their planet, and water and lava
+  there were drawn with their surface facing world up. Sodium draws the world with its own
+  renderer, which skipped Gravity Isles' turning. Gravity Isles now turns blocks, plant
+  offsets and hidden faces inside Sodium's renderer too, and hands liquids on planet sides to
+  the turned vanilla liquid drawing. These fixes only switch on when Sodium is installed, and
+  Gravity Isles still doesn't need Sodium.
+
+### Checked, no change needed
+- Lithium: mobs walking, items, arrows and water on a planet's top, sides and underside act
+  the same with and without Lithium (tested on a server).
+- Farmer's Delight: loads with Gravity Isles on server and client, no clashes.
+
 ## 0.7.6
 
 ### Changed

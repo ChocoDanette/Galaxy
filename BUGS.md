@@ -26,10 +26,21 @@ _None reported yet._
 - A new nether portal is built on the top of the highest planet in its column, which can be a
   different planet from the one you'd expect.
 
-## Fixed
+## Other mods
+
+Tested together with Gravity Isles 0.7.7 on NeoForge 26.3.0.115:
+
+| Mod | Result |
+| --- | --- |
+| Sodium 0.9.4 | Works (needed the 0.7.7 fix for turned blocks and liquids) |
+| Lithium 0.26.2 | Works: gravity, mobs, items and water behave the same |
+| Farmer's Delight (NeoForged) 1.3.4 | Loads fine; crops on planet sides not checked in game yet |
+| JEI 31.0.0.11 | Fails to load on NeoForge 26.3.0.115 and .119 by itself (a JEI vs NeoForge clash, not Gravity Isles); try a newer JEI |
+
 
 | Bug | Fixed in |
 | --- | --- |
+| With Sodium, blocks and water on a planet's side were drawn facing world up | 0.7.7 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |
