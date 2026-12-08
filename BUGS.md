@@ -16,13 +16,7 @@ When you report a bug, say:
 
 ## Open
 
-- **Mobs (and other players) sometimes walk backward or sideways on a planet's side or
-  bottom** (0.7.5, server, overworld; seen once by Lucas). Cause found: each mob's "which way
-  is up" turn is worked out separately by the server and by each player's game, and the two
-  can end up twisted differently around the mob's up. The server picks the mob's walking
-  direction in its turn; your game draws the mob in its own turn. A mob that crossed two edges
-  (for example top, then the east side, then the bottom) while you weren't near it is drawn
-  180 degrees off (backward); round a corner it's 90 degrees off (sideways). Fix being decided.
+_None reported yet._
 
 ## Known limits (not bugs yet, planned)
 
@@ -36,6 +30,7 @@ When you report a bug, say:
 
 | Bug | Fixed in |
 | --- | --- |
+| Mobs (and other players) sometimes walked backward or sideways on a planet's side or bottom | 0.7.8 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |

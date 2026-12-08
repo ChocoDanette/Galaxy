@@ -328,26 +328,46 @@ public final class GravityFrame {
     }
 
     /**
-     * Once the frame is back upright, it can still carry a turn around "up" picked up on the
-     * way (walking over a few edges, or round a corner). While tilted that turn is part of
-     * the view, but upright the game ignores the frame, so the view would jump sideways by
-     * that much. This removes the turn from the frame and returns it as a change of yaw, in
-     * degrees, so the caller can add it to the entity's yaw and the view stays where it was.
-     * Returns 0 when there is nothing to remove.
+     * The frame for an entity standing on one side ({@code axis} = its up), with no turn around
+     * that up: the shortest turn from world up. Every frame that has finished turning onto that
+     * side is set back to this one (see {@link #settleTwist}).
+     */
+    public static Quaternionf standardTurn(net.minecraft.core.Direction axis) {
+        return new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, axis.getStepX(), axis.getStepY(), axis.getStepZ());
+    }
+
+    /**
+     * Once the frame has finished turning onto a side, it can still carry a turn around "up"
+     * picked up on the way: walking over two edges, or round a corner, ends twisted
+     * differently than arriving some other way. The server and each player's game work the
+     * frame out separately (it isn't sent), so a mob one of them watched cross the edges and
+     * the other only saw arrive had twists up to 180 degrees apart. Its yaw (sent by the
+     * server, read in the frame) then pointed another way on screen than it walked: mobs
+     * walked backward or sideways. Upright, the game also ignores the frame, so a twist would
+     * make the view jump sideways.
+     *
+     * So the frame is set back to the side's standard turn ({@link #standardTurn}), the same
+     * on every side of the game. The removed twist is returned as a change of yaw, in degrees,
+     * so the caller can add it to the entity's yaw and it keeps facing the same way. Returns 0
+     * when there is nothing to remove, and while the frame is still turning.
      */
     public float settleTwist() {
-        if (isTilted()) {
+        net.minecraft.core.Direction axis = GravityFrames.boxAxis(this);
+        Vector3f up = upVector();
+        if (up.angle(new Vector3f(axis.getStepX(), axis.getStepY(), axis.getStepZ())) > TILT_THRESHOLD_RADIANS) {
             return 0.0F;
         }
-        Vector3f forward = rotation.transform(new Vector3f(0, 0, 1));
+        Quaternionf standard = standardTurn(axis);
+        // The turn around local up that takes this frame to the standard one.
+        Quaternionf undo = new Quaternionf(rotation).conjugate().mul(standard);
+        Vector3f forward = undo.transform(new Vector3f(0, 0, 1));
         float twist = (float) Math.atan2(forward.x, forward.z);
         if (Math.abs(twist) < 1.0E-5F) {
             return 0.0F;
         }
-        Quaternionf undo = new Quaternionf().rotationY(-twist);
-        rotation.mul(undo).normalize();
+        rotation.set(standard);
         previous.mul(undo).normalize();
-        return -twist * Mth.RAD_TO_DEG;
+        return twist * Mth.RAD_TO_DEG;
     }
 
     public double takeoffDistance() {
