@@ -30,6 +30,6 @@ file="META-INF/accesstransformer.cfg"
 [[dependencies.${mod_id}]]
     modId="galaxy_core"
     type="required"
-    versionRange="[0.7.6,)"
+    versionRange="[0.7.8,)"
     ordering="AFTER"
     side="BOTH"

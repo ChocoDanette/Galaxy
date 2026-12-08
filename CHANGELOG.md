@@ -5,6 +5,17 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.7.8
+
+### Fixed
+- Mobs (and other players) sometimes walked backward or sideways on a planet's side or
+  bottom. Each mob's "which way is up" turn is worked out separately by the server and by
+  each player's game, and a mob that crossed two edges (top, then a side, then the bottom)
+  or went round a corner could end up turned 180 or 90 degrees differently on the two. The
+  server picks where the mob walks in its turn, your game draws it in its own, so it was
+  drawn facing the wrong way. Now every turn settles to one standard turn per side once it
+  finishes, the same everywhere, and the mob's facing is kept.
+
 ## 0.7.6
 
 ### Changed

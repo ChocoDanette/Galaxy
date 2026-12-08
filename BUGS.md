@@ -30,6 +30,7 @@ _None reported yet._
 
 | Bug | Fixed in |
 | --- | --- |
+| Mobs (and other players) sometimes walked backward or sideways on a planet's side or bottom | 0.7.8 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |

@@ -75,8 +75,7 @@ public final class GravityFrames {
         if (frame.isFree() || boxAxis(frame) == axis) {
             return;
         }
-        frame.snapTo(new org.joml.Quaternionf().rotationTo(0.0F, 1.0F, 0.0F,
-                axis.getStepX(), axis.getStepY(), axis.getStepZ()));
+        frame.snapTo(GravityFrame.standardTurn(axis));
         frame.setStepUp(axis);
         frame.setHoldCenter(pull.get().field().center());
         standUpNewBox(entity, axis);
@@ -219,7 +218,9 @@ public final class GravityFrames {
             }
         }
         frame.tickViewTilt();
-        float yawChange = frame.settleTwist();
+        // (Not while a view turn is still waiting for the end of the tick: it was worked out
+        // from the twisted frame. The next tick settles it.)
+        float yawChange = frame.pendingLookFrom() == null ? frame.settleTwist() : 0.0F;
         if (yawChange != 0.0F && entity.isLocalInstanceAuthoritative()) {
             turnYaw(entity, yawChange);
         }
