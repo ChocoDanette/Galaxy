@@ -1,44 +1,24 @@
 package io.github.chocodanette.galaxy.gravity.mixin.client;
 
-import java.util.List;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
-
 
 import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 
-/** Blocks that face their planet are drawn turned (see {@link TurnedBlockModels}). */
+/**
+ * Vanilla's hidden-face check next to blocks that face their planet. (The turn itself is in
+ * the block models, {@link io.github.chocodanette.galaxy.gravity.client.TurnedBlockModel}.)
+ */
 @Mixin(ModelBlockRenderer.class)
 public abstract class ModelBlockRendererMixin {
-    @WrapOperation(method = "tesselateBlock", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;collectParts(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;Ljava/util/List;)V"))
-    private void galaxy$turnedParts(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state,
-            RandomSource random, List<BlockStateModelPart> parts, Operation<Void> original) {
-        original.call(model, level, pos, state, random, parts);
-        TurnedBlockModels.turnCollected(parts, pos, state);
-    }
-
-    /** A turned plant's random nudge (flowers, grass) is turned with it, like its outline is. */
-    @WrapOperation(method = "tesselateBlock", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$turnedOffset(BlockState state, BlockPos pos, Operation<Vec3> original) {
-        return TurnedBlockModels.turnOffset(state, pos, original.call(state, pos));
-    }
-
     /**
      * Hidden faces are skipped by comparing a block's side with its neighbor's. A turned block's
      * sides aren't where vanilla thinks, so next to one, only a plain (unturned) solid cube hides

@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import io.github.chocodanette.galaxy.gravity.BlockOffsets;
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
 import io.github.chocodanette.galaxy.gravity.TurnedView;
 
@@ -32,6 +33,18 @@ public abstract class BlockShapeMixin {
 
     @Shadow
     public abstract VoxelShape getCollisionShape(BlockGetter level, BlockPos pos, CollisionContext context);
+
+    /** The outline is made from the upright plant nudge, then turned whole (see {@link BlockOffsets}). */
+    @WrapMethod(method = "getShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;")
+    private VoxelShape galaxy$uprightOffsetInShape(BlockGetter level, BlockPos pos, CollisionContext context,
+            Operation<VoxelShape> original) {
+        BlockOffsets.startShape();
+        try {
+            return original.call(level, pos, context);
+        } finally {
+            BlockOffsets.endShape();
+        }
+    }
 
     @Inject(method = "getShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
             at = @At("RETURN"), cancellable = true)
@@ -61,9 +74,11 @@ public abstract class BlockShapeMixin {
             Operation<VoxelShape> original) {
         VoxelShape shape;
         GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() + 1);
+        BlockOffsets.startShape();
         try {
             shape = original.call(level, pos, context);
         } finally {
+            BlockOffsets.endShape();
             GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() - 1);
         }
         if (level instanceof TurnedView view) {

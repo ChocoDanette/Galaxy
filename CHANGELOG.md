@@ -11,13 +11,32 @@ Tested next to other popular NeoForge 26.3 mods: Sodium 0.9.4, Lithium 0.26.2 an
 Farmer's Delight (NeoForged 1.3.4).
 
 ### Fixed
-- With Sodium installed, blocks on a planet's side or underside (stairs, torches, doors,
-  plants...) were drawn standing world-up instead of facing their planet, and water and lava
-  there were drawn with their surface facing world up. Sodium draws the world with its own
-  renderer, which skipped Gravity Isles' turning. Gravity Isles now turns blocks, plant
-  offsets and hidden faces inside Sodium's renderer too, and hands liquids on planet sides to
-  the turned vanilla liquid drawing. These fixes only switch on when Sodium is installed, and
-  Gravity Isles still doesn't need Sodium.
+- Torch flames on a planet's side or underside floated next to the torch instead of sitting
+  on its tip. A block makes its own particles as if it stood upright (a torch's flame 0.7
+  above the bottom of its space), but a block facing its planet is drawn turned around its
+  center. Now every particle a turned block makes by itself is placed turned the same way.
+  This fixes all blocks of that kind at once, vanilla and modded: wall and standing torches
+  (also soul, redstone and copper), candles and candle cakes, campfire smoke, furnace,
+  smoker and blast furnace flames, brewing stands, enchanting tables, levers, redstone dust,
+  repeaters, ender chests, beehives, spore blossoms, hanging moss, wither roses, eyeblossoms,
+  firefly bushes, dry grass and sculk sensors. Fire and nether portals were already placed
+  this way and now use the same code.
+- With a mod that replaces how the world is drawn (Sodium, for example), blocks on a
+  planet's side or underside (stairs, torches, doors, plants...) stood world-up, and water
+  and lava there had their surface facing world up. The turn used to happen inside vanilla's
+  own drawing code, which such mods skip. It now lives where every renderer looks:
+  - blocks: the turn is part of each block model, handed out to whatever asks for the model
+    at a position;
+  - plants: the small random nudge of flowers and grass is turned by the block itself;
+  - water and lava (and modded liquids): drawn turned through NeoForge's custom liquid
+    drawing hook, which every renderer calls.
+  Nothing in Gravity Isles names another mod, and nothing changes without one.
+
+### Known limit
+- The check that skips hidden faces between neighboring blocks is done separately by each
+  renderer, and there is no shared hook for it. With vanilla drawing, turned blocks are
+  handled; with a replacement renderer, a small gap or an extra face can show where a turned
+  block touches another block.
 
 ### Checked, no change needed
 - Lithium: mobs walking, items, arrows and water on a planet's top, sides and underside act

@@ -23,6 +23,8 @@ _None reported yet._
 - Water spreads like vanilla on the top of a planet only; spreading on other sides needs rework.
 - Some vanilla things still follow world up on a planet's side: slime and bed bounces,
   ladders, vines, scaffolding, bubble columns, honey.
+- With a mod that replaces world drawing (Sodium...), hidden faces next to a turned block
+  can show a small gap or extra face: each renderer has its own hidden-face check.
 - A new nether portal is built on the top of the highest planet in its column, which can be a
   different planet from the one you'd expect.
 
@@ -32,7 +34,7 @@ Tested together with Gravity Isles 0.7.7 on NeoForge 26.3.0.115:
 
 | Mod | Result |
 | --- | --- |
-| Sodium 0.9.4 | Works (needed the 0.7.7 fix for turned blocks and liquids) |
+| Sodium 0.9.4 | Works from 0.7.7 (turning moved where every renderer sees it). Hidden faces next to turned blocks can show small gaps (see Known limits) |
 | Lithium 0.26.2 | Works: gravity, mobs, items and water behave the same |
 | Farmer's Delight (NeoForged) 1.3.4 | Loads fine; crops on planet sides not checked in game yet |
 | JEI 31.0.0.11 | Fails to load on NeoForge 26.3.0.115 and .119 by itself (a JEI vs NeoForge clash, not Gravity Isles); try a newer JEI |
@@ -40,7 +42,8 @@ Tested together with Gravity Isles 0.7.7 on NeoForge 26.3.0.115:
 
 | Bug | Fixed in |
 | --- | --- |
-| With Sodium, blocks and water on a planet's side were drawn facing world up | 0.7.7 |
+| Torch flames (and other block particles) out of place on a planet's side | 0.7.7 |
+| With another renderer (Sodium...), blocks and water on a planet's side faced world up | 0.7.7 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |
