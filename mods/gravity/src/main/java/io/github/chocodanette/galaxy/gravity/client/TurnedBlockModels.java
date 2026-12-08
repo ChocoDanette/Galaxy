@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.quad.BakedNormals;
 import net.minecraft.util.TriState;
 
@@ -64,6 +65,46 @@ public final class TurnedBlockModels {
             }
             parts.set(i, t);
         }
+    }
+
+    /** Turns the parts a model just collected for the block at {@code pos}, if it hangs some other way. */
+    public static void turnCollected(List<BlockStateModelPart> parts, net.minecraft.core.BlockPos pos, BlockState state) {
+        if (parts.isEmpty()) {
+            return;
+        }
+        Direction down = downFor(pos, state);
+        if (down != Direction.DOWN) {
+            turnAll(parts, down);
+        }
+    }
+
+    /** A turned plant's random nudge (flowers, grass) is turned with it, like its outline is. */
+    public static Vec3 turnOffset(BlockState state, net.minecraft.core.BlockPos pos, Vec3 offset) {
+        if (offset == Vec3.ZERO || !state.hasOffsetFunction()) {
+            return offset;
+        }
+        Direction down = downFor(pos, state);
+        if (down == Direction.DOWN) {
+            return offset;
+        }
+        float[] t = PlanetFluids.turn(down, (float) offset.x, (float) offset.y, (float) offset.z);
+        return new Vec3(t[0], t[1], t[2]);
+    }
+
+    /**
+     * Whether a block's side next to a turned block (or a turned block's side) is drawn, or null
+     * when neither is turned and the renderer's own check applies. A turned block's sides aren't
+     * where the renderer thinks, so only a plain (unturned) solid cube hides a face there.
+     */
+    public static @Nullable Boolean turnedSideVisible(net.minecraft.core.BlockPos pos, BlockState state,
+            BlockState neighborState, Direction direction) {
+        boolean turned = PlanetBlockUp.canTurn(state) && downFor(pos, state) != Direction.DOWN;
+        boolean neighborTurned = PlanetBlockUp.canTurn(neighborState)
+                && downFor(pos.relative(direction), neighborState) != Direction.DOWN;
+        if (!turned && !neighborTurned) {
+            return null;
+        }
+        return neighborTurned || !neighborState.isSolidRender();
     }
 
     static BakedQuad turnQuad(BakedQuad quad, Direction down) {
