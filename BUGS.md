@@ -16,7 +16,13 @@ When you report a bug, say:
 
 ## Open
 
-_None reported yet._
+- **Mobs (and other players) sometimes walk backward or sideways on a planet's side or
+  bottom** (0.7.5, server, overworld; seen once by Lucas). Cause found: each mob's "which way
+  is up" turn is worked out separately by the server and by each player's game, and the two
+  can end up twisted differently around the mob's up. The server picks the mob's walking
+  direction in its turn; your game draws the mob in its own turn. A mob that crossed two edges
+  (for example top, then the east side, then the bottom) while you weren't near it is drawn
+  180 degrees off (backward); round a corner it's 90 degrees off (sideways). Fix being decided.
 
 ## Known limits (not bugs yet, planned)
 
