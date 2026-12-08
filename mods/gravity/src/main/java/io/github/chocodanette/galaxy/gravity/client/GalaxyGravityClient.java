@@ -25,6 +25,14 @@ public final class GalaxyGravityClient {
                 level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
             }
         };
+        // Drawing a turned plant (the integrated server's own thread has no use for it).
+        io.github.chocodanette.galaxy.gravity.PlantNudges.drawnDown = (pos, state) -> {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null && server.isSameThread()) {
+                return null;
+            }
+            return TurnedBlockModels.downFor(pos, state);
+        };
         GravityFrames.BIG_STEP = entity -> entity != Minecraft.getInstance().player
                 || Minecraft.getInstance().options.autoJump().get();
     }

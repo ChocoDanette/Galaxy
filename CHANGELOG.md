@@ -5,6 +5,26 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.9.1
+
+Bug fixes from playing 0.9.0. Works on 0.9.0 worlds (no new world needed).
+
+### Fixed
+- **Bamboo and tall flowers on a planet's side** came apart: each block got its own random
+  sideways nudge. Plants now pick their nudge in their own upright frame, so a stalk (or both
+  halves of a tall flower) lines up again. Outlines match.
+- **Breaking cracks** on a turned block (stairs, slabs, plants on a planet's side) pointed the
+  wrong way: vanilla drew them on the upright model. They are turned like the block now.
+- **Arrows and thrown items started beside the shooter** on a planet's side (a skeleton's
+  arrows came out a body length away from it, and so did your own arrows, snowballs and
+  pearls). They now start at the shooter's real eyes.
+- **Critical hit stars** (and other bursts that follow a mob) appeared beside the mob on a
+  planet's side; they now puff out around its real hitbox.
+- **Blocks with a block entity look along planet down**: while a turned block's block entity
+  ticks, "the block below/above" follows the block's own up. A Farmer's Delight cooking pot on
+  a stove now heats up on every side of a planet, and other modded blocks that check under
+  themselves work the same way.
+
 ## 0.9.0
 
 Planets can only be real biomes now: every biome of the dimension, vanilla's or another

@@ -27,13 +27,13 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="galaxy_core"
     type="required"
-    versionRange="[0.9.0,)"
+    versionRange="[0.9.1,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="galaxy_gravity"
     type="required"
-    versionRange="[0.9.0,)"
+    versionRange="[0.9.1,)"
     ordering="AFTER"
     side="BOTH"

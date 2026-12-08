@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
+import io.github.chocodanette.galaxy.gravity.PlantNudges;
 import io.github.chocodanette.galaxy.gravity.TurnedView;
 
 /**
@@ -61,16 +62,57 @@ public abstract class BlockShapeMixin {
             Operation<VoxelShape> original) {
         VoxelShape shape;
         GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() + 1);
+        BlockPos nudge = galaxy$nudgeKey(level, pos);
+        BlockPos before = nudge == null ? null : PlantNudges.start(nudge);
         try {
             shape = original.call(level, pos, context);
         } finally {
             GALAXY$MAKING_COLLISION.set(GALAXY$MAKING_COLLISION.get() - 1);
+            if (nudge != null) {
+                PlantNudges.end(before);
+            }
         }
         if (level instanceof TurnedView view) {
             return galaxy$fromView(view, pos, shape);
         }
         Direction down = PlanetBlockUp.downFor(level, pos, asState());
         return down == Direction.DOWN ? shape : PlanetBlockUp.turnShape(shape, down);
+    }
+
+    /** A nudged plant's outline is made with the nudge of its own upright frame (see {@link PlantNudges}). */
+    @WrapMethod(method = "getShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;")
+    private VoxelShape galaxy$nudgedShape(BlockGetter level, BlockPos pos, CollisionContext context,
+            Operation<VoxelShape> original) {
+        BlockPos nudge = galaxy$nudgeKey(level, pos);
+        if (nudge == null) {
+            return original.call(level, pos, context);
+        }
+        BlockPos before = PlantNudges.start(nudge);
+        try {
+            return original.call(level, pos, context);
+        } finally {
+            PlantNudges.end(before);
+        }
+    }
+
+    /**
+     * Where a nudged plant's nudge is picked from, or null to leave it as vanilla has it (any
+     * other block, or an upright plant asked for in the world).
+     */
+    @Unique
+    private BlockPos galaxy$nudgeKey(BlockGetter level, BlockPos pos) {
+        BlockState state = asState();
+        if (!state.hasOffsetFunction()) {
+            return null;
+        }
+        if (level instanceof TurnedView view) {
+            // Seen from a turned neighbor: the nudge still comes from the plant's own real place.
+            BlockPos real = view.real(pos);
+            Direction own = PlanetBlockUp.canTurn(state) ? PlanetBlockUp.downFor(view.level(), real, state) : Direction.DOWN;
+            return PlantNudges.uprightPos(real, own);
+        }
+        Direction down = PlanetBlockUp.downFor(level, pos, state);
+        return down == Direction.DOWN ? null : PlantNudges.uprightPos(pos, down);
     }
 
     /** How deep this thread is in making collision boxes (see {@link #galaxy$turnCollision}). */
