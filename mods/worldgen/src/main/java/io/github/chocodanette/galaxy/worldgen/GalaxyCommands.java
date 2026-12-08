@@ -72,13 +72,38 @@ public final class GalaxyCommands {
                         .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
                         .then(Commands.literal("lava").executes(ctx -> find(ctx, "lava")))
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
-                        .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))));
+                        .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))
+                        .then(Commands.literal("biome")
+                                .then(Commands.argument("biome", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                biomeNames(ctx.getSource().getLevel()), builder))
+                                        .executes(ctx -> find(ctx, BIOME + com.mojang.brigadier.arguments.StringArgumentType
+                                                .getString(ctx, "biome")))))));
+    }
+
+    /** Prefix of a /galaxy find kind that looks for a planet of one biome. */
+    private static final String BIOME = "biome:";
+
+    /** The biomes the planets of this dimension can be, by name (forest, jungle...). */
+    private static List<String> biomeNames(ServerLevel level) {
+        Galaxy galaxy = Galaxy.of(level);
+        if (galaxy == null) {
+            return List.of();
+        }
+        return PlanetBiomes.possible(galaxy.realm()).stream().map(key -> key.identifier().getPath()).toList();
+    }
+
+    private static boolean hasBiome(Planet planet, String name) {
+        return PlanetBiomes.biomeOf(planet, false).identifier().getPath().equals(name) && !planet.isGateway();
     }
 
     /** How many cells around the player /galaxy find looks through, along each axis (about 1000 blocks). */
     private static final int FIND_CELLS = 5;
 
     private static boolean matches(List<Planet> cell, String kind) {
+        if (kind.startsWith(BIOME)) {
+            return cell.stream().anyMatch(p -> hasBiome(p, kind.substring(BIOME.length())));
+        }
         return switch (kind) {
             case "hollow" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW;
             case "hollow_cube" -> cell.size() == 1 && cell.get(0).shape() == GravityField.Shape.HOLLOW_CUBE;
@@ -123,7 +148,9 @@ public final class GalaxyCommands {
                 if (cell.isEmpty() || !matches(cell, kind)) {
                     continue;
                 }
-                Planet planet = switch (kind) {
+                Planet planet = kind.startsWith(BIOME)
+                        ? cell.stream().filter(p -> hasBiome(p, kind.substring(BIOME.length()))).findFirst().orElseThrow()
+                        : switch (kind) {
                     case "caves" -> cell.stream().filter(Planet::caves).findFirst().orElseThrow();
                     case "trees" -> cell.stream().filter(p -> !p.trees().isEmpty()).findFirst().orElseThrow();
                     case "ember" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.EMBER)
@@ -195,8 +222,10 @@ public final class GalaxyCommands {
                 .stream()
                 .min(java.util.Comparator.comparingDouble(p -> p.gravityField().distanceToSurface(pos)))
                 .ifPresent(planet -> text.append(String.format(
-                        " Nearest planet: %s %s, %s %.1f, gravity %.2f%s, center %.1f %.1f %.1f.",
+                        " Nearest planet: %s %s (%s), %s %.1f, gravity %.2f%s, center %.1f %.1f %.1f.",
                         planet.theme().displayName(), planet.shape().getSerializedName(),
+                        level.getChunkSource().getGenerator() instanceof PlanetChunkGenerator generator
+                                ? generator.planetBiomes().biomeOf(planet).getRegisteredName() : "?",
                         planet.shape().getSerializedName().equals("cube") ? "half size" : "radius",
                         planet.radius(), planet.strength(), planet.caves() ? ", has caves" : "",
                         planet.center().x, planet.center().y, planet.center().z)));

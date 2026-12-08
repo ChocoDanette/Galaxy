@@ -454,7 +454,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * away from it, on every side of the planet (and on the inside of hollow ones).
      */
     public PlantSpot plantAt(int x, int y, int z) {
-        if (!theme.hasPlants()) {
+        if (!theme.hasPlants() || theme.biomePlants() && !coversSky(x, y, z)) {
             return null;
         }
         Direction up = upAt(x, y, z);
@@ -724,6 +724,10 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             boolean inside = hollow && random.nextDouble() * (outerArea + innerArea) < innerArea;
             Trees.Style style = styles.get(random.nextInt(styles.size()));
             long treeSeed = random.nextLong();
+            if (theme.biomePlants() && !inside) {
+                // The biome's own trees grow out here (see PlanetDecoration).
+                continue;
+            }
 
             int[] root = findGround(ux, uy, uz, inside);
             if (root == null) {

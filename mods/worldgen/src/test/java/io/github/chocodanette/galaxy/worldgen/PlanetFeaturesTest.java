@@ -88,7 +88,8 @@ class PlanetFeaturesTest {
 
     @Test
     void treesStandOnTheGroundAndGrowAwayFromIt() {
-        Planet planet = new Planet(5L, CENTER, 18, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.05, 1.0, true);
+        // Frost planets keep our own trees (their biome's can't grow on snow).
+        Planet planet = new Planet(5L, CENTER, 18, GravityField.Shape.SPHERE, PlanetTheme.FROST, 0.05, 1.0, true);
         List<Planet.TreeBlock> trees = planet.trees();
         int bases = 0;
         for (Planet.TreeBlock block : trees) {

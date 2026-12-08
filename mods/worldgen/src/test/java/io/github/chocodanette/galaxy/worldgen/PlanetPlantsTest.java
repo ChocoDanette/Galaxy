@@ -17,7 +17,8 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
 class PlanetPlantsTest {
     @Test
     void plantsGrowOnEverySideAndOnlyOnTheSurface() {
-        Planet planet = new Planet(42L, Vec3.ZERO, 12, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.0, 1.0);
+        // Mossy planets keep our own plants (their lush caves biome has few for open ground).
+        Planet planet = new Planet(42L, Vec3.ZERO, 12, GravityField.Shape.SPHERE, PlanetTheme.MOSSY, 0.0, 1.0);
         Set<Direction> sides = EnumSet.noneOf(Direction.class);
         int plants = 0;
         for (int x = -14; x <= 14; x++) {

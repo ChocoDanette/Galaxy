@@ -150,6 +150,15 @@ public enum PlanetTheme {
         return this == VERDANT || this == MOSSY || this == OCEAN || this == CRIMSON || this == WARPED;
     }
 
+    /**
+     * Whether this planet's biome plants and trees (see {@link PlanetBiomes}) replace our own on
+     * its outside. Kept where the biome's plants can't grow on our blocks (spruces on snow) or
+     * need a cave roof (azaleas of the lush caves). Hollow planets keep our own plants inside.
+     */
+    boolean biomePlants() {
+        return this == VERDANT || this == FUNGAL || this == OCEAN || this == CRIMSON || this == WARPED;
+    }
+
     /** The small plant that grows here: the common one, or the rarer "bloom" one. */
     Block plant(boolean bloom) {
         return switch (this) {

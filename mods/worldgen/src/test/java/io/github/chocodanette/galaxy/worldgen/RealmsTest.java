@@ -259,7 +259,8 @@ class RealmsTest {
 
     @Test
     void generatedLeavesKnowTheirDistanceToATrunk() {
-        Planet home = GalaxyLayout.arrivalPlanet(galaxy(Realm.OVERWORLD));
+        Planet home = new Planet(7L, net.minecraft.world.phys.Vec3.ZERO, 30, io.github.chocodanette.galaxy.gravity.GravityField.Shape.ROUNDED_CUBE,
+                PlanetTheme.FROST, 0.05, 1.0);
         int leaves = 0;
         int kept = 0;
         java.util.Map<Long, Planet.TreeBlock> byPos = new java.util.HashMap<>();

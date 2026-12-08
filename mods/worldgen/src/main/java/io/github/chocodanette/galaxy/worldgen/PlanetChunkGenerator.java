@@ -29,7 +29,12 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -49,16 +54,48 @@ import org.jspecify.annotations.Nullable;
 public final class PlanetChunkGenerator extends ChunkGenerator {
     public static final MapCodec<PlanetChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.fieldOf("biome").forGetter(generator -> generator.biome),
-            Realm.CODEC.optionalFieldOf("realm", Realm.OVERWORLD).forGetter(generator -> generator.realm)
+            Realm.CODEC.optionalFieldOf("realm", Realm.OVERWORLD).forGetter(generator -> generator.realm),
+            RegistryOps.retrieveGetter(Registries.BIOME)
     ).apply(i, i.stable(PlanetChunkGenerator::new)));
 
+    /** The galaxy's biome for open space. */
     private final Holder<Biome> biome;
     private final Realm realm;
+    private final PlanetBiomeSource biomes;
 
-    public PlanetChunkGenerator(Holder<Biome> biome, Realm realm) {
-        super(new FixedBiomeSource(biome));
+    public PlanetChunkGenerator(Holder<Biome> biome, Realm realm, HolderGetter<Biome> biomeGetter) {
+        this(new PlanetBiomeSource(biome, realm, biomeGetter), biome, realm);
+    }
+
+    private PlanetChunkGenerator(PlanetBiomeSource biomes, Holder<Biome> biome, Realm realm) {
+        super(biomes);
+        this.biomes = biomes;
         this.biome = biome;
         this.realm = realm;
+    }
+
+    /**
+     * No vanilla structures (villages, strongholds, end cities): they're built for flat ground,
+     * not planets. Also the first moment the world's seed is known, so the biomes get it here.
+     */
+    @Override
+    public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState,
+            long legacyLevelSeed) {
+        biomes.setSeed(randomState.seed());
+        return ChunkGeneratorStructureState.createForFlat(randomState, legacyLevelSeed, getOrigin(randomState), biomes,
+                java.util.stream.Stream.empty());
+    }
+
+    /** Each planet gets its own biome, the space around it the galaxy's (see {@link PlanetBiomeSource}). */
+    @Override
+    public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender,
+            StructureManager structureManager, ChunkAccess chunk) {
+        biomes.setSeed(randomState.seed());
+        ChunkPos pos = chunk.getPos();
+        List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), pos.getMinBlockX(), pos.getMinBlockZ(),
+                pos.getMaxBlockX(), pos.getMaxBlockZ());
+        chunk.fillBiomesFromNoise((quartX, quartY, quartZ) -> biomes.biomeAt(planets, quartX, quartY, quartZ));
+        return CompletableFuture.completedFuture(chunk);
     }
 
     /** Which dimension's galaxy this generator builds (its kinds of planets and their layout). */
@@ -68,6 +105,15 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     private Galaxy galaxy(RandomState randomState) {
         return new Galaxy(randomState.seed(), realm);
+    }
+
+    private Galaxy galaxy(long worldSeed) {
+        return new Galaxy(worldSeed, realm);
+    }
+
+    /** The biomes of this galaxy. */
+    public PlanetBiomeSource planetBiomes() {
+        return biomes;
     }
 
     @Override
@@ -174,8 +220,10 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        // Plants, caves and trees are all built with the ground in buildTerrain. Shrines need
-        // block entities (spawners, chests) and mobs, so they're built here, once the ground is in.
+        // Caves and our own trees are built with the ground in buildTerrain. Here each planet
+        // gets its biome's plants on every side, then shrines, which need block entities
+        // (spawners, chests) and mobs.
+        PlanetDecoration.decorate(level, chunk, this, galaxy(level.getSeed()));
         Shrines.decorate(level, chunk);
     }
 

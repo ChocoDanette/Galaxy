@@ -16,12 +16,7 @@ When you report a bug, say:
 
 ## Open
 
-- **Planets have no vanilla ground decoration (0.7.7, Lucas, Dec 8).** No poppies, dandelions,
-  sugar cane, pumpkins, berry bushes... and plants other mods add to vanilla biomes (for example
-  Farmer's Delight wild crops) never appear. Cause: the whole galaxy is one custom `space` biome,
-  and our generator skips biome decoration (it only places its own grass, flowers and trees).
-  Mods add their plants to vanilla biomes, so they have nowhere to go. Plan: give each planet a
-  vanilla biome and run that biome's plant features on all six faces.
+_None reported yet._
 
 ## Known limits (not bugs yet, planned)
 
@@ -35,6 +30,7 @@ When you report a bug, say:
 
 | Bug | Fixed in |
 | --- | --- |
+| No vanilla flowers, sugar cane or other mods' plants (Farmer's Delight wild crops) on planets | 0.8.0 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |

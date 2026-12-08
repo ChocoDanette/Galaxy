@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -29,12 +30,17 @@ public final class GalaxyWorldgen {
     private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> CHUNK_GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, MODID);
 
+    private static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, MODID);
+
     static {
         CHUNK_GENERATORS.register("planets", () -> PlanetChunkGenerator.CODEC);
+        BIOME_SOURCES.register("planets", () -> PlanetBiomeSource.CODEC);
     }
 
     public GalaxyWorldgen(IEventBus modEventBus, ModContainer modContainer) {
         CHUNK_GENERATORS.register(modEventBus);
+        BIOME_SOURCES.register(modEventBus);
         PlanetGravityLink.register();
         GalaxyCommands.register();
         GalaxyPortals.register();

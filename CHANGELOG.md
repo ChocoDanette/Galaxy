@@ -5,6 +5,42 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.8.0
+
+Planets are vanilla biomes now, so they get vanilla's plants, and the plants other mods add.
+
+### Added
+- Every planet is a vanilla biome that fits its blocks: grassy planets are plains, forest,
+  birch forest, flower forest, meadow, sunflower plains, **dark forest**, **jungle** (also
+  sparse and bamboo jungle), **savanna**, **taiga**, old growth pine taiga, **cherry grove**,
+  **swamp** or **pale garden**; dune planets are desert, canyon planets badlands, frost planets
+  snowy plains, snowy taiga or grove, fungal planets mushroom fields, ocean planets warm,
+  lukewarm or plain ocean or **river**, and so on. Nether planets are crimson forest, warped
+  forest, soul sand valley or basalt deltas, End planets end midlands. The spawn planet is
+  plains. F3 shows the biome, and grass and leaves take its colors.
+- Each biome's plants grow on **all six sides** of its planets, as vanilla grows them on
+  flat ground: flowers (poppies, dandelions, daisies, tulips...), grass and ferns, sugar cane,
+  pumpkins, melons, sweet berries, cactus, dead bushes, bamboo, cocoa, vines, pink petals,
+  seagrass and kelp, coral, and the biome's own trees (jungle trees, dark oaks, cherry trees,
+  acacias, huge mushrooms...). Plants that other mods add to vanilla biomes come too, for
+  example Farmer's Delight's wild crops (checked with Farmer's Delight NeoForged 1.3.4).
+- `/galaxy find biome <biome>` teleports you to the nearest planet of that biome (for
+  example `/galaxy find biome jungle`). `/galaxy info` shows the nearest planet's biome.
+
+### Changed
+- On grassy, fungal, ocean, crimson and warped planets the biome's plants and trees replace
+  our own grass, cornflowers and trees outside (the inside of hollow planets keeps ours).
+  Frost and mossy planets keep our own trees and plants, since their biome's don't grow on
+  snow or open moss.
+- Space keeps its black sky and dark fog around planets whose biome has a blue sky. Music,
+  particles and water color come from the biome.
+- No vanilla structures (villages, strongholds...) are placed, as before.
+
+### Notes
+- Only newly generated chunks get biomes and plants. Planets you already explored stay as
+  they are; explore new ones (or start a new world) to see the change.
+- Mob spawns still follow our own lists per kind of planet, not the biome.
+
 ## 0.7.6
 
 ### Changed
