@@ -24,14 +24,14 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  * /galaxy go            back to the spawn planet
  * /galaxy info          what sector and planet you're near
  * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
- *                       caves or planet with trees near you; "ember" finds an Ember planet with a
- *                       blaze shrine, "void" a Void planet (with its shrine),
- *                       "ocean" an island sea planet, "lava" a lava planet and
+ *                       caves or planet with trees near you; "ember" finds a Nether planet with a
+ *                       blaze shrine, "void" an End planet with its shrine,
+ *                       "ocean" an island sea planet, "lava" a lava sea or lava lake,
  *                       "water" a deep water planet and "giant" a giant planet;
- *                       "gate" an End gate (overworld), "crimson", "warped" and "soul"
- *                       Nether planets, "chorus" an End chorus planet, "obsidian" a planet
- *                       with an obsidian heart; "lava" also finds dune planets' lava lakes. Only planets of
- *                       the dimension you're in are found.
+ *                       "gate" an End gate (overworld), "obsidian" a planet
+ *                       with an obsidian heart. Only planets of the dimension you're in are found.
+ * /galaxy find biome &lt;biome&gt;   the nearest planet of a biome (jungle, cherry_grove,
+ *                       or a modded one with its mod's name: biomesoplenty:lavender_field)
  * </pre>
  */
 public final class GalaxyCommands {
@@ -63,10 +63,6 @@ public final class GalaxyCommands {
                         .then(Commands.literal("trees").executes(ctx -> find(ctx, "trees")))
                         .then(Commands.literal("ember").executes(ctx -> find(ctx, "ember")))
                         .then(Commands.literal("void").executes(ctx -> find(ctx, "void")))
-                        .then(Commands.literal("chorus").executes(ctx -> find(ctx, "chorus")))
-                        .then(Commands.literal("crimson").executes(ctx -> find(ctx, "crimson")))
-                        .then(Commands.literal("warped").executes(ctx -> find(ctx, "warped")))
-                        .then(Commands.literal("soul").executes(ctx -> find(ctx, "soul")))
                         .then(Commands.literal("gate").executes(ctx -> find(ctx, "gate")))
                         .then(Commands.literal("obsidian").executes(ctx -> find(ctx, "obsidian")))
                         .then(Commands.literal("ocean").executes(ctx -> find(ctx, "ocean")))
@@ -74,7 +70,7 @@ public final class GalaxyCommands {
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
                         .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))
                         .then(Commands.literal("biome")
-                                .then(Commands.argument("biome", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .then(Commands.argument("biome", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                 biomeNames(ctx.getSource().getLevel()), builder))
                                         .executes(ctx -> find(ctx, BIOME + com.mojang.brigadier.arguments.StringArgumentType
@@ -90,11 +86,12 @@ public final class GalaxyCommands {
         if (galaxy == null) {
             return List.of();
         }
-        return PlanetBiomes.possible(galaxy.realm()).stream().map(key -> key.identifier().getPath()).toList();
+        return BiomeCatalog.of(galaxy.realm()).stream().map(PlanetBiome::name).toList();
     }
 
     private static boolean hasBiome(Planet planet, String name) {
-        return PlanetBiomes.biomeOf(planet, false).identifier().getPath().equals(name) && !planet.isGateway();
+        return (planet.biome().name().equals(name) || planet.biome().key().identifier().toString().equals(name))
+                && !planet.isGateway();
     }
 
     /** How many cells around the player /galaxy find looks through, along each axis (about 1000 blocks). */
@@ -113,16 +110,12 @@ public final class GalaxyCommands {
             case "gateway" -> cell.size() > 1;
             case "caves" -> cell.stream().anyMatch(Planet::caves);
             case "ember" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.EMBER);
-            case "void" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.VOID);
-            case "chorus" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.CHORUS);
-            case "crimson" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.CRIMSON);
-            case "warped" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WARPED);
-            case "soul" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.SOUL);
+            case "void" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.VOID);
             case "gate" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.GATE);
-            case "ocean" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.OCEAN && p.hasSea());
-            case "lava" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.LAVA && p.hasSea() || p.lavaLake() != null);
+            case "ocean" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.OCEAN && p.hasSea());
+            case "lava" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea() || p.lavaLake() != null);
             case "obsidian" -> cell.stream().anyMatch(Planet::hasObsidianHeart);
-            case "water" -> cell.stream().anyMatch(p -> p.theme() == PlanetTheme.WATER && p.hasSea());
+            case "water" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.DEEP_OCEAN && p.hasSea());
             case "giant" -> cell.stream().anyMatch(Planet::isGiant);
             default -> cell.stream().anyMatch(p -> !p.trees().isEmpty());
         };
@@ -157,11 +150,13 @@ public final class GalaxyCommands {
                             .findFirst().orElseThrow();
                     case "gate" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.GATE)
                             .findFirst().orElseThrow();
-                    case "void", "chorus", "crimson", "warped", "soul" -> cell.stream()
-                            .filter(p -> p.theme().displayName().equals(kind)).findFirst().orElseThrow();
-                    case "lava" -> cell.stream().filter(p -> p.hasSea() || p.lavaLake() != null).findFirst().orElseThrow();
+                    case "void" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.VOID)
+                            .findFirst().orElseThrow();
+                    case "lava" -> cell.stream().filter(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea()
+                            || p.lavaLake() != null).findFirst().orElseThrow();
                     case "obsidian" -> cell.stream().filter(Planet::hasObsidianHeart).findFirst().orElseThrow();
-                    case "ocean", "water" -> cell.stream().filter(p -> p.hasSea()).findFirst().orElseThrow();
+                    case "ocean", "water" -> cell.stream().filter(p -> p.hasSea() && p.kind() != PlanetKind.LAVA_SEA)
+                            .findFirst().orElseThrow();
                     default -> cell.get(0);
                 };
                 double distance = planet.center().distanceToSqr(player.position());
@@ -190,7 +185,7 @@ public final class GalaxyCommands {
         player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0.0F, true);
         Planet planet = found;
         ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "Landed on a %s %s planet (%s), center %.0f %.0f %.0f.", planet.theme().displayName(),
+                "Landed on a %s %s planet (%s), center %.0f %.0f %.0f.", planet.biome().name(),
                 planet.shape().getSerializedName(), kind, planet.center().x, planet.center().y, planet.center().z)),
                 false);
         return 1;
@@ -223,9 +218,7 @@ public final class GalaxyCommands {
                 .min(java.util.Comparator.comparingDouble(p -> p.gravityField().distanceToSurface(pos)))
                 .ifPresent(planet -> text.append(String.format(
                         " Nearest planet: %s %s (%s), %s %.1f, gravity %.2f%s, center %.1f %.1f %.1f.",
-                        planet.theme().displayName(), planet.shape().getSerializedName(),
-                        level.getChunkSource().getGenerator() instanceof PlanetChunkGenerator generator
-                                ? generator.planetBiomes().biomeOf(planet).getRegisteredName() : "?",
+                        planet.biome().name(), planet.shape().getSerializedName(), planet.kind().displayName(),
                         planet.shape().getSerializedName().equals("cube") ? "half size" : "radius",
                         planet.radius(), planet.strength(), planet.caves() ? ", has caves" : "",
                         planet.center().x, planet.center().y, planet.center().z)));
@@ -249,11 +242,14 @@ public final class GalaxyCommands {
             if (planet == null) {
                 text.append(" Open space, nothing spawns here.");
             } else {
-                text.append(String.format(" %s planet, %s.", planet.theme().displayName(),
+                text.append(String.format(" %s planet, %s.", planet.biome().name(),
                         planet.coversSky(pos.getX(), pos.getY(), pos.getZ()) ? "inside its ground" : "open to space"));
                 for (net.minecraft.world.entity.MobCategory category : new net.minecraft.world.entity.MobCategory[] {
                         net.minecraft.world.entity.MobCategory.MONSTER, net.minecraft.world.entity.MobCategory.CREATURE}) {
-                    List<String> names = PlanetMobs.mobsFor(planet.theme(), category).unwrap().stream()
+                    if (!(level.getChunkSource().getGenerator() instanceof PlanetChunkGenerator generator)) {
+                        break;
+                    }
+                    List<String> names = PlanetMobs.mobsFor(generator.planetBiomes().biomeOf(planet), category).unwrap().stream()
                             .map(w -> net.minecraft.world.entity.EntityType.getKey(w.value().type()).getPath())
                             .toList();
                     text.append(String.format(" %s: %s.", category == net.minecraft.world.entity.MobCategory.MONSTER
@@ -266,6 +262,6 @@ public final class GalaxyCommands {
     }
 
     static String describe(Sector sector) {
-        return String.join(", ", sector.favorites().stream().map(PlanetTheme::displayName).toList());
+        return String.join(", ", sector.favoriteBiomes().stream().map(PlanetBiome::name).toList());
     }
 }

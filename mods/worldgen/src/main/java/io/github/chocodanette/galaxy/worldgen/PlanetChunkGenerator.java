@@ -43,6 +43,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -55,23 +57,49 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     public static final MapCodec<PlanetChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.fieldOf("biome").forGetter(generator -> generator.biome),
             Realm.CODEC.optionalFieldOf("realm", Realm.OVERWORLD).forGetter(generator -> generator.realm),
-            RegistryOps.retrieveGetter(Registries.BIOME)
+            RegistryOps.retrieveGetter(Registries.BIOME),
+            RegistryOps.retrieveGetter(Registries.NOISE_SETTINGS),
+            RegistryOps.retrieveGetter(Registries.NOISE)
     ).apply(i, i.stable(PlanetChunkGenerator::new)));
 
     /** The galaxy's biome for open space. */
     private final Holder<Biome> biome;
     private final Realm realm;
     private final PlanetBiomeSource biomes;
+    private final HolderGetter<NoiseGeneratorSettings> noiseSettings;
+    private final HolderGetter<NormalNoise> noises;
+    private volatile @Nullable PlanetGround ground;
+    private volatile long groundSeed;
 
-    public PlanetChunkGenerator(Holder<Biome> biome, Realm realm, HolderGetter<Biome> biomeGetter) {
-        this(new PlanetBiomeSource(biome, realm, biomeGetter), biome, realm);
+    public PlanetChunkGenerator(Holder<Biome> biome, Realm realm, HolderGetter<Biome> biomeGetter,
+            HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise> noises) {
+        this(new PlanetBiomeSource(biome, realm, biomeGetter), biome, realm, noiseSettings, noises);
     }
 
-    private PlanetChunkGenerator(PlanetBiomeSource biomes, Holder<Biome> biome, Realm realm) {
+    private PlanetChunkGenerator(PlanetBiomeSource biomes, Holder<Biome> biome, Realm realm,
+            HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise> noises) {
         super(biomes);
         this.biomes = biomes;
         this.biome = biome;
         this.realm = realm;
+        this.noiseSettings = noiseSettings;
+        this.noises = noises;
+    }
+
+    /** The rules for the blocks of this galaxy's planets (see {@link PlanetGround}), for a world seed. */
+    PlanetGround ground(long seed) {
+        PlanetGround known = ground;
+        if (known == null || groundSeed != seed) {
+            synchronized (this) {
+                known = ground;
+                if (known == null || groundSeed != seed) {
+                    known = PlanetGround.create(realm, noiseSettings, noises, seed, this);
+                    groundSeed = seed;
+                    ground = known;
+                }
+            }
+        }
+        return known;
     }
 
     /**
@@ -82,6 +110,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState,
             long legacyLevelSeed) {
         biomes.setSeed(randomState.seed());
+        ground(randomState.seed());
         return ChunkGeneratorStructureState.createForFlat(randomState, legacyLevelSeed, getOrigin(randomState), biomes,
                 java.util.stream.Stream.empty());
     }
@@ -135,6 +164,9 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), minX, minZ, maxX, maxZ);
+        PlanetGround rules = ground(randomState.seed());
+        PlanetGround.Column column = rules.column();
+        Planet.Ground info = new Planet.Ground();
         for (Planet planet : planets) {
             Vec3 c = planet.center();
             double extent = planet.extent() + 1.0;
@@ -144,7 +176,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
             int z1 = Math.min(maxZ, (int) Math.floor(c.z + extent));
             int y0 = Math.max(bottom, (int) Math.floor(c.y - extent));
             int y1 = Math.min(top, (int) Math.floor(c.y + extent));
-            PlanetTheme theme = planet.theme();
+            Holder<Biome> planetBiome = biomes.biomeOf(planet);
             for (int x = x0; x <= x1; x++) {
                 for (int z = z0; z <= z1; z++) {
                     for (int y = y0; y <= y1; y++) {
@@ -156,9 +188,10 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                         if (planet.overLakeAt(x, y, z)) {
                             continue;
                         }
-                        Material material = planet.materialAt(x, y, z);
+                        Material material = planet.materialAt(x, y, z, info);
                         if (material != null) {
-                            chunk.setBlockState(cursor.set(x, y, z), theme.block(material).defaultBlockState());
+                            chunk.setBlockState(cursor.set(x, y, z),
+                                    blockOf(rules, column, planet, planetBiome, x, y, z, material, info));
                             continue;
                         }
                         if (planet.liquidAt(x, y, z)) {
@@ -167,9 +200,18 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                         }
                         Planet.PlantSpot plant = planet.plantAt(x, y, z);
                         if (plant != null) {
-                            // Vanilla plants; the Gravity mod turns them to grow out of the planet.
-                            Block block = theme.plant(plant.bloom());
-                            chunk.setBlockState(cursor.set(x, y, z), block.defaultBlockState());
+                            // Grass and cornflowers inside hollow planets, where the biome's plants
+                            // don't reach; only on dirt-like ground (not on sand, say).
+                            Direction up = plant.up();
+                            int bx = x - up.getStepX();
+                            int by = y - up.getStepY();
+                            int bz = z - up.getStepZ();
+                            Material under = planet.materialAt(bx, by, bz, info);
+                            if (under != null && blockOf(rules, column, planet, planetBiome, bx, by, bz, under, info)
+                                    .is(BlockTags.DIRT)) {
+                                Block block = plant.bloom() ? Blocks.CORNFLOWER : Blocks.SHORT_GRASS;
+                                chunk.setBlockState(cursor.set(x, y, z), block.defaultBlockState());
+                            }
                             continue;
                         }
                         Direction lichen = planet.lichenAt(x, y, z);
@@ -200,6 +242,17 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
 
+    /** The block for one layer of a planet: its biome's ground, or one of our own few blocks. */
+    private static BlockState blockOf(PlanetGround rules, PlanetGround.Column column, Planet planet,
+            Holder<Biome> planetBiome, int x, int y, int z, Material material, Planet.Ground info) {
+        return switch (material) {
+            case CENTER -> Blocks.BEDROCK.defaultBlockState();
+            case HEART -> Blocks.OBSIDIAN.defaultBlockState();
+            case GLOW -> Blocks.SHROOMLIGHT.defaultBlockState();
+            default -> rules.blockAt(column, planet, planetBiome, x, y, z, info);
+        };
+    }
+
     private static BlockState treeState(Planet.TreeBlock tree) {
         BlockState state = tree.style().block(tree.part()).defaultBlockState();
         if (state.hasProperty(RotatedPillarBlock.AXIS)) {
@@ -221,20 +274,22 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         // Caves and our own trees are built with the ground in buildTerrain. Here each planet
-        // gets its biome's plants on every side, then shrines, which need block entities
-        // (spawners, chests) and mobs.
-        PlanetDecoration.decorate(level, chunk, this, galaxy(level.getSeed()));
+        // gets its biome's ores inside, its biome's plants on every side, then shrines, which
+        // need block entities (spawners, chests) and mobs.
+        Galaxy galaxy = galaxy(level.getSeed());
+        PlanetOres.place(level, chunk, this, galaxy, ground(level.getSeed()));
+        PlanetDecoration.decorate(level, chunk, this, galaxy);
         Shrines.decorate(level, chunk);
     }
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
-        PlanetMobs.spawnHerds(worldGenRegion, new Galaxy(worldGenRegion.getSeed(), realm));
+        PlanetMobs.spawnHerds(worldGenRegion, new Galaxy(worldGenRegion.getSeed(), realm), biomes);
     }
 
     /**
-     * The mobs that may spawn at a spot: the list of the planet it's on (see {@link PlanetMobs}).
-     * Open space has none.
+     * The mobs that may spawn at a spot: those of the biome of the planet it's on (vanilla's and
+     * other mods' mobs for that biome). Open space has none.
      */
     @Override
     public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structureManager,
@@ -243,7 +298,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
             return WeightedList.of();
         }
         Planet planet = PlanetMobs.planetAt(new Galaxy(server.getSeed(), realm), pos);
-        return planet == null ? WeightedList.of() : PlanetMobs.mobsFor(planet.theme(), category);
+        return planet == null ? WeightedList.of() : PlanetMobs.mobsFor(biomes.biomeOf(planet), category);
     }
 
     @Override
@@ -279,11 +334,15 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         BlockState[] column = new BlockState[heightAccessor.getHeight()];
         Arrays.fill(column, Blocks.AIR.defaultBlockState());
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z);
+        PlanetGround rules = ground(randomState.seed());
+        PlanetGround.Column rulesColumn = rules.column();
+        Planet.Ground info = new Planet.Ground();
         for (Planet planet : planets) {
+            Holder<Biome> planetBiome = biomes.biomeOf(planet);
             for (int i = 0; i < column.length; i++) {
-                Material material = planet.materialAt(x, minY + i, z);
+                Material material = planet.materialAt(x, minY + i, z, info);
                 if (material != null) {
-                    column[i] = planet.theme().block(material).defaultBlockState();
+                    column[i] = blockOf(rules, rulesColumn, planet, planetBiome, x, minY + i, z, material, info);
                 }
             }
         }

@@ -598,7 +598,9 @@ public final class TurnedGenLevel implements WorldGenLevel {
 
     @Override
     public int getSeaLevel() {
-        return region.getSeaLevel();
+        // Vanilla cools biomes high above sea level (snow on mountain tops). A planet's ground is
+        // all at "sea level", so a plains planet never gets snow and a snowy one always does.
+        return Integer.MAX_VALUE / 4;
     }
 
     @Override

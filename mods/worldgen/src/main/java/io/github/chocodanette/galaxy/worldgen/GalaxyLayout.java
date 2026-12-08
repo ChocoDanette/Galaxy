@@ -276,9 +276,9 @@ public final class GalaxyLayout {
         if (!home && roll >= GIANT_CHANCE) {
             return null;
         }
-        PlanetTheme theme = pickTheme(sector, random);
+        PlanetBiome biome = pickBiome(sector, random);
         if (home) {
-            theme = galaxy.realm().homeTheme();
+            biome = BiomeCatalog.arrival(galaxy.realm());
         }
         // The spawn planet is always a rounded cube (flat faces to build on).
         boolean round = random.nextDouble() < GIANT_ROUND_CHANCE && !home;
@@ -286,9 +286,9 @@ public final class GalaxyLayout {
         double radius = round
                 ? MIN_GIANT_RADIUS + size * (MAX_GIANT_SPHERE_RADIUS - MIN_GIANT_RADIUS)
                 : MIN_GIANT_RADIUS + size * (MAX_GIANT_ROUNDED_HALF - MIN_GIANT_RADIUS);
-        double bumpiness = seaBumpiness(theme, random.nextDouble(), radius);
-        radius = Math.max(MIN_GIANT_RADIUS, Math.min(radius, MAX_GIANT_EXTENT / Planet.extentFactor(theme, bumpiness)));
-        double extent = radius * Planet.extentFactor(theme, bumpiness);
+        double bumpiness = seaBumpiness(biome.kind(), random.nextDouble(), radius);
+        radius = Math.max(MIN_GIANT_RADIUS, Math.min(radius, MAX_GIANT_EXTENT / Planet.extentFactor(biome.kind(), bumpiness)));
+        double extent = radius * Planet.extentFactor(biome.kind(), bumpiness);
         double strength = 0.8 + random.nextDouble() * 0.2;
         boolean caves = random.nextDouble() < 0.8;
         double room = Math.max(0.0, span - 2 * (extent + CELL_MARGIN + Trees.MAX_HEIGHT));
@@ -297,7 +297,7 @@ public final class GalaxyLayout {
                 Math.floor(y0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5,
                 Math.floor(z0 + span / 2.0 - room / 2.0 + random.nextDouble() * room) + 0.5);
         return new Planet(seed, center, radius,
-                round ? GravityField.Shape.SPHERE : GravityField.Shape.ROUNDED_CUBE, theme, bumpiness, strength, caves);
+                round ? GravityField.Shape.SPHERE : GravityField.Shape.ROUNDED_CUBE, biome, bumpiness, strength, caves);
     }
 
     /** Share of single planets that are balls. */
@@ -342,33 +342,33 @@ public final class GalaxyLayout {
         if (special == GravityField.Shape.SPHERE) {
             radius = MIN_SPHERE_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_SPHERE_RADIUS);
             double roll = Hashing.unit(seed ^ 0xB0B0L, 0, 0, 0);
-            bumpiness = seaBumpiness(planet.theme(), roll, radius);
+            bumpiness = seaBumpiness(planet.biome().kind(), roll, radius);
             // Tall island hills and deep oceans must still fit in the cell like any other planet.
-            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(planet.theme(), bumpiness));
+            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(planet.biome().kind(), bumpiness));
         } else {
             radius = MIN_RING_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_RING_RADIUS);
         }
         double extent = special == GravityField.Shape.SPHERE
-                ? radius * Planet.extentFactor(planet.theme(), bumpiness)
+                ? radius * Planet.extentFactor(planet.biome().kind(), bumpiness)
                 : radius;
         Vec3 center = placeInCell(new SplittableRandom(seed ^ 0xC3A5C85C97CB3127L), cellX, cellY, cellZ,
                 extent, extent, extent);
         boolean caves = special == GravityField.Shape.SPHERE && planet.caves();
-        return new Planet(seed, center, radius, special, planet.theme(), bumpiness, planet.strength(), caves);
+        return new Planet(seed, center, radius, special, planet.biome(), bumpiness, planet.strength(), caves);
     }
 
     /**
      * How hilly a planet is, from a roll between 0 and 1. Island seas need big hills so some
      * rise out of the water, even on small planets; a deep ocean's floor stays gentle.
      */
-    private static double seaBumpiness(PlanetTheme theme, double roll, double radius) {
-        if (theme.deepSea()) {
+    private static double seaBumpiness(PlanetKind kind, double roll, double radius) {
+        if (kind.deepSea()) {
             return 0.04 + roll * 0.06;
         }
-        if (theme.hasSea()) {
+        if (kind.hasSea()) {
             return 0.16 + roll * 0.10;
         }
-        if (theme.hasLakes()) {
+        if (kind.hasLakes()) {
             // Between dry ground and an island sea: hills high enough for lakes in the valleys.
             return (0.08 + roll * 0.08) * Math.min(1.0, radius / 14.0);
         }
@@ -378,11 +378,11 @@ public final class GalaxyLayout {
     private static Planet cubePlanet(Sector sector, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ, boolean varied) {
         boolean cube = varied && random.nextDouble() < sector.cubeChance();
-        PlanetTheme theme = pickTheme(sector, random);
-        if (theme.hasSea()) {
+        PlanetBiome biome = pickBiome(sector, random);
+        if (biome.kind().hasSea()) {
             if (!varied) {
                 // Nobody arrives in the middle of a sea.
-                theme = sector.realm().homeTheme();
+                biome = BiomeCatalog.arrival(sector.realm());
             } else {
                 // A sea needs hills to make islands, and sharp cubes have none.
                 cube = false;
@@ -391,7 +391,7 @@ public final class GalaxyLayout {
         double size = biasedSize(random, sector.sizeBias());
         if (!varied) {
             // The spawn planet: medium-sized, of the realm's home kind (green with trees in the overworld).
-            theme = sector.realm().homeTheme();
+            biome = BiomeCatalog.arrival(sector.realm());
             size = Math.max(size, 0.5);
         }
         double radius;
@@ -403,22 +403,22 @@ public final class GalaxyLayout {
             radius = MIN_ROUNDED_HALF + size * (MAX_ROUNDED_HALF - MIN_ROUNDED_HALF);
             // Hills, as a share of the half size; small planets stay smoother.
             double roll = random.nextDouble();
-            bumpiness = seaBumpiness(theme, roll, radius);
-            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(theme, bumpiness));
+            bumpiness = seaBumpiness(biome.kind(), roll, radius);
+            radius = Math.min(radius, MAX_EXTENT / Planet.extentFactor(biome.kind(), bumpiness));
         }
-        double extent = cube ? radius : radius * Planet.extentFactor(theme, bumpiness);
+        double extent = cube ? radius : radius * Planet.extentFactor(biome.kind(), bumpiness);
         double strength = 0.7 + random.nextDouble() * 0.3;
         // The arrival planet has no caves, so nobody lands in a hole.
         boolean caves = varied && radius >= MIN_CAVE_RADIUS && random.nextDouble() < 0.8;
         Vec3 center = placeInCell(random, cellX, cellY, cellZ, extent, extent, extent);
         return new Planet(seed, center, radius,
-                cube ? GravityField.Shape.CUBE : GravityField.Shape.ROUNDED_CUBE, theme, bumpiness, strength, caves);
+                cube ? GravityField.Shape.CUBE : GravityField.Shape.ROUNDED_CUBE, biome, bumpiness, strength, caves);
     }
 
     /** A big round or cube shell to explore inside, with a tunnel through its top and bottom. */
     private static Planet hollowPlanet(Sector sector, SplittableRandom random, long seed, int cellX, int cellY,
             int cellZ) {
-        PlanetTheme theme = pickTheme(sector, random);
+        PlanetBiome biome = pickBiome(sector, random);
         double size = biasedSize(random, sector.sizeBias());
         double radius = MIN_HOLLOW_RADIUS + size * (MAX_SPHERE_RADIUS - MIN_HOLLOW_RADIUS);
         double strength = 0.7 + random.nextDouble() * 0.3;
@@ -426,7 +426,7 @@ public final class GalaxyLayout {
         // Half are hollow balls, half hollow cubes.
         GravityField.Shape shape = Hashing.unit(seed ^ 0x4011011CL, 0, 0, 0) < 0.5
                 ? GravityField.Shape.HOLLOW : GravityField.Shape.HOLLOW_CUBE;
-        return new Planet(seed, center, radius, shape, theme, 0.0, strength, false);
+        return new Planet(seed, center, radius, shape, biome, 0.0, strength, false);
     }
 
     /**
@@ -476,8 +476,8 @@ public final class GalaxyLayout {
         Vec3 middle = placeInCell(random, cellX, cellY, cellZ, halfX, halfY, halfZ);
 
         // Gateway gaps are measured from the ground, so no deep ocean here (it would fill them).
-        PlanetTheme first = shallow(pickTheme(sector, random));
-        PlanetTheme last = shallow(pickTheme(sector, random));
+        PlanetBiome first = shallow(pickBiome(sector, random));
+        PlanetBiome last = shallow(pickBiome(sector, random));
         List<Planet> planets = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             double along = offsets[i] - length / 2.0;
@@ -487,10 +487,10 @@ public final class GalaxyLayout {
                     Math.floor(middle.z + dirZ * along) + 0.5);
             boolean big = i == 0 || i == count - 1;
             // Tiny planets take after the planet they're closest to.
-            PlanetTheme theme = i < count / 2.0 ? first : last;
+            PlanetBiome biome = i < count / 2.0 ? first : last;
             double strength = 0.7 + random.nextDouble() * 0.3;
             boolean caves = big && radii[i] >= MIN_CAVE_RADIUS && random.nextDouble() < 0.7;
-            planets.add(new Planet(random.nextLong(), center, radii[i], GravityField.Shape.ROUNDED_CUBE, theme,
+            planets.add(new Planet(random.nextLong(), center, radii[i], GravityField.Shape.ROUNDED_CUBE, biome,
                     bumps[i], strength, caves));
         }
         return planets;
@@ -567,22 +567,35 @@ public final class GalaxyLayout {
         return Math.pow(roll, power);
     }
 
-    private static PlanetTheme shallow(PlanetTheme theme) {
-        return theme.deepSea() ? PlanetTheme.OCEAN : theme;
+    private static PlanetBiome shallow(PlanetBiome biome) {
+        return biome.kind().deepSea() ? biome.as(PlanetKind.OCEAN) : biome;
     }
 
-    private static PlanetTheme pickTheme(Sector sector, SplittableRandom random) {
+    /**
+     * Picks a planet's kind (land, sea...) by the sector's weights, then one of the biomes of
+     * that kind (see {@link BiomeCatalog#pick}). Uses one roll, so the rest of the layout
+     * draws the same numbers whatever biomes the pack has.
+     */
+    private static PlanetBiome pickBiome(Sector sector, SplittableRandom random) {
+        double roll = random.nextDouble();
         int total = 0;
-        for (PlanetTheme theme : PlanetTheme.values()) {
-            total += sector.themeWeight(theme);
+        for (PlanetKind kind : PlanetKind.values()) {
+            total += sector.kindWeight(kind);
         }
-        int pick = random.nextInt(total);
-        for (PlanetTheme theme : PlanetTheme.values()) {
-            pick -= sector.themeWeight(theme);
-            if (pick < 0) {
-                return theme;
+        double pick = roll * total;
+        for (PlanetKind kind : PlanetKind.values()) {
+            int weight = sector.kindWeight(kind);
+            if (pick < weight) {
+                return BiomeCatalog.pick(kind, sector, pick / weight);
             }
+            pick -= weight;
         }
-        return sector.realm().homeTheme();
+        return BiomeCatalog.arrival(sector.realm());
+    }
+
+    /** Forgets every planet worked out so far (the server loaded another list of biomes). */
+    static void clearCaches() {
+        GIANTS.clear();
+        PlanetLight.clearCache();
     }
 }

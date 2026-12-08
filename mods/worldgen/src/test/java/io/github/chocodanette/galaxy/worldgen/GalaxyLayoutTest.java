@@ -45,17 +45,17 @@ class GalaxyLayoutTest {
         List<Planet> planets = planetsOfGalaxy(SEED, 1);
         assertTrue(planets.size() > 50, "only " + planets.size() + " planets");
         Set<GravityField.Shape> shapes = EnumSet.noneOf(GravityField.Shape.class);
-        Set<PlanetTheme> themes = EnumSet.noneOf(PlanetTheme.class);
+        Set<PlanetKind> themes = EnumSet.noneOf(PlanetKind.class);
         double smallest = Double.MAX_VALUE;
         double biggest = 0;
         for (Planet p : planets) {
             shapes.add(p.shape());
-            themes.add(p.theme());
+            themes.add(p.kind());
             smallest = Math.min(smallest, p.radius());
             biggest = Math.max(biggest, p.radius());
         }
         assertEquals(EnumSet.allOf(GravityField.Shape.class), shapes);
-        assertTrue(themes.size() >= 4, "themes: " + themes);
+        assertTrue(themes.size() >= 2, "kinds: " + themes);
         assertTrue(biggest > smallest * 2, "sizes " + smallest + " to " + biggest);
     }
 
@@ -120,9 +120,8 @@ class GalaxyLayoutTest {
             int z = (int) Math.floor(spot.z);
             assertNotNull(planet.materialAt(x, y - 1, z), "no ground under landing spot");
             assertFalse(planet.hasSea(), "nobody arrives in a sea");
-            assertEquals(PlanetTheme.VERDANT, planet.theme(), "the spawn planet is green");
+            assertEquals(PlanetBiome.of("plains"), planet.biome(), "the spawn planet is plains");
             assertTrue(planet.isGiant(), "the spawn planet is a giant");
-            assertTrue(planet.theme().biomePlants(), "the spawn planet gets its biome's trees and plants");
             for (Planet.TreeBlock tree : planet.trees()) {
                 boolean blocks = tree.x() == x && tree.z() == z && tree.y() >= y && tree.y() <= y + 2;
                 assertFalse(blocks, "a tree at the spawn: " + tree);
@@ -139,7 +138,7 @@ class GalaxyLayoutTest {
     @Test
     void sphereIsSolidInsideWithLayers() {
         Planet planet = new Planet(42L, new Vec3(0.5, 100.5, 0.5), 15, GravityField.Shape.SPHERE,
-                PlanetTheme.VERDANT, 0.0, 1.0);
+                PlanetBiome.of("plains"), 0.0, 1.0);
         assertEquals(Material.TOP, planet.materialAt(0, 115, 0));
         assertEquals(Material.SIDE, planet.materialAt(15, 100, 0));
         assertEquals(Material.SOIL, planet.materialAt(0, 113, 0));
@@ -147,14 +146,14 @@ class GalaxyLayoutTest {
         assertNull(planet.materialAt(11, 111, 0));
         assertEquals(Material.CENTER, planet.materialAt(0, 100, 0), "bedrock at the very center");
         Material core = planet.materialAt(1, 100, 0);
-        assertTrue(core == Material.CORE || core.ore() != null, "core is " + core);
+        assertEquals(Material.CORE, core, "core is " + core);
         assertEquals(115, planet.topY(0, 0));
     }
 
     @Test
     void cubeHasFlatFaces() {
         Planet cube = new Planet(7L, new Vec3(0.5, 100.5, 0.5), 6.5, GravityField.Shape.CUBE,
-                PlanetTheme.ROCKY, 0.0, 1.0);
+                PlanetBiome.of("windswept_gravelly_hills"), 0.0, 1.0);
         for (int x = -6; x <= 6; x++) {
             for (int z = -6; z <= 6; z++) {
                 assertEquals(106, cube.topY(x, z));
@@ -166,24 +165,16 @@ class GalaxyLayoutTest {
     }
 
     @Test
-    void oresAppearAndDeepOresStayDeep() {
+    void groundTellsHowDeepABlockIs() {
         Planet planet = new Planet(99L, new Vec3(0.5, 100.5, 0.5), 25, GravityField.Shape.SPHERE,
-                PlanetTheme.CRYSTAL, 0.0, 1.0);
-        int ores = 0;
-        for (int x = -25; x <= 25; x++) {
-            for (int y = 75; y <= 125; y++) {
-                for (int z = -25; z <= 25; z++) {
-                    Material m = planet.materialAt(x, y, z);
-                    if (m == null || m.ore() == null) {
-                        continue;
-                    }
-                    ores++;
-                    double depth = 25 - Math.sqrt(x * x + (y - 100) * (y - 100) + z * z);
-                    assertTrue(depth / 25 >= m.ore().minDepth - 0.05, m + " too shallow at depth " + depth);
-                }
-            }
-        }
-        assertTrue(ores > 100, "only " + ores + " ore blocks");
+                PlanetBiome.of("stony_peaks"), 0.0, 1.0);
+        Planet.Ground ground = new Planet.Ground();
+        assertEquals(Material.TOP, planet.materialAt(0, 125, 0, ground));
+        assertTrue(ground.depth < 1.0 && ground.inner < 0.05, "top: " + ground.depth + " " + ground.inner);
+        assertEquals(25.0, ground.reach);
+        planet.materialAt(0, 110, 0, ground);
+        assertEquals(15.0, ground.depth, 0.6);
+        assertEquals(0.6, ground.inner, 0.03);
     }
 
     private static int group(double coordinate) {
@@ -231,7 +222,7 @@ class GalaxyLayoutTest {
     @Test
     void roundedCubeHasFlatFacesAndRoundEdges() {
         Planet planet = new Planet(3L, new Vec3(0.5, 100.5, 0.5), 15, GravityField.Shape.ROUNDED_CUBE,
-                PlanetTheme.VERDANT, 0.0, 1.0);
+                PlanetBiome.of("plains"), 0.0, 1.0);
         double bevel = GravityField.roundedBevel(15);
         int flat = (int) (15 - bevel) - 1;
         // The top face is flat across its whole middle part.

@@ -33,28 +33,25 @@ class RealmsTest {
     @Test
     void everyRealmOnlyHasItsOwnKindsOfPlanets() {
         for (Realm realm : Realm.values()) {
-            Set<PlanetTheme> seen = EnumSet.noneOf(PlanetTheme.class);
+            Set<PlanetKind> seen = EnumSet.noneOf(PlanetKind.class);
             for (int area = 1; area <= 3; area++) {
                 for (Planet p : planetsOf(galaxy(realm), area)) {
-                    assertEquals(realm, p.theme().realm(), realm + " has a " + p.theme() + " planet");
-                    seen.add(p.theme());
+                    assertEquals(realm, p.kind().realm(), realm + " has a " + p.biome() + " planet");
+                    assertTrue(BiomeCatalog.of(realm).stream().anyMatch(b -> b.key().equals(p.biome().key())),
+                            realm + " has a " + p.biome() + " planet");
+                    seen.add(p.kind());
                 }
             }
-            assertEquals(Set.copyOf(realm.themes()), seen, realm + " is missing some kinds of planets");
+            assertEquals(Set.copyOf(realm.kinds()), seen, realm + " is missing some kinds of planets");
         }
     }
 
     @Test
-    void noEmberOrVoidPlanetsInTheOverworld() {
-        assertEquals(Realm.NETHER, PlanetTheme.EMBER.realm());
-        assertEquals(Realm.NETHER, PlanetTheme.LAVA.realm());
-        assertEquals(Realm.END, PlanetTheme.VOID.realm());
-        assertTrue(!Realm.OVERWORLD.themes().contains(PlanetTheme.EMBER)
-                && !Realm.OVERWORLD.themes().contains(PlanetTheme.VOID));
-        for (int number = 1; number <= 20; number++) {
-            Sector sector = Sector.of(galaxy(Realm.OVERWORLD), number, -number);
-            assertTrue(sector.favorites().stream().allMatch(t -> t.realm() == Realm.OVERWORLD));
-        }
+    void noNetherOrEndBiomesInTheOverworld() {
+        assertEquals(Realm.NETHER, PlanetBiome.of("basalt_deltas").kind().realm());
+        assertEquals(Realm.NETHER, PlanetBiome.of("basalt_deltas").as(PlanetKind.LAVA_SEA).kind().realm());
+        assertEquals(Realm.END, PlanetBiome.of("end_midlands").kind().realm());
+        assertTrue(BiomeCatalog.of(Realm.OVERWORLD).stream().noneMatch(b -> b.kind().realm() != Realm.OVERWORLD));
     }
 
     @Test
@@ -74,7 +71,8 @@ class RealmsTest {
         for (Realm realm : Realm.values()) {
             for (int number = 1; number <= 20; number++) {
                 Planet arrival = GalaxyLayout.arrivalPlanet(new Galaxy(WORLD_SEED + number, realm));
-                assertEquals(realm.homeTheme(), arrival.theme());
+                assertEquals(realm.homeKind(), arrival.kind());
+                assertEquals(BiomeCatalog.arrival(realm), arrival.biome());
                 assertTrue(!arrival.hasSea());
                 assertEquals(realm == Realm.END ? Shrines.Kind.RETURN : null, Shrines.of(arrival), realm + " " + number);
             }
@@ -134,47 +132,6 @@ class RealmsTest {
     }
 
     @Test
-    void emberPlanetsHoldNetherOresAndDebrisOnlyDeep() {
-        Planet planet = new Planet(7L, new Vec3(0.5, 160.5, 0.5), 20, GravityField.Shape.ROUNDED_CUBE,
-                PlanetTheme.EMBER, 0.0, 1.0, false);
-        int quartz = 0;
-        int debris = 0;
-        for (int x = -20; x <= 20; x++) {
-            for (int y = 140; y <= 180; y++) {
-                for (int z = -20; z <= 20; z++) {
-                    Material m = planet.materialAt(x, y, z);
-                    if (m == Material.QUARTZ) {
-                        quartz++;
-                    }
-                    if (m == Material.DEBRIS) {
-                        debris++;
-                        double far = Math.max(Math.abs(x + 0.5 - 0.5), Math.max(Math.abs(y + 0.5 - 160.5),
-                                Math.abs(z + 0.5 - 0.5)));
-                        assertTrue(far < 20 * 0.4 + 1, "debris near the surface at " + x + " " + y + " " + z);
-                    }
-                    assertTrue(m == null || m.ore() == null || m.ore().ordinal() >= Material.Ore.QUARTZ.ordinal(),
-                            "overworld ore on a Nether planet: " + m);
-                }
-            }
-        }
-        assertTrue(quartz > 50, "quartz: " + quartz);
-        assertTrue(debris > 0, "no ancient debris");
-    }
-
-    @Test
-    void onlyNetherPlanetsHaveNetherOres() {
-        for (PlanetTheme theme : PlanetTheme.values()) {
-            if (theme.realm() == Realm.NETHER) {
-                continue;
-            }
-            for (Material.Ore ore : List.of(Material.Ore.QUARTZ, Material.Ore.NETHER_GOLD, Material.Ore.GLOWSTONE,
-                    Material.Ore.DEBRIS)) {
-                assertEquals(0, theme.oreWeight(ore), theme + " " + ore);
-            }
-        }
-    }
-
-    @Test
     void theOverworldHasObsidianHeartsAndLavaLakes() {
         int hearts = 0;
         int lakes = 0;
@@ -203,7 +160,8 @@ class RealmsTest {
                     System.out.println((lake.water() ? "POND" : "LAVA LAKE") + " at " + lake.x() + " "
                             + lake.level() + " " + lake.z());
                 }
-                assertEquals(lake.water() ? PlanetTheme.VERDANT : PlanetTheme.DUNE, p.theme());
+                assertEquals(PlanetKind.LAND, p.kind());
+                assertEquals(!lake.water(), p.biome().is(PlanetBiome.DRY), "lava lakes only on dry planets: " + p.biome());
                 // The pool holds: every lava block has lava or ground beside and under it.
                 for (int x = lake.x() - 4; x <= lake.x() + 4; x++) {
                     for (int z = lake.z() - 4; z <= lake.z() + 4; z++) {
@@ -237,7 +195,7 @@ class RealmsTest {
         for (long seed : new long[] {1L, 42L, 123456789L, -7L, 99999L}) {
             Planet home = GalaxyLayout.arrivalPlanet(new Galaxy(seed, Realm.OVERWORLD));
             assertEquals(GravityField.Shape.ROUNDED_CUBE, home.shape(), "spawn planet shape for seed " + seed);
-            assertEquals(PlanetTheme.VERDANT, home.theme());
+            assertEquals(PlanetBiome.of("plains"), home.biome());
         }
         assertTrue(hearts >= 10, "only " + hearts + " obsidian hearts");
         assertTrue(lakes >= 3, "only " + lakes + " lava lakes");
@@ -259,8 +217,9 @@ class RealmsTest {
 
     @Test
     void generatedLeavesKnowTheirDistanceToATrunk() {
-        Planet home = new Planet(7L, net.minecraft.world.phys.Vec3.ZERO, 30, io.github.chocodanette.galaxy.gravity.GravityField.Shape.ROUNDED_CUBE,
-                PlanetTheme.FROST, 0.05, 1.0);
+        // Our own trees only grow inside hollow planets now (biome trees grow outside).
+        Planet home = new Planet(7L, net.minecraft.world.phys.Vec3.ZERO, 30, io.github.chocodanette.galaxy.gravity.GravityField.Shape.HOLLOW,
+                PlanetBiome.of("plains"), 0.0, 1.0);
         int leaves = 0;
         int kept = 0;
         java.util.Map<Long, Planet.TreeBlock> byPos = new java.util.HashMap<>();

@@ -5,6 +5,48 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.9.0
+
+Planets can only be real biomes now: every biome of the dimension, vanilla's or another
+mod's, with that biome's own blocks, plants, ores and mobs. Our own planet types (verdant,
+dune, frost, ember, crystal...) are gone; the planet shapes stay.
+
+### Added
+- **Every biome of a dimension can be a planet**: all biomes tagged `minecraft:is_overworld`
+  (or `c:is_overworld`) in the overworld, `is_nether` in the Nether, `is_end` in the End. Biome
+  mods (Biomes O' Plenty and others) get planets of their biomes without any patch. Ocean and
+  river biomes become island sea planets, deep oceans deep water planets, the rest land.
+  Underground and rare biomes (lush caves, deep dark, mushroom fields) are rarer.
+- **Planet blocks come from the biome**, with the same rules vanilla uses to cover its
+  terrain: grass over dirt in forests, sand over sandstone in deserts, terracotta stripes and
+  red sand in badlands, snow on snowy peaks, sand or gravel on sea floors, nylium in
+  crimson and warped forests, soul sand and soul soil in soul sand valleys, and deepslate deep
+  inside. Biome mods that add their own rules get their blocks.
+- **Ores come from the biome**, at vanilla depths: a planet's outside is like vanilla's
+  surface and its middle like the bottom of the world, so coal and copper are near the
+  outside, diamonds and redstone near the core. The granite, diorite, andesite, tuff and dirt
+  blobs and amethyst geodes come too, and so do ores other mods add to a biome. Nether planets
+  get quartz, nether gold and ancient debris from their biome.
+- **Mobs come from the biome** (with what other mods add to it): cows and sheep on plains,
+  wolves in taigas, parrots and ocelots in jungles, piglins in crimson forests...
+- Snow and ice on cold planets (the biome's top layer step).
+- `/galaxy find biome <name>` takes modded biomes as `mod:biome`.
+
+### Changed
+- Sectors favor a few biomes each (shown in `/galaxy info` and F3) instead of planet types.
+- Obsidian hearts: mostly in rocky biomes (mountains, hills, badlands), sometimes elsewhere.
+  Lava lakes on dry biomes (desert, savanna, badlands), ponds on the others. Blaze shrines on
+  Nether planets, Void shrines on End planets. Lava sea planets are Nether biomes under lava.
+- Chorus plants come from the End highlands biome (the End's arrival planet is one), on all
+  sides.
+- Our own grass, cornflowers and trees only grow inside hollow planets now.
+- Sand and gravel over a cave turn to sandstone and stone, like vanilla, so nothing falls in.
+- **Start a new world for 0.9.0**: planets are laid out differently, so old worlds would get
+  cut planets where new chunks meet old ones.
+
+### Removed
+- Our own planet types and ore table (the ores now come from the biome).
+
 ## 0.8.0
 
 Planets are vanilla biomes now, so they get vanilla's plants, and the plants other mods add.

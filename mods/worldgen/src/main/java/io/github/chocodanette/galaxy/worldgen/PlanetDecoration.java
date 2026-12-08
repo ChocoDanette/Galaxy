@@ -31,16 +31,23 @@ import net.minecraft.world.phys.Vec3;
  * wild crops, for example). Vanilla only knows how to decorate ground that faces up, so each
  * side is decorated through a {@link TurnedGenLevel} in which that side faces up.
  *
- * Only the biome's plant step runs (vanilla's "vegetal decoration"): the planets have their own
- * ores, caves and lakes. Springs are left out too: the Nether puts its lava springs in that
- * step, and they'd pour lava down the planets.
+ * The biome's plant step runs (vanilla's "vegetal decoration"), then its top layer step (snow
+ * and ice on cold biomes). Ores come from the biome too, but go inside the planet (see
+ * {@link PlanetOres}); the planets have their own caves and lakes. Springs are left out: the
+ * Nether puts its lava springs in the plant step, and they'd pour lava down the planets.
  *
  * Each side of a planet is cut into 16x16 tiles that line up with the chunk grid, and each
  * tile is decorated once, by the chunk its ground is in. A chunk owns the top and bottom of the
  * planets in its column, and the tiles of their other sides whose ground lies inside it.
  */
 final class PlanetDecoration {
-    private static final int STEP = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+    /** The steps of the biome's features that run on each side, in vanilla's order. */
+    private static final int[] STEPS = {GenerationStep.Decoration.VEGETAL_DECORATION.ordinal(),
+            GenerationStep.Decoration.TOP_LAYER_MODIFICATION.ordinal()};
+
+    /** One feature of a biome, with its step and its place in that step (for its random seed). */
+    record Step(PlacedFeature feature, int step, int index) {
+    }
     private static final int TILE = 16;
     /** Points of a tile tried, middle first, to find where its ground is. */
     private static final int[][] SAMPLES = {{8, 8}, {3, 3}, {12, 3}, {3, 12}, {12, 12}};
@@ -68,7 +75,7 @@ final class PlanetDecoration {
                 continue;
             }
             Holder<Biome> biome = biomes.biomeOf(planet);
-            List<PlacedFeature> features = featuresOf(generator, biome);
+            List<Step> features = featuresOf(generator, biome);
             if (features.isEmpty()) {
                 continue;
             }
@@ -81,19 +88,23 @@ final class PlanetDecoration {
         region.setCurrentlyGenerating(null);
     }
 
-    /** The plant features of a biome, in order, leaving out springs. */
-    static List<PlacedFeature> featuresOf(ChunkGenerator generator, Holder<Biome> biome) {
+    /** The plant and top layer features of a biome, in order, leaving out springs. */
+    static List<Step> featuresOf(ChunkGenerator generator, Holder<Biome> biome) {
         List<HolderSet<PlacedFeature>> steps = generator.getBiomeGenerationSettings(biome).features();
-        if (STEP >= steps.size()) {
-            return List.of();
-        }
-        List<PlacedFeature> features = new ArrayList<>();
-        for (Holder<PlacedFeature> holder : steps.get(STEP)) {
-            PlacedFeature feature = holder.value();
-            if (feature.getFeatures().anyMatch(f -> f.value() instanceof SpringFeature)) {
+        List<Step> features = new ArrayList<>();
+        for (int step : STEPS) {
+            if (step >= steps.size()) {
                 continue;
             }
-            features.add(feature);
+            int index = 0;
+            for (Holder<PlacedFeature> holder : steps.get(step)) {
+                PlacedFeature feature = holder.value();
+                int i = index++;
+                if (feature.getFeatures().anyMatch(f -> f.value() instanceof SpringFeature)) {
+                    continue;
+                }
+                features.add(new Step(feature, step, i));
+            }
         }
         return features;
     }
@@ -215,7 +226,7 @@ final class PlanetDecoration {
     }
 
     private static void decorateTile(WorldGenRegion region, PlanetChunkGenerator generator, Planet planet,
-            Holder<Biome> biome, Direction up, BlockPos corner, List<PlacedFeature> features) {
+            Holder<Biome> biome, Direction up, BlockPos corner, List<Step> features) {
         BlockPos clearing = null;
         if (up == Direction.UP) {
             Vec3 landing = planet.landingSpot();
@@ -228,9 +239,9 @@ final class PlanetDecoration {
         FeaturePlacer placer = new FeaturePlacer(view, generator);
         var registry = region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
         view.placing(() -> {
-            for (int i = 0; i < features.size(); i++) {
-                PlacedFeature feature = features.get(i);
-                random.setFeatureSeed(decorationSeed, i, STEP);
+            for (Step step : features) {
+                PlacedFeature feature = step.feature();
+                random.setFeatureSeed(decorationSeed, step.index(), step.step());
                 Supplier<String> name = () -> registry.getResourceKey(feature).map(Object::toString).orElseGet(feature::toString);
                 region.setCurrentlyGenerating(() -> name.get() + " on planet side " + up);
                 try {

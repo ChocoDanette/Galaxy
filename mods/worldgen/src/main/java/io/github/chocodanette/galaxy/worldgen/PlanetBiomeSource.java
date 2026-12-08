@@ -1,8 +1,8 @@
 package io.github.chocodanette.galaxy.worldgen;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import com.mojang.serialization.MapCodec;
@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The biomes of a galaxy: each planet's own biome on it and in the few blocks of space around
- * it (see {@link PlanetBiomes}), the galaxy's "space" biome everywhere else.
+ * it (see {@link PlanetBiome}), the galaxy's "space" biome everywhere else.
  *
  * Vanilla asks a biome source for biomes without the world's seed, which the planets need, so
  * the generator hands it the seed as soon as the world knows it ({@link #setSeed}). Chunks fill
@@ -42,18 +42,13 @@ public final class PlanetBiomeSource extends BiomeSource {
     private final Holder<Biome> space;
     private final Realm realm;
     private final HolderGetter<Biome> biomes;
-    private final Map<ResourceKey<Biome>, Holder<Biome>> holders = new HashMap<>();
+    private final Map<ResourceKey<Biome>, Holder<Biome>> holders = new ConcurrentHashMap<>();
     private volatile @Nullable Galaxy galaxy;
-    private volatile @Nullable Planet arrival;
 
     public PlanetBiomeSource(Holder<Biome> space, Realm realm, HolderGetter<Biome> biomes) {
         this.space = space;
         this.realm = realm;
         this.biomes = biomes;
-        for (ResourceKey<Biome> key : PlanetBiomes.possible(realm)) {
-            // A biome that's missing (removed by a data pack) leaves its planets in space.
-            biomes.get(key).ifPresent(holder -> holders.put(key, holder));
-        }
     }
 
     @Override
@@ -63,16 +58,20 @@ public final class PlanetBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(Stream.of(space), holders.values().stream());
+        // Every biome of the dimension (read when first needed, once the tags are known).
+        Stream.Builder<Holder<Biome>> all = Stream.builder();
+        all.add(space);
+        for (PlanetBiome biome : BiomeCatalog.of(realm)) {
+            biomes.get(biome.key()).ifPresent(all::add);
+        }
+        return all.build();
     }
 
     /** Tells the source the world's seed, so it can find the planets. */
     void setSeed(long seed) {
         Galaxy known = galaxy;
         if (known == null || known.worldSeed() != seed) {
-            Galaxy next = new Galaxy(seed, realm);
-            arrival = realm == Realm.OVERWORLD ? GalaxyLayout.arrivalPlanet(next) : null;
-            galaxy = next;
+            galaxy = new Galaxy(seed, realm);
         }
     }
 
@@ -122,7 +121,13 @@ public final class PlanetBiomeSource extends BiomeSource {
 
     /** A planet's biome, or space if that biome is missing. */
     Holder<Biome> biomeOf(Planet planet) {
-        Holder<Biome> holder = holders.get(PlanetBiomes.biomeOf(planet, planet.equals(arrival)));
-        return holder != null ? holder : space;
+        ResourceKey<Biome> key = planet.biome().key();
+        Holder<Biome> holder = holders.get(key);
+        if (holder == null) {
+            // A biome that's missing (removed by a data pack) leaves its planets in space.
+            holder = biomes.get(key).<Holder<Biome>>map(h -> h).orElse(space);
+            holders.put(key, holder);
+        }
+        return holder;
     }
 }
