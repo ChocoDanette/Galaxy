@@ -36,14 +36,13 @@ import io.github.chocodanette.galaxy.gravity.TurnedAttach;
  * ender to open a portal to the End. Thrown eyes of ender fly toward the nearest gate.</li>
  * <li>The <b>return portal</b> sits on the End's arrival planet, next to where players arrive:
  * jump in to go home to the overworld.</li>
- * <li>An <b>Ember shrine</b> stands on top of many Nether Ember planets: a nether brick platform with a
+ * <li>An <b>Ember shrine</b> stands on top of some Nether planets: a nether brick platform with a
  * blaze spawner (blaze rods), nether wart growing in soul sand, and a chest of Nether loot
  * (quartz, glowstone, ghast tears, and with luck a wither skeleton skull or a netherite
- * upgrade template). Ember planets also hold quartz, nether gold and glowstone in their rock,
- * and ancient debris in their core.</li>
- * <li>A <b>Void shrine</b> stands on top of many End Void planets: a purpur platform guarded by
+ * upgrade template).</li>
+ * <li>A <b>Void shrine</b> stands on top of some End planets: a purpur platform guarded by
  * shulkers, with a chest of End loot (ender pearls, chorus, dragon's breath, and sometimes an
- * elytra). Chorus plants grow on the top of Void and chorus planets.</li>
+ * elytra). Chorus plants grow on End highlands planets, from their biome.</li>
  * </ul>
  * Everything is built on the planet's top face, where planet "down" is the normal down, so
  * spawners, nether wart and chorus behave as in vanilla.
@@ -58,10 +57,10 @@ public final class Shrines {
 
     /** Smallest planet (half size or radius) with room for a shrine on top. */
     static final double MIN_RADIUS = 8.0;
-    /** Share of big enough Ember planets that get a shrine. */
-    static final double EMBER_SHRINE_CHANCE = 0.6;
-    /** Share of big enough Void planets that get a shrine. */
-    static final double VOID_SHRINE_CHANCE = 0.4;
+    /** Share of big enough Nether planets that get an Ember shrine. */
+    static final double EMBER_SHRINE_CHANCE = 0.15;
+    /** Share of big enough End planets that get a Void shrine. */
+    static final double VOID_SHRINE_CHANCE = 0.3;
     /** Share of big enough overworld planets far from the spawn that carry an End gate. */
     static final double GATE_CHANCE = 0.015;
     /** No End gate this close to the spawn, across (in blocks): the End takes a journey. */
@@ -99,16 +98,16 @@ public final class Shrines {
         }
         if (isArrival(planet)) {
             // The End's arrival planet has the way home; the other arrival planets stay plain.
-            return planet.theme().realm() == Realm.END ? Kind.RETURN : null;
+            return planet.kind().realm() == Realm.END ? Kind.RETURN : null;
         }
-        if (planet.theme() == PlanetTheme.VOID
+        if (planet.kind() == PlanetKind.END
                 && Hashing.unit(planet.seed() ^ 0x5A1E5A1E5L, 0, 0, 0) < VOID_SHRINE_CHANCE) {
             return Kind.VOID;
         }
         if (isGate(planet)) {
             return Kind.GATE;
         }
-        if (planet.theme() == PlanetTheme.EMBER
+        if (planet.kind() == PlanetKind.NETHER
                 && Hashing.unit(planet.seed() ^ 0x5A1E5A1E5L, 0, 0, 0) < EMBER_SHRINE_CHANCE) {
             return Kind.EMBER;
         }
@@ -122,7 +121,7 @@ public final class Shrines {
 
     /** Whether this overworld planet carries an End gate: rare, and only far from the spawn. */
     private static boolean isGate(Planet planet) {
-        if (planet.theme().realm() != Realm.OVERWORLD || planet.hasSea() || planet.isGiant()) {
+        if (planet.kind().realm() != Realm.OVERWORLD || planet.hasSea() || planet.isGiant()) {
             return false;
         }
         Vec3 c = planet.center();
@@ -144,7 +143,7 @@ public final class Shrines {
     }
 
     /**
-     * Builds the shrines and chorus groves that belong to this chunk. A shrine is built by
+     * Builds the shrines that belong to this chunk. A shrine is built by
      * the chunk holding its middle (it may reach a couple of blocks into the next chunk,
      * which world generation allows).
      */
@@ -159,9 +158,6 @@ public final class Shrines {
             return;
         }
         for (Planet planet : GalaxyLayout.planetsTouching(galaxy, minX, minZ, maxX, maxZ)) {
-            if (planet.theme().chorusChance() > 0.0) {
-                growChorus(level, planet, minX, minZ, maxX, maxZ);
-            }
             Kind kind = of(planet);
             if (kind == null) {
                 continue;
@@ -301,71 +297,6 @@ public final class Shrines {
             RandomSource random) {
         set(level, pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing));
         RandomizableContainer.setBlockEntityLootTable(level, random, pos, loot);
-    }
-
-    /** Chorus plants on the top face of an End planet, grown the way the End grows them. */
-    /** How far around a chorus spot the planet's up must stay the same (so the plant never crosses a bevel). */
-    private static final int CHORUS_ROOM = 4;
-    /** How high a chorus plant can grow, for the same check. */
-    private static final int CHORUS_HEIGHT = 10;
-
-    /**
-     * Grows chorus plants on every side of an End planet. Each plant grows away from its own
-     * ground: the vanilla growth code runs turned (see {@code TurnedAttach.enter}), so its
-     * "above" and "north" follow the face it stands on. Spots near a bevel are skipped, so a
-     * whole plant always stands on one face.
-     */
-    private static void growChorus(WorldGenLevel level, Planet planet, int minX, int minZ, int maxX, int maxZ) {
-        BlockPos shrine = of(planet) != null ? platformCenter(planet) : null;
-        Vec3 center = planet.center();
-        int minY = Math.max(level.getMinY(), (int) Math.floor(center.y - planet.reach()));
-        int maxY = Math.min(level.getMaxY() - 1, (int) Math.ceil(center.y + planet.reach()));
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                for (int y = minY; y <= maxY; y++) {
-                    if (Hashing.unit(planet.seed() ^ 0xC40205L, x, y, z) >= planet.theme().chorusChance()) {
-                        continue;
-                    }
-                    BlockPos spot = new BlockPos(x, y, z);
-                    if (shrine != null && spot.distChessboard(shrine) <= HALF + 3) {
-                        continue;
-                    }
-                    Direction up = planet.upAt(x, y, z);
-                    if (isArrival(planet) && up == Direction.UP
-                            && Math.abs(x - center.x) <= 4 && Math.abs(z - center.z) <= 4) {
-                        // Where players arrive in the End stays clear.
-                        continue;
-                    }
-                    if (!level.getBlockState(spot).isAir() || !level.getBlockState(spot.relative(up.getOpposite())).is(Blocks.END_STONE)
-                            || !oneFace(planet, spot, up)) {
-                        continue;
-                    }
-                    RandomSource random = RandomSource.create(planet.seed() ^ ((long) x * 31L + z) ^ ((long) y << 40));
-                    Object running = TurnedAttach.enter(level, up.getOpposite());
-                    try {
-                        ChorusFlowerBlock.generatePlant(level, spot, random, 8);
-                    } finally {
-                        TurnedAttach.leave(running);
-                    }
-                }
-            }
-        }
-    }
-
-    /** True when the planet's up is the same all around (and above) a spot, so a plant there stays on one face. */
-    private static boolean oneFace(Planet planet, BlockPos spot, Direction up) {
-        for (Direction side : Direction.values()) {
-            if (side.getAxis() == up.getAxis()) {
-                continue;
-            }
-            for (int h : new int[] {0, CHORUS_HEIGHT}) {
-                BlockPos check = spot.relative(side, CHORUS_ROOM).relative(up, h);
-                if (planet.upAt(check.getX(), check.getY(), check.getZ()) != up) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     private static void set(WorldGenLevel level, BlockPos pos, BlockState state) {

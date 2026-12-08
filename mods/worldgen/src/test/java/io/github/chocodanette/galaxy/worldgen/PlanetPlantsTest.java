@@ -16,8 +16,9 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
 
 class PlanetPlantsTest {
     @Test
-    void plantsGrowOnEverySideAndOnlyOnTheSurface() {
-        Planet planet = new Planet(42L, Vec3.ZERO, 12, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.0, 1.0);
+    void plantsGrowOnEverySideInsideHollowPlanets() {
+        // Our own grass grows inside hollow planets, where the biome's plants don't reach.
+        Planet planet = new Planet(42L, Vec3.ZERO, 14, GravityField.Shape.HOLLOW, PlanetBiome.of("plains"), 0.0, 1.0);
         Set<Direction> sides = EnumSet.noneOf(Direction.class);
         int plants = 0;
         for (int x = -14; x <= 14; x++) {
@@ -41,8 +42,9 @@ class PlanetPlantsTest {
     }
 
     @Test
-    void barrenPlanetsHaveNoPlants() {
-        Planet planet = new Planet(42L, Vec3.ZERO, 12, GravityField.Shape.SPHERE, PlanetTheme.ROCKY, 0.0, 1.0);
+    void outsidesHaveNoOwnPlants() {
+        // Outside, plants come from the biome (see PlanetDecoration), never our own.
+        Planet planet = new Planet(42L, Vec3.ZERO, 12, GravityField.Shape.SPHERE, PlanetBiome.of("plains"), 0.0, 1.0);
         for (int y = -14; y <= 14; y++) {
             assertNull(planet.plantAt(0, y, 0));
         }

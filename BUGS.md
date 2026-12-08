@@ -23,6 +23,10 @@ _None reported yet._
 - Water spreads like vanilla on the top of a planet only; spreading on other sides needs rework.
 - Some vanilla things still follow world up on a planet's side: slime and bed bounces,
   ladders, vines, scaffolding, bubble columns, honey.
+- Blaze and ghast fireballs, and a few other mob attacks that place their shot themselves,
+  still start at world-up heights on a planet's side (arrows and thrown items are fixed).
+- Modded blocks that look at a neighbor with `relative(Direction.DOWN)` instead of `below()`
+  still look along world down on a planet's side.
 - A new nether portal is built on the top of the highest planet in its column, which can be a
   different planet from the one you'd expect.
 
@@ -30,6 +34,12 @@ _None reported yet._
 
 | Bug | Fixed in |
 | --- | --- |
+| Cooking pot screen showed no flame on a planet's side (pot did heat) | 0.9.2 |
+| Bamboo and tall flowers came apart on a planet's side | 0.9.1 |
+| Breaking cracks pointed the wrong way on turned blocks (stairs) | 0.9.1 |
+| Skeleton arrows and crit stars came from beside the mob on a planet's side | 0.9.1 |
+| Farmer's Delight cooking pot not heated by a stove on a planet's side | 0.9.1 |
+| No vanilla flowers, sugar cane or other mods' plants (Farmer's Delight wild crops) on planets | 0.8.0 |
 | Gravity stuck halfway between two sides when digging out of a planet | 0.7.5 |
 | Mob loot fell through the planet to the far side | 0.7.5 |
 | Dropped items crept toward world up on a planet's side | 0.7.5 |

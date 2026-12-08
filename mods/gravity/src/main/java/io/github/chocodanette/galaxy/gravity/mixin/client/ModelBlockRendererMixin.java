@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
-import io.github.chocodanette.galaxy.gravity.PlanetFluids;
 
 import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 
@@ -41,16 +40,7 @@ public abstract class ModelBlockRendererMixin {
     @WrapOperation(method = "tesselateBlock", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
     private Vec3 galaxy$turnedOffset(BlockState state, BlockPos pos, Operation<Vec3> original) {
-        Vec3 offset = original.call(state, pos);
-        if (offset == Vec3.ZERO || !state.hasOffsetFunction()) {
-            return offset;
-        }
-        Direction down = TurnedBlockModels.downFor(pos, state);
-        if (down == Direction.DOWN) {
-            return offset;
-        }
-        float[] t = PlanetFluids.turn(down, (float) offset.x, (float) offset.y, (float) offset.z);
-        return new Vec3(t[0], t[1], t[2]);
+        return TurnedBlockModels.turnOffset(state, pos, original.call(state, pos));
     }
 
     /**

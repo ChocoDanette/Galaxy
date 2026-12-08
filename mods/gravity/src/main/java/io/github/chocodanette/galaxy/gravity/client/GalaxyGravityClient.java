@@ -14,7 +14,8 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 /** Client-only setup: the config screen, and the steady camera option for your own player. */
 @Mod(value = GalaxyGravity.MODID, dist = Dist.CLIENT)
 public final class GalaxyGravityClient {
-    public GalaxyGravityClient(ModContainer container) {
+    public GalaxyGravityClient(ModContainer container, net.neoforged.bus.api.IEventBus modBus) {
+        modBus.addListener(PlanetCoordinates::register);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();
@@ -24,6 +25,14 @@ public final class GalaxyGravityClient {
             if (level != null) {
                 level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
             }
+        };
+        // Drawing a turned plant (the integrated server's own thread has no use for it).
+        io.github.chocodanette.galaxy.gravity.PlantNudges.drawnDown = (pos, state) -> {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            if (server != null && server.isSameThread()) {
+                return null;
+            }
+            return TurnedBlockModels.downFor(pos, state);
         };
         GravityFrames.BIG_STEP = entity -> entity != Minecraft.getInstance().player
                 || Minecraft.getInstance().options.autoJump().get();

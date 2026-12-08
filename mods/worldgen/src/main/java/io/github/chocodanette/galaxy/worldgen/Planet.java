@@ -23,12 +23,13 @@ import io.github.chocodanette.galaxy.gravity.GravityMath;
  * @param radius    for a sphere or hollow planet, its (average) radius; for a cube, half its
  *                  side length (blocks)
  * @param shape     sphere, cube or hollow
- * @param theme     what it's made of
+ * @param biome     the vanilla (or modded) biome it is: its blocks, plants, ores and mobs, and
+ *                  its kind of ground and water (see {@link PlanetKind})
  * @param bumpiness how hilly a sphere is, as a share of its radius (0 = perfectly round)
  * @param strength  gravity compared to normal (1.0 = normal)
  * @param caves     whether tunnels wind through the inside
  */
-public record Planet(long seed, Vec3 center, double radius, GravityField.Shape shape, PlanetTheme theme,
+public record Planet(long seed, Vec3 center, double radius, GravityField.Shape shape, PlanetBiome biome,
                      double bumpiness, double strength, boolean caves) {
     /** How deep the soil layer under the surface goes, in blocks. */
     static final double SOIL_DEPTH = 4.0;
@@ -36,19 +37,24 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     private static final double HOLLOW_SOIL_DEPTH = 2.0;
     /** How bumpy the hills are: smaller is broader hills. */
     private static final double HILL_FREQUENCY = 2.4;
-    /** Below this "up" amount, a sphere's surface uses the side block (see {@link PlanetTheme}). */
+    /** Below this "up" amount, a sphere's surface uses the side block (see {@link PlanetGround}). */
     private static final double TOP_THRESHOLD = 0.45;
 
     /** A planet without caves. */
-    public Planet(long seed, Vec3 center, double radius, GravityField.Shape shape, PlanetTheme theme,
+    public Planet(long seed, Vec3 center, double radius, GravityField.Shape shape, PlanetBiome biome,
             double bumpiness, double strength) {
-        this(seed, center, radius, shape, theme, bumpiness, strength, false);
+        this(seed, center, radius, shape, biome, bumpiness, strength, false);
+    }
+
+    /** The planet's kind of ground and water, from its biome. */
+    public PlanetKind kind() {
+        return biome.kind();
     }
 
     /** Farthest a block of this planet's ground can be from its center along any axis. */
     public double extent() {
         return shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE
-                ? radius * extentFactor(theme, bumpiness)
+                ? radius * extentFactor(kind(), bumpiness)
                 : radius;
     }
 
@@ -56,8 +62,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * How far a sphere or rounded cube reaches, as a multiple of its radius: its hills, or for
      * a deep water planet, its ocean.
      */
-    static double extentFactor(PlanetTheme theme, double bumpiness) {
-        return 1.0 + Math.max(bumpiness, theme.deepSea() ? DEEP_SEA : 0.0);
+    static double extentFactor(PlanetKind kind, double bumpiness) {
+        return 1.0 + Math.max(bumpiness, kind.deepSea() ? DEEP_SEA : 0.0);
     }
 
     /** Farthest anything of this planet reaches, trees included. */
@@ -104,7 +110,30 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (isCenterBlock(x, y, z)) {
             return Material.CENTER;
         }
-        return materialAt(x, y, z, true);
+        return materialAt(x, y, z, true, null);
+    }
+
+    /**
+     * Where a ground block sits in its planet, for {@link PlanetGround}: how deep under the
+     * surface, how far toward the center, and how high its hill rises.
+     */
+    public static final class Ground {
+        /** Blocks under the surface (0 = the top block). */
+        public double depth;
+        /** From 0 just under the surface to 1 at the center (or the middle of a shell). */
+        public double inner;
+        /** How far the surface above rises over the planet's plain ground (hills; negative in valleys). */
+        public double hill;
+        /** How many blocks {@link #inner} spans, from the surface to the center. */
+        public double reach;
+    }
+
+    /** Like {@link #materialAt(int, int, int)}, also telling where the block sits (when it is ground). */
+    public Material materialAt(int x, int y, int z, Ground ground) {
+        if (isCenterBlock(x, y, z)) {
+            return Material.CENTER;
+        }
+        return materialAt(x, y, z, true, ground);
     }
 
     /**
@@ -116,13 +145,15 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return shape != GravityField.Shape.DONUT && x == (int) Math.floor(center.x) && y == (int) Math.floor(center.y) && z == (int) Math.floor(center.z);
     }
 
-    private Material materialAt(int x, int y, int z, boolean carve) {
+    private Material materialAt(int x, int y, int z, boolean carve, Ground ground) {
         double dx = x + 0.5 - center.x;
         double dy = y + 0.5 - center.y;
         double dz = z + 0.5 - center.z;
         double depth;
         boolean onTop;
         double inner;
+        double hill = 0.0;
+        double reach;
         double soilDepth = SOIL_DEPTH;
         if (shape == GravityField.Shape.CUBE) {
             double ax = Math.abs(dx);
@@ -131,6 +162,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             double far = Math.max(ax, Math.max(ay, az));
             depth = radius - far;
             onTop = dy > 0 && ay >= ax && ay >= az;
+            reach = radius;
             inner = Math.min(1.0, depth / radius);
         } else if (shape == GravityField.Shape.ROUNDED_CUBE) {
             // Distance from a smaller, sharp cube inside: the faces are flat and the edges round.
@@ -152,6 +184,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 double f = HILL_FREQUENCY / Math.max(radius, 1.0);
                 surface += bumpiness * radius * Hashing.smoothNoise(seed, qx * f, qy * f, qz * f);
             }
+            hill = surface - bevel;
+            reach = radius;
             if (out > 1.0e-9) {
                 depth = surface - out;
                 onTop = ey / out > TOP_THRESHOLD;
@@ -182,10 +216,17 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 if (Hashing.unit(seed ^ 0x3C6EF372FE94F82BL, x, y, z) < HOLLOW_GLOW_CHANCE) {
                     return Material.GLOW;
                 }
-                return theme.topFalls() ? Material.SIDE : Material.TOP;
+                if (ground != null) {
+                    ground.depth = Math.max(0.0, depth);
+                    ground.inner = 0.0;
+                    ground.hill = 0.0;
+                    ground.reach = Math.max(1.0, radius / 4.0);
+                }
+                return Material.TOP;
             }
             onTop = depth == outerDepth && dy / distance > TOP_THRESHOLD;
-            inner = Math.min(1.0, depth / (GravityField.hollowShellThickness(radius) / 2.0));
+            reach = GravityField.hollowShellThickness(radius) / 2.0;
+            inner = Math.min(1.0, depth / reach);
             soilDepth = HOLLOW_SOIL_DEPTH;
         } else if (shape == GravityField.Shape.HOLLOW_CUBE || shape == GravityField.Shape.DONUT
                 || shape == GravityField.Shape.PLATE) {
@@ -213,10 +254,17 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 if (Hashing.unit(seed ^ 0x3C6EF372FE94F82BL, x, y, z) < HOLLOW_GLOW_CHANCE) {
                     return Material.GLOW;
                 }
-                return theme.topFalls() ? Material.SIDE : Material.TOP;
+                if (ground != null) {
+                    ground.depth = Math.max(0.0, depth);
+                    ground.inner = 0.0;
+                    ground.hill = 0.0;
+                    ground.reach = Math.max(1.0, radius / 4.0);
+                }
+                return Material.TOP;
             }
             onTop = outLength > 1.0e-6 && out.y / outLength > TOP_THRESHOLD;
-            inner = Math.min(1.0, depth / Math.max(1.0, thickness));
+            reach = Math.max(1.0, thickness);
+            inner = Math.min(1.0, depth / reach);
             if (hollow) {
                 soilDepth = HOLLOW_SOIL_DEPTH;
             }
@@ -225,7 +273,10 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             if (distance > extent()) {
                 return null;
             }
-            depth = surfaceRadius(dx, dy, dz, distance) - distance;
+            double surface = surfaceRadius(dx, dy, dz, distance);
+            depth = surface - distance;
+            hill = surface - radius;
+            reach = radius;
             onTop = distance > 0 && dy / distance > TOP_THRESHOLD;
             inner = Math.min(1.0, depth / radius);
         }
@@ -234,6 +285,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
         if (carve && caves && isCave(x, y, z, depth, inner)) {
             return null;
+        }
+        if (ground != null) {
+            ground.depth = depth;
+            ground.inner = Math.max(0.0, inner);
+            ground.hill = hill;
+            ground.reach = reach;
         }
         if (depth < 1.0) {
             if (hasWater() && seaGap(dx, dy, dz) > SEABED_COVER) {
@@ -249,9 +306,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (inner > 0.7 && hasObsidianHeart()) {
             return Material.HEART;
         }
-        Material rock = inner > 0.7 ? Material.CORE : inner > 0.4 ? Material.DEEP : Material.STONE;
-        Material.Ore ore = oreAt(x, y, z, inner);
-        return ore == null ? rock : Material.ore(ore, rock != Material.STONE);
+        // The rock itself comes from the biome (stone, then deepslate deeper down: see
+        // PlanetGround), and so do the ores in it (see PlanetOres).
+        return inner > 0.7 ? Material.CORE : inner > 0.4 ? Material.DEEP : Material.STONE;
     }
 
     /**
@@ -273,7 +330,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (shape == GravityField.Shape.HOLLOW_CUBE) {
             return Math.max(dx, Math.max(dy, dz)) < radius;
         }
-        return materialAt(x, y, z, false) != null;
+        return materialAt(x, y, z, false, null) != null;
     }
 
     private static double clamp(double value, double limit) {
@@ -308,9 +365,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         if (inner > 0.8) {
             return false;
         }
-        // Sand and gravel would pour into a tunnel right under them, and a sea would drain into
-        // it, so keep a roof there.
-        if ((theme.topFalls() || theme.hasSea() || hasLakes()) && depth < SOIL_DEPTH + 1.0) {
+        // A sea would drain into a tunnel right under it, so keep a roof there. (Sand and
+        // gravel over a tunnel turn to sandstone and stone, like vanilla: see PlanetGround.)
+        if ((kind().hasSea() || hasLakes()) && depth < SOIL_DEPTH + 1.0) {
             return false;
         }
         double f = 1.0 / CAVE_SCALE;
@@ -340,7 +397,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * lichen. Lichen can hang on any side, so it fits planets where "down" changes.
      */
     public Direction lichenAt(int x, int y, int z) {
-        if (!caves || materialAt(x, y, z) != null || materialAt(x, y, z, false) == null) {
+        if (!caves || materialAt(x, y, z) != null || materialAt(x, y, z, false, null) == null) {
             return null;
         }
         double roll = Hashing.unit(seed ^ 0x510E527FADE682D1L, x, y, z);
@@ -369,7 +426,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     static final double DEEP_SEA = 0.8;
     /** A ground block with at least this much sea above its middle is seabed, not grass. */
     private static final double SEABED_COVER = 0.5;
-    /** Share of the seabed that is the theme's other seabed block (clay, obsidian). */
+    /** Share of the seabed that is marked as patches (the biome's ground rules decide the blocks). */
     private static final double SEABED_PATCH_CHANCE = 0.12;
 
     /**
@@ -377,7 +434,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * outside to hold it), sharp cubes (no hills, so no islands) and floating gateway planets.
      */
     public boolean hasSea() {
-        return theme.hasSea() && !isGateway()
+        return kind().hasSea() && !isGateway()
                 && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
     }
 
@@ -389,7 +446,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * sea (verdant planets). Same rules as a sea for which planets can hold one.
      */
     public boolean hasLakes() {
-        return theme.hasLakes() && !isGateway() && bumpiness > 0
+        return kind().hasLakes() && !biome.is(PlanetBiome.DRY) && !isGateway() && bumpiness > 0
                 && (shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.ROUNDED_CUBE);
     }
 
@@ -400,7 +457,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
 
     /** The block of the sea or lakes. */
     public net.minecraft.world.level.block.Block liquidBlock() {
-        return theme.hasSea() ? theme.liquid() : Blocks.WATER;
+        return kind().hasSea() ? kind().liquid() : Blocks.WATER;
     }
 
     /**
@@ -408,8 +465,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * has the same shape as the planet without its hills.
      */
     double seaGap(double dx, double dy, double dz) {
-        double rise = theme.deepSea() ? radius * DEEP_SEA
-                : bumpiness * radius * (hasSea() ? SEA_LEVEL : LAKE_LEVEL);
+        double rise = seaRise();
         if (shape == GravityField.Shape.ROUNDED_CUBE) {
             double bevel = GravityField.roundedBevel(radius);
             double core = radius - bevel;
@@ -421,6 +477,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         return radius + rise - Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    /** How far the sea's (or lakes') surface is above the planet's plain ground, in blocks. */
+    double seaRise() {
+        return kind().deepSea() ? radius * DEEP_SEA : bumpiness * radius * (hasSea() ? SEA_LEVEL : LAKE_LEVEL);
+    }
+
     /**
      * Whether this block is open sea (water or lava). Caves stay dry: only space outside the
      * ground counts, never a tunnel inside it.
@@ -430,7 +491,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             return false;
         }
         double gap = seaGap(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z);
-        return gap > 0 && materialAt(x, y, z, false) == null;
+        return gap > 0 && materialAt(x, y, z, false, null) == null;
     }
 
     private Material seabedAt(int x, int y, int z) {
@@ -454,7 +515,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * away from it, on every side of the planet (and on the inside of hollow ones).
      */
     public PlantSpot plantAt(int x, int y, int z) {
-        if (!theme.hasPlants()) {
+        if (!kind().hasInnerPlants() || !coversSky(x, y, z)) {
             return null;
         }
         Direction up = upAt(x, y, z);
@@ -489,9 +550,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
 
     // ---------------------------------------------------------------- obsidian and lava (for nether portals)
 
-    /** Share of rocky and canyon planets with an obsidian heart. */
-    static final double OBSIDIAN_HEART_CHANCE = 0.5;
-    /** Share of big enough dune planets with a small lava lake on top. */
+    /** Share of rocky planets (mountains, hills, badlands) with an obsidian heart. */
+    static final double OBSIDIAN_HEART_CHANCE = 0.3;
+    /** Share of the other land planets with one, so obsidian is never far. */
+    static final double OTHER_OBSIDIAN_HEART_CHANCE = 0.05;
+    /** Share of big enough dry land planets (deserts, savannas, badlands) with a small lava lake on top. */
     static final double LAVA_LAKE_CHANCE = 0.4;
     /** Smallest dune planet (half size or radius) with room for a lava lake beside its landing spot. */
     static final double MIN_LAVA_LAKE_RADIUS = 12.0;
@@ -504,16 +567,19 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     }
 
     /**
-     * Whether this planet's core is obsidian instead of its usual rock: half of the rocky and
-     * canyon planets. The overworld has no Nether planets any more, so this is where obsidian
+     * Whether this planet's core is obsidian instead of its usual rock: half of the rocky
+     * land planets (mountains, hills, badlands) and a few others. The overworld has no Nether planets any more, so this is where obsidian
      * for nether portals comes from (with a diamond pickaxe).
      */
     public boolean hasObsidianHeart() {
-        return (theme == PlanetTheme.ROCKY || theme == PlanetTheme.CANYON) && isSolidShape(shape) && radius >= 8.0
-                && Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < OBSIDIAN_HEART_CHANCE;
+        if (kind() != PlanetKind.LAND || !isSolidShape(shape) || radius < 8.0) {
+            return false;
+        }
+        double chance = biome.is(PlanetBiome.ROCKY) ? OBSIDIAN_HEART_CHANCE : OTHER_OBSIDIAN_HEART_CHANCE;
+        return Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < chance;
     }
 
-    /** Share of big enough verdant planets with a small pond on top. */
+    /** Share of big enough other land planets with a small pond on top. */
     static final double POND_CHANCE = 0.5;
 
     /**
@@ -534,13 +600,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     /** This planet's lake (lava or water), or null for none. */
     public Lake lake() {
         boolean water;
-        if (theme == PlanetTheme.DUNE) {
-            water = false;
-        } else if (theme == PlanetTheme.VERDANT) {
-            water = true;
-        } else {
+        if (kind() != PlanetKind.LAND || biome.is(PlanetBiome.CAVE)) {
             return null;
         }
+        // Dry biomes (deserts, savannas, badlands) get lava, the others a pond.
+        water = !biome.is(PlanetBiome.DRY);
         if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
             return null;
         }
@@ -666,7 +730,9 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     private static final int TREE_CACHE_LIMIT = 512;
 
     boolean hasTrees() {
-        return !theme.treeStyles().isEmpty() && radius >= Trees.MIN_PLANET_RADIUS;
+        // Oaks and birches need soil: not inside dry (desert, badlands) or underground biomes.
+        return shape == GravityField.Shape.HOLLOW && !kind().innerTreeStyles().isEmpty()
+                && !biome.is(PlanetBiome.DRY) && !biome.is(PlanetBiome.CAVE) && radius >= Trees.MIN_PLANET_RADIUS;
     }
 
     /**
@@ -693,13 +759,13 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     }
 
     private List<TreeBlock> growTrees() {
-        List<Trees.Style> styles = theme.treeStyles();
+        List<Trees.Style> styles = kind().innerTreeStyles();
         boolean hollow = shape == GravityField.Shape.HOLLOW;
         double outerArea = shape == GravityField.Shape.CUBE || shape == GravityField.Shape.ROUNDED_CUBE
                 ? 24.0 * radius * radius
                 : 4.0 * Math.PI * radius * radius;
         double innerArea = hollow ? 4.0 * Math.PI * innerRadius() * innerRadius() : 0.0;
-        int attempts = (int) ((outerArea + innerArea) * theme.treeDensity());
+        int attempts = (int) ((outerArea + innerArea) * kind().treeDensity());
         SplittableRandom random = new SplittableRandom(seed ^ 0x243F6A8885A308D3L);
         List<int[]> roots = new ArrayList<>();
         List<TreeBlock> leaves = new ArrayList<>();
@@ -724,6 +790,10 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             boolean inside = hollow && random.nextDouble() * (outerArea + innerArea) < innerArea;
             Trees.Style style = styles.get(random.nextInt(styles.size()));
             long treeSeed = random.nextLong();
+            if (!inside) {
+                // The biome's own trees grow outside (see PlanetDecoration).
+                continue;
+            }
 
             int[] root = findGround(ux, uy, uz, inside);
             if (root == null) {
@@ -814,6 +884,10 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         List<TreeBlock> result = new ArrayList<>(leaves.size());
         for (TreeBlock leaf : leaves) {
             Integer d = distance.get(net.minecraft.core.BlockPos.asLong(leaf.x(), leaf.y(), leaf.z()));
+            if (d != null && d == 0) {
+                // A trunk stands here: it wins.
+                continue;
+            }
             result.add(leaf.withDistance(d == null ? LEAF_DECAY_DISTANCE : d));
         }
         return result;
@@ -885,41 +959,6 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     }
 
     /**
-     * Ores come in small clusters: the planet is split into 2x2x2 groups of blocks, a few
-     * groups hold an ore, and most blocks of such a group get it.
-     */
-    private Material.Ore oreAt(int x, int y, int z, double inner) {
-        int gx = x >> 1;
-        int gy = y >> 1;
-        int gz = z >> 1;
-        if (Hashing.unit(seed, gx, gy, gz) >= theme.oreChance()) {
-            return null;
-        }
-        if (Hashing.unit(seed ^ 0x5DEECE66DL, x, y, z) >= 0.7) {
-            return null;
-        }
-        int total = 0;
-        for (Material.Ore ore : Material.Ore.values()) {
-            if (inner >= ore.minDepth) {
-                total += theme.oreWeight(ore);
-            }
-        }
-        if (total == 0) {
-            return null;
-        }
-        int pick = (int) (Hashing.unit(seed ^ 0x2545F4914F6CDD1DL, gx, gy, gz) * total);
-        for (Material.Ore ore : Material.Ore.values()) {
-            if (inner >= ore.minDepth) {
-                pick -= theme.oreWeight(ore);
-                if (pick < 0) {
-                    return ore;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
      * The y of the highest block of this planet in a column, or {@link Integer#MIN_VALUE}
      * when the column misses the planet.
      */
@@ -947,7 +986,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             // On top of the ring, not in the hole.
             x += (int) Math.round(radius - GravityField.donutTube(radius));
         }
-        if (hasSea() && theme.deepSea()) {
+        if (hasSea() && kind().deepSea()) {
             // Mostly water: arrive floating on the ocean's surface, right above the middle.
             int top = (int) Math.floor(center.y + extent()) + 1;
             for (int y = top; y > center.y; y--) {

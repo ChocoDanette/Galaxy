@@ -7,7 +7,8 @@
     "EndPortalBlockMixin",
     "EnderEyeItemMixin",
     "NetherPortalBlockMixin",
-    "PortalForcerMixin"
+    "PortalForcerMixin",
+    "ProtoChunkPostProcessMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -49,6 +49,20 @@ public final class TurnedBlockModels {
         return world == null ? Direction.DOWN : PlanetFluids.downAt(world, pos);
     }
 
+    /** A plant's random nudge (flowers, grass, bamboo), turned with a block drawn here. */
+    public static net.minecraft.world.phys.Vec3 turnOffset(BlockState state, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.phys.Vec3 offset) {
+        if (offset == net.minecraft.world.phys.Vec3.ZERO) {
+            return offset;
+        }
+        Direction down = downFor(pos, state);
+        if (down == Direction.DOWN) {
+            return offset;
+        }
+        float[] t = PlanetFluids.turn(down, (float) offset.x, (float) offset.y, (float) offset.z);
+        return new net.minecraft.world.phys.Vec3(t[0], t[1], t[2]);
+    }
+
     /** Replaces each part in the list with its turned copy. */
     public static void turnAll(List<BlockStateModelPart> parts, Direction down) {
         if (PARTS.size() > CACHE_LIMIT) {
