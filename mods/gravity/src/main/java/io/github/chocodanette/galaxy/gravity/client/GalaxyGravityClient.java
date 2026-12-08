@@ -14,7 +14,8 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 /** Client-only setup: the config screen, and the steady camera option for your own player. */
 @Mod(value = GalaxyGravity.MODID, dist = Dist.CLIENT)
 public final class GalaxyGravityClient {
-    public GalaxyGravityClient(ModContainer container) {
+    public GalaxyGravityClient(ModContainer container, net.neoforged.bus.api.IEventBus modBus) {
+        modBus.addListener(PlanetCoordinates::register);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();

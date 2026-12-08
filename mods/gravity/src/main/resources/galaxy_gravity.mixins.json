@@ -90,6 +90,8 @@
     "client.ItemEntityRendererMixin",
     "client.InventoryEntityMixin",
     "client.NameTagMixin",
+    "client.OpenedBlockMixin",
+    "client.OpenedBlockScreenMixin",
     "client.LevelExtractorMixin",
     "client.LocalPlayerMixin",
     "client.ModelBlockRendererMixin",

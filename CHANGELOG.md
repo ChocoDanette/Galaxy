@@ -5,6 +5,19 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.9.2
+
+### Added
+- **Planet coordinates on the F3 screen**: a "Planet: X Y Z" line under the usual
+  coordinates, measured from the center of the planet whose gravity range you're in
+  (0 0 0 is the bedrock block at its center, or the middle of a donut). In open space, or
+  inside more than one planet's range at once, it shows "Planet: x x x".
+
+### Fixed
+- **A block's screen now works in the block's own frame** too, not just its tick: the flame
+  on a Farmer's Delight cooking pot's screen lights up on every side of a planet. The screen
+  of the block you right-clicked asks "above" and "below" along that block's own up.
+
 ## 0.9.1
 
 Bug fixes from playing 0.9.0. Works on 0.9.0 worlds (no new world needed).
