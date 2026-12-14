@@ -22,7 +22,7 @@ mods.each { name ->
 
 // The Minecraft versions built from this code. Each one needs a versions/<version>.properties
 // file (NeoForge version, ...). Minecraft 1.21.1 and 1.20.1 live on their own git branches.
-def minecraftVersions = ['26.3']
+def minecraftVersions = ['26.3', '26.4']
 
 stonecutter {
     kotlinController = false

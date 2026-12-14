@@ -89,7 +89,7 @@ public final class GravityRangeRendering {
             float[] reach = reachOf(field);
             if (fancy) {
                 // Fade out over the last quarter of the draw distance.
-                float fade = (float) Mth.clamp((DRAW_DISTANCE - past) / (DRAW_DISTANCE * 0.25), 0.0, 1.0);
+                float fade = (float) Math.clamp((DRAW_DISTANCE - past) / (DRAW_DISTANCE * 0.25), 0.0, 1.0);
                 Vec3 eye = offset.reverse();
                 event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
                         (pose, buffer) -> drawFancyBubble(pose, buffer, reach, eye, seconds, fade));
@@ -213,7 +213,7 @@ public final class GravityRangeRendering {
         float theta = (float) Math.PI * ring / RINGS;
         // (Fading toward the poles, where the bands would bunch up.)
         float shimmer = 1.0F + SHIMMER * SIN_RING[ring] * Mth.sin(SHIMMER_WAVES * phi + 3.0F * theta - drift);
-        float alpha = Mth.clamp((BODY_ALPHA + EDGE_ALPHA * edge) * shimmer * strength, 0.0F, 1.0F);
+        float alpha = Math.clamp((BODY_ALPHA + EDGE_ALPHA * edge) * shimmer * strength, 0.0F, 1.0F);
         float red = Mth.lerp(edge, BODY[0], EDGE[0]);
         float green = Mth.lerp(edge, BODY[1], EDGE[1]);
         float blue = Mth.lerp(edge, BODY[2], EDGE[2]);

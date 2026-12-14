@@ -24,11 +24,20 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+//? if >=26.4 {
+/*import net.minecraft.world.level.levelgen.NoiseColumn;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+*///?} else {
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+//?}
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -116,14 +125,27 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     }
 
     /** Each planet gets its own biome, the space around it the galaxy's (see {@link PlanetBiomeSource}). */
+    //? if >=26.4 {
+    /*// Minecraft 26.4: chunks first fill 4x4x4 "noise" biomes, then vanilla's createBiomes turns
+    // them into per-block biomes (the same blur the old BiomeManager did when reading them).
+    @Override
+    public CompletableFuture<ChunkAccess> createNoiseBiomes(RandomState randomState, Blender blender,
+            ProtoChunk chunk, PalettedContainerFactory containerFactory) {
+    *///?} else {
     @Override
     public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender,
             StructureManager structureManager, ChunkAccess chunk) {
+    //?}
         biomes.setSeed(randomState.seed());
         ChunkPos pos = chunk.getPos();
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), pos.getMinBlockX(), pos.getMinBlockZ(),
                 pos.getMaxBlockX(), pos.getMaxBlockZ());
+        //? if >=26.4 {
+        /*chunk.fillNoiseBiomesFromNoise(containerFactory,
+                (quartX, quartY, quartZ) -> biomes.biomeAt(planets, quartX, quartY, quartZ));
+        *///?} else {
         chunk.fillBiomesFromNoise((quartX, quartY, quartZ) -> biomes.biomeAt(planets, quartX, quartY, quartZ));
+        //?}
         return CompletableFuture.completedFuture(chunk);
     }
 
@@ -152,7 +174,11 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
 
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState,
+            //? if >=26.4 {
+            /*StructureManager structureManager,
+            *///?} else {
             StructureManager structureManager, BiomeManager biomeManager,
+            //?}
             @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
         ChunkPos pos = chunk.getPos();
         int minX = pos.getMinBlockX();
@@ -309,7 +335,11 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public int getFirstFreeHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState) {
+    *///?} else {
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState) {
+    //?}
         int highest = heightAccessor.getMinY();
         for (Planet planet : GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z)) {
             int top = planet.topY(x, z);
@@ -323,7 +353,12 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState) {
         int minY = heightAccessor.getMinY();
+        //? if >=26.4 {
+        /*int height = heightAccessor.getHeight();
+        BlockState[] column = new BlockState[height];
+        *///?} else {
         BlockState[] column = new BlockState[heightAccessor.getHeight()];
+        //?}
         Arrays.fill(column, Blocks.AIR.defaultBlockState());
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z);
         PlanetGround rules = ground(randomState.seed());
@@ -338,6 +373,28 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+        //? if >=26.4 {
+        /*// Minecraft 26.4: a base column only knows air, fluid and "solid".
+        NoiseColumn result = new NoiseColumn(minY, height);
+        for (int i = 0; i < column.length; i++) {
+            BlockState state = column[i];
+            if (state.isAir()) {
+                continue;
+            }
+            if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+                result.setFluid(minY + i, state);
+            } else {
+                result.setSolid(minY + i);
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public void addDebugScreenInfo(java.util.function.BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        Sector sector = Sector.at(galaxy(randomState), feetPos.getX(), feetPos.getZ());
+        addFact.accept("Galaxy sector", sector.x() + ", " + sector.z() + " (common: " + GalaxyCommands.describe(sector) + ")");
+        *///?} else {
         return new NoiseColumn(minY, column);
     }
 
@@ -345,5 +402,6 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
         Sector sector = Sector.at(galaxy(randomState), feetPos.getX(), feetPos.getZ());
         result.add("Galaxy sector: " + sector.x() + ", " + sector.z() + " (common: " + GalaxyCommands.describe(sector) + ")");
+        //?}
     }
 }

@@ -83,7 +83,12 @@ final class PlanetOres {
         int[] virtual = new int[16 * 16 * 16];
         double[] scales = new double[16 * 16 * 16];
         WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
+        //? if >=26.4 {
+        /*// Minecraft 26.4: the vanilla dimension's height goes straight into the placement context.
+        PlacementContext context = new PlacementContext(ground.heights, region, generator, Optional.empty());
+        *///?} else {
         VirtualContext context = new VirtualContext(region, generator, ground);
+        //?}
         var registry = region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
         for (Planet planet : planets) {
             if (planet.isGateway()) {
@@ -247,6 +252,7 @@ final class PlanetOres {
         ORES.clear();
     }
 
+    //? if <26.4 {
     /** A placement context with the vanilla dimension's height, so ore heights mean the same. */
     private static final class VirtualContext extends PlacementContext {
         private final PlanetGround ground;
@@ -276,4 +282,5 @@ final class PlanetOres {
             return ground.heights.seaLevel();
         }
     }
+    //?}
 }

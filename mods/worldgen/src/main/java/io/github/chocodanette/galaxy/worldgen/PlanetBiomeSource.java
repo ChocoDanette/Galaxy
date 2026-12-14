@@ -76,7 +76,11 @@ public final class PlanetBiomeSource extends BiomeSource {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public net.minecraft.world.level.biome.NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+    *///?} else {
     public BiomeResolver createResolver(Climate.Sampler sampler) {
+    //?}
         return (quartX, quartY, quartZ) -> {
             Galaxy known = galaxy;
             if (known == null) {
