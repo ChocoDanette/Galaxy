@@ -19,7 +19,7 @@ class NewShapesTest {
     @Test
     void donutIsARingWithAHole() {
         // Radius 20.5, tube 7: solid within 7 blocks of a circle 13.5 blocks out.
-        Planet donut = new Planet(8L, CENTER, 20.5, GravityField.Shape.DONUT, PlanetTheme.VERDANT, 0.0, 1.0);
+        Planet donut = new Planet(8L, CENTER, 20.5, GravityField.Shape.DONUT, PlanetBiome.of("plains"), 0.0, 1.0);
         assertNull(donut.materialAt(0, 100, 0), "the hole (no bedrock in a donut)");
         assertNull(donut.materialAt(4, 100, 0), "the hole");
         assertNotNull(donut.materialAt(14, 100, 0));
@@ -36,7 +36,7 @@ class NewShapesTest {
     @Test
     void plateIsFlatWithARoundRim() {
         // Radius 16.5, 3 blocks thick on each side of its middle.
-        Planet plate = new Planet(9L, CENTER, 16.5, GravityField.Shape.PLATE, PlanetTheme.VERDANT, 0.0, 1.0);
+        Planet plate = new Planet(9L, CENTER, 16.5, GravityField.Shape.PLATE, PlanetBiome.of("plains"), 0.0, 1.0);
         assertNotNull(plate.materialAt(5, 103, 0));
         assertNull(plate.materialAt(5, 104, 0));
         assertNotNull(plate.materialAt(5, 97, 0));
@@ -50,7 +50,7 @@ class NewShapesTest {
     @Test
     void hollowCubeIsABoxShellWithHoles() {
         // Half size 20.5, shell 5 thick: open inside up to 15.5 from the middle.
-        Planet box = new Planet(10L, CENTER, 20.5, GravityField.Shape.HOLLOW_CUBE, PlanetTheme.VERDANT, 0.0, 1.0);
+        Planet box = new Planet(10L, CENTER, 20.5, GravityField.Shape.HOLLOW_CUBE, PlanetBiome.of("plains"), 0.0, 1.0);
         assertEquals(Material.CENTER, box.materialAt(0, 100, 0), "bedrock in the middle of the sun");
         assertEquals(Material.GLOW, box.materialAt(1, 100, 0), "the little sun");
         assertNull(box.materialAt(10, 100, 0));

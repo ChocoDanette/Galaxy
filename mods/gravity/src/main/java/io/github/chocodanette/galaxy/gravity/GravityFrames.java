@@ -91,6 +91,18 @@ public final class GravityFrames {
         return frame != null && frame.isTilted() ? frame : null;
     }
 
+    /**
+     * Moves a projectile just made by {@code owner} to the owner's real eyes (a little below,
+     * along its up). Vanilla starts it at the feet X and Z with the eyes' world Y height.
+     */
+    public static void startAtEyes(Entity projectile, LivingEntity owner) {
+        GravityFrame frame = tilted(owner);
+        if (frame != null) {
+            net.minecraft.world.phys.Vec3 start = owner.getEyePosition().subtract(frame.up().scale(0.1));
+            projectile.setPos(start.x, start.y, start.z);
+        }
+    }
+
     /** The entity's frame if it has one (tilted or not), otherwise null. */
     public static @Nullable GravityFrame of(Entity entity) {
         return entity instanceof LivingEntity ? entity.getExistingDataOrNull(FRAME) : null;

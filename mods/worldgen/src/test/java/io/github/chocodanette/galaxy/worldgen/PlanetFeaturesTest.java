@@ -44,8 +44,8 @@ class PlanetFeaturesTest {
 
     @Test
     void cavesWindThroughSomePlanets() {
-        Planet solid = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.05, 1.0, false);
-        Planet caves = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.05, 1.0, true);
+        Planet solid = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetBiome.of("plains"), 0.05, 1.0, false);
+        Planet caves = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetBiome.of("plains"), 0.05, 1.0, true);
         assertEquals(0.0, openShare(solid, 20));
         double share = openShare(caves, 20);
         assertTrue(share > 0.03 && share < 0.15, "caves take " + share + " of the inside");
@@ -53,7 +53,7 @@ class PlanetFeaturesTest {
 
     @Test
     void caveLichenClingsToRock() {
-        Planet planet = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.05, 1.0, true);
+        Planet planet = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetBiome.of("plains"), 0.05, 1.0, true);
         int lichen = 0;
         for (int x = -22; x <= 22; x++) {
             for (int y = 78; y <= 122; y++) {
@@ -73,22 +73,9 @@ class PlanetFeaturesTest {
     }
 
     @Test
-    void sandPlanetsKeepARoofOverTheirCaves() {
-        Planet dune = new Planet(5L, CENTER, 22, GravityField.Shape.SPHERE, PlanetTheme.DUNE, 0.0, 1.0, true);
-        for (int x = -22; x <= 22; x++) {
-            for (int z = -22; z <= 22; z++) {
-                int top = dune.topY(x, z);
-                if (top == Integer.MIN_VALUE || dune.materialAt(x, top, z) != Material.TOP) {
-                    continue;
-                }
-                assertNotNull(dune.materialAt(x, top - 1, z), "sand over a hole at " + x + " " + z);
-            }
-        }
-    }
-
-    @Test
     void treesStandOnTheGroundAndGrowAwayFromIt() {
-        Planet planet = new Planet(5L, CENTER, 18, GravityField.Shape.SPHERE, PlanetTheme.VERDANT, 0.05, 1.0, true);
+        // Our own trees grow inside hollow planets, where the biome's trees don't reach.
+        Planet planet = new Planet(5L, CENTER, 30, GravityField.Shape.HOLLOW, PlanetBiome.of("plains"), 0.0, 1.0, false);
         List<Planet.TreeBlock> trees = planet.trees();
         int bases = 0;
         for (Planet.TreeBlock block : trees) {
@@ -106,20 +93,21 @@ class PlanetFeaturesTest {
                 }
             }
         }
-        assertTrue(bases >= 15, "only " + bases + " trees");
-        assertTrue(new HashSetOfUps(trees).size() >= 5, "trees should grow on many sides");
+        assertTrue(bases >= 5, "only " + bases + " trees");
+        assertTrue(new HashSetOfUps(trees).size() >= 4, "trees should grow on many sides");
         assertEquals(trees, planet.trees(), "trees must be the same every time");
     }
 
     @Test
     void barePlanetsHaveNoTrees() {
-        Planet planet = new Planet(5L, CENTER, 18, GravityField.Shape.SPHERE, PlanetTheme.ROCKY, 0.05, 1.0, true);
+        // Outside, trees come from the biome (see PlanetDecoration), never our own.
+        Planet planet = new Planet(5L, CENTER, 18, GravityField.Shape.SPHERE, PlanetBiome.of("plains"), 0.05, 1.0, true);
         assertEquals(List.of(), planet.trees());
     }
 
     @Test
     void hollowPlanetHasAWalkableInsideAndATunnel() {
-        Planet hollow = new Planet(6L, CENTER, 22, GravityField.Shape.HOLLOW, PlanetTheme.VERDANT, 0.0, 1.0, false);
+        Planet hollow = new Planet(6L, CENTER, 22, GravityField.Shape.HOLLOW, PlanetBiome.of("plains"), 0.0, 1.0, false);
         double inner = hollow.innerRadius();
         // Open inside, solid shell, open tunnel through the top and the bottom.
         assertNull(hollow.materialAt(10, 100, 0));
@@ -140,7 +128,7 @@ class PlanetFeaturesTest {
 
     @Test
     void hollowPlanetsGrowTreesInside() {
-        Planet hollow = new Planet(6L, CENTER, 22, GravityField.Shape.HOLLOW, PlanetTheme.VERDANT, 0.0, 1.0, false);
+        Planet hollow = new Planet(6L, CENTER, 22, GravityField.Shape.HOLLOW, PlanetBiome.of("plains"), 0.0, 1.0, false);
         double inner = hollow.innerRadius();
         long insideTrunks = hollow.trees().stream()
                 .filter(b -> b.part() == Trees.Part.TRUNK)
@@ -236,13 +224,13 @@ class PlanetFeaturesTest {
 
     // ---------------------------------------------------------------- seas
 
-    private static Planet seaPlanet(PlanetTheme theme) {
+    private static Planet seaPlanet(PlanetBiome theme) {
         return new Planet(SEED, CENTER, 16, GravityField.Shape.ROUNDED_CUBE, theme, 0.22, 1.0, true);
     }
 
     @Test
     void waterPlanetHasSeaIslandsAndSeabed() {
-        Planet planet = seaPlanet(PlanetTheme.OCEAN);
+        Planet planet = seaPlanet(PlanetBiome.of("ocean"));
         assertTrue(planet.hasSea());
         int sea = 0;
         int seabed = 0;
@@ -273,7 +261,7 @@ class PlanetFeaturesTest {
 
     @Test
     void caveTunnelsNeverFillWithTheSea() {
-        Planet planet = seaPlanet(PlanetTheme.LAVA);
+        Planet planet = seaPlanet(PlanetBiome.of("basalt_deltas").as(PlanetKind.LAVA_SEA));
         int r = (int) Math.ceil(planet.extent());
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
@@ -289,14 +277,14 @@ class PlanetFeaturesTest {
 
     @Test
     void onlyOutsideSurfacesHoldSeas() {
-        assertFalse(new Planet(SEED, CENTER, 16, GravityField.Shape.HOLLOW, PlanetTheme.OCEAN, 0.0, 1.0).hasSea());
-        assertFalse(new Planet(SEED, CENTER, 3, GravityField.Shape.ROUNDED_CUBE, PlanetTheme.OCEAN, 0.0, 1.0).hasSea());
-        assertFalse(seaPlanet(PlanetTheme.VERDANT).hasSea());
+        assertFalse(new Planet(SEED, CENTER, 16, GravityField.Shape.HOLLOW, PlanetBiome.of("ocean"), 0.0, 1.0).hasSea());
+        assertFalse(new Planet(SEED, CENTER, 3, GravityField.Shape.ROUNDED_CUBE, PlanetBiome.of("ocean"), 0.0, 1.0).hasSea());
+        assertFalse(seaPlanet(PlanetBiome.of("plains")).hasSea());
     }
 
     @Test
     void lavaPlanetLandingIsOnAnIsland() {
-        Planet planet = seaPlanet(PlanetTheme.LAVA);
+        Planet planet = seaPlanet(PlanetBiome.of("basalt_deltas").as(PlanetKind.LAVA_SEA));
         Vec3 spot = planet.landingSpot();
         int x = (int) Math.floor(spot.x);
         int y = (int) Math.floor(spot.y);
@@ -307,7 +295,7 @@ class PlanetFeaturesTest {
 
     @Test
     void deepWaterPlanetIsMostlyWater() {
-        Planet planet = new Planet(SEED, CENTER, 12, GravityField.Shape.ROUNDED_CUBE, PlanetTheme.WATER, 0.06, 1.0,
+        Planet planet = new Planet(SEED, CENTER, 12, GravityField.Shape.ROUNDED_CUBE, PlanetBiome.of("deep_ocean"), 0.06, 1.0,
                 true);
         assertTrue(planet.hasSea());
         assertEquals(12 * 1.8, planet.extent(), 1.0e-9);

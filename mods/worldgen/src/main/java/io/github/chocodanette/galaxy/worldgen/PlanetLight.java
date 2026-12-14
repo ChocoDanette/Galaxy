@@ -26,6 +26,10 @@ final class PlanetLight {
     private PlanetLight() {
     }
 
+    static void clearCache() {
+        PLANETS.clear();
+    }
+
     static void register() {
         PlanetSky.setRule(PlanetLight::shadeFor);
     }

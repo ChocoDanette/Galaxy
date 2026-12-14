@@ -151,6 +151,17 @@ public final class BlockFacings {
         }
     }
 
+    /**
+     * Remembers the down of a block that world generation put on a planet's side, in a chunk
+     * that is still being generated. Nothing is sent: players get the list with the chunk.
+     */
+    public static void setGenerated(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos pos, Direction down) {
+        Map<Long, Byte> facings = chunk.getExistingDataOrNull(FACINGS.get());
+        Map<Long, Byte> changed = facings == null ? new HashMap<>() : new HashMap<>(facings);
+        changed.put(pos.asLong(), (byte) down.get3DDataValue());
+        chunk.setData(FACINGS.get(), Map.copyOf(changed));
+    }
+
     /** Whether any block of this chunk is turned (a quick check before looking closer). */
     public static boolean hasAny(LevelChunk chunk) {
         Map<Long, Byte> facings = chunk.getExistingDataOrNull(FACINGS.get());
