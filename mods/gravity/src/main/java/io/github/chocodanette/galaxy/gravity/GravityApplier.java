@@ -78,8 +78,9 @@ public final class GravityApplier {
         if (!gravity.hasModifier(NO_VANILLA_GRAVITY)) {
             gravity.addTransientModifier(CANCEL_VANILLA);
         }
-        if (SpaceFlight.isFreeFlying(entity)) {
-            // Free flight in space: nothing pulls you (vanilla gravity stays off too).
+        if (SpaceFlight.isFlying(entity)) {
+            // Creative flight: nothing pulls you (vanilla gravity stays off too), wherever you
+            // fly. Near a planet your down still follows it, as when walking (see SpaceFlight).
             return;
         }
         GravityField field = pull.get().field();

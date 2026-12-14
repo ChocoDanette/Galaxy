@@ -5,6 +5,15 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.10.1
+
+### Changed
+- **Creative flight follows the planet's down**: inside a planet's range, and in its caves,
+  flying uses the same down as walking there (it follows the planet and stays put
+  underground), and your view stays still like when walking. No planet pulls you while
+  flying. Free flight, where your body follows your view and you can loop, is now only out in
+  open space, outside every range.
+
 ## 0.10.0
 
 ### Changed
