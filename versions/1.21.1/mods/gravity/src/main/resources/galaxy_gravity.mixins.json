@@ -77,7 +77,7 @@
     "VegetationBlockMixin"
   ],
   "client": [
-    "SpaceSkyColorMixin",
+    "client.SpaceSkyColorMixin",
     "client.BlockEntityTurnMixin",
     "client.BodyParticlesMixin",
     "client.CameraMixin",

@@ -52,6 +52,10 @@ subprojects {
         runs {
             client {
                 client()
+                // Test helper: ./gradlew :worldgen:runClient -PjoinServer=localhost:25565 joins that server.
+                if (project.hasProperty('joinServer')) {
+                    programArguments.addAll '--quickPlayMultiplayer', project.joinServer, '--username', 'Tester'
+                }
                 systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             }
             server {
