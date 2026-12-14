@@ -5,6 +5,16 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.10.1 for Minecraft 1.21.1
+
+### Added
+- **Gravity Isles for Minecraft 1.21.1** (NeoForge 21.1.268 or newer): the same mod as 0.10.1,
+  ported to 1.21.1. Install `gravity_isles-0.10.1-mc1.21.1.jar` on the server and on every
+  player's game (a 1.21.1 NeoForge profile). The 26.3 jar does not change.
+- Differences you may notice: the space sky is drawn by the mod instead of by the dimension's
+  settings, and in the overworld galaxy a bed shows our "can't sleep in space" message while
+  still setting your respawn point. On 26.3 this came from the dimension settings; it works the same.
+
 ## 0.10.1
 
 ### Changed

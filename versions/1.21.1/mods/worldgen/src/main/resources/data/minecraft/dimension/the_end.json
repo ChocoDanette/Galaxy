@@ -1,0 +1,8 @@
+{
+  "type": "galaxy_worldgen:end_galaxy",
+  "generator": {
+    "type": "galaxy_worldgen:planets",
+    "biome": "galaxy_worldgen:end_space",
+    "realm": "end"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "galaxy_worldgen:planets",
+    "biome": "galaxy_worldgen:space"
+  }
+}

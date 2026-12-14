@@ -1,0 +1,16 @@
+// The one jar players install. It has almost no code of its own: it carries the
+// jars of Core, Gravity and Galaxy Generation inside it (NeoForge "jar in jar"),
+// and NeoForge loads them from there. Shared setup lives in the root build.gradle.
+dependencies {
+    jarJar(project(':core'))
+    jarJar(project(':gravity'))
+    jarJar(project(':worldgen'))
+}
+
+neoForge {
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
