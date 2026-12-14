@@ -26,7 +26,7 @@ import io.github.chocodanette.galaxy.gravity.GravityField;
  * /galaxy find &lt;kind&gt;   jump to the nearest hollow (ball or cube), round, donut or plate planet, gateway planets, planet with
  *                       caves or planet with trees near you; "ember" finds a Nether planet with a
  *                       blaze shrine, "void" an End planet with its shrine,
- *                       "ocean" an island sea planet, "lava" a lava sea or lava lake,
+ *                       "ocean" an island sea planet, "lava" a lava sea planet (Nether),
  *                       "water" a deep water planet and "giant" a giant planet;
  *                       "gate" an End gate (overworld), "obsidian" a planet
  *                       with an obsidian heart. Only planets of the dimension you're in are found.
@@ -113,7 +113,7 @@ public final class GalaxyCommands {
             case "void" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.VOID);
             case "gate" -> cell.stream().anyMatch(p -> Shrines.of(p) == Shrines.Kind.GATE);
             case "ocean" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.OCEAN && p.hasSea());
-            case "lava" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea() || p.lavaLake() != null);
+            case "lava" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea());
             case "obsidian" -> cell.stream().anyMatch(Planet::hasObsidianHeart);
             case "water" -> cell.stream().anyMatch(p -> p.kind() == PlanetKind.DEEP_OCEAN && p.hasSea());
             case "giant" -> cell.stream().anyMatch(Planet::isGiant);
@@ -152,8 +152,8 @@ public final class GalaxyCommands {
                             .findFirst().orElseThrow();
                     case "void" -> cell.stream().filter(p -> Shrines.of(p) == Shrines.Kind.VOID)
                             .findFirst().orElseThrow();
-                    case "lava" -> cell.stream().filter(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea()
-                            || p.lavaLake() != null).findFirst().orElseThrow();
+                    case "lava" -> cell.stream().filter(p -> p.kind() == PlanetKind.LAVA_SEA && p.hasSea())
+                            .findFirst().orElseThrow();
                     case "obsidian" -> cell.stream().filter(Planet::hasObsidianHeart).findFirst().orElseThrow();
                     case "ocean", "water" -> cell.stream().filter(p -> p.hasSea() && p.kind() != PlanetKind.LAVA_SEA)
                             .findFirst().orElseThrow();

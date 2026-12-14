@@ -5,6 +5,18 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.10.0
+
+### Changed
+- **Lava lakes come from the biomes now**: planets run their biome's lakes step, so vanilla's
+  lava lakes (and any lakes other mods add to a biome) appear, mostly underground inside the
+  bigger planets, as in vanilla. Small planets rarely have room for one.
+
+### Removed
+- **Our own ponds and lava lakes** on top of land planets. Water comes from the biomes' lakes
+  and seas, lava from the biomes' lava lakes. Planets already generated keep theirs.
+- `/galaxy find lava` only finds lava sea planets (Nether) now.
+
 ## 0.9.4
 
 ### Fixed

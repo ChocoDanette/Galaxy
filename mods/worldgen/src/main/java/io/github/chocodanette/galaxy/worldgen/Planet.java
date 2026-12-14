@@ -554,12 +554,6 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     static final double OBSIDIAN_HEART_CHANCE = 0.3;
     /** Share of the other land planets with one, so obsidian is never far. */
     static final double OTHER_OBSIDIAN_HEART_CHANCE = 0.05;
-    /** Share of big enough dry land planets (deserts, savannas, badlands) with a small lava lake on top. */
-    static final double LAVA_LAKE_CHANCE = 0.4;
-    /** Smallest dune planet (half size or radius) with room for a lava lake beside its landing spot. */
-    static final double MIN_LAVA_LAKE_RADIUS = 12.0;
-    /** How far the lava lake's middle is from the top middle of the planet, along the ground. */
-    static final double LAVA_LAKE_OFFSET = 6.0;
 
     private static boolean isSolidShape(GravityField.Shape shape) {
         return shape == GravityField.Shape.SPHERE || shape == GravityField.Shape.CUBE
@@ -569,7 +563,7 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
     /**
      * Whether this planet's core is obsidian instead of its usual rock: half of the rocky
      * land planets (mountains, hills, badlands) and a few others. The overworld has no Nether planets any more, so this is where obsidian
-     * for nether portals comes from (with a diamond pickaxe).
+     * for nether portals comes from (with a diamond pickaxe); lava comes from the biomes' own lava lakes.
      */
     public boolean hasObsidianHeart() {
         if (kind() != PlanetKind.LAND || !isSolidShape(shape) || radius < 8.0) {
@@ -577,143 +571,6 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         }
         double chance = biome.is(PlanetBiome.ROCKY) ? OBSIDIAN_HEART_CHANCE : OTHER_OBSIDIAN_HEART_CHANCE;
         return Hashing.unit(seed ^ 0x0B51D1A4L, 0, 0, 0) < chance;
-    }
-
-    /** Share of big enough other land planets with a small pond on top. */
-    static final double POND_CHANCE = 0.5;
-
-    /**
-     * A small lake sunk into the top of a planet, a few blocks from its landing spot: lava on
-     * dune planets, water (a pond) on verdant planets. The liquid fills the blocks at
-     * {@code level} and just under it, in a round pool.
-     */
-    public record Lake(int x, int z, int level, int radius, boolean water) {
-        boolean covers(int px, int pz) {
-            int dx = px - x;
-            int dz = pz - z;
-            return dx * dx + dz * dz <= radius * radius + 1;
-        }
-    }
-
-    private static final Map<Planet, java.util.Optional<Lake>> LAKE_CACHE = new ConcurrentHashMap<>();
-
-    /** This planet's lake (lava or water), or null for none. */
-    public Lake lake() {
-        boolean water;
-        if (kind() != PlanetKind.LAND || biome.is(PlanetBiome.CAVE)) {
-            return null;
-        }
-        // Dry biomes (deserts, savannas, badlands) get lava, the others a pond.
-        water = !biome.is(PlanetBiome.DRY);
-        if (isGateway() || !isSolidShape(shape) || radius < MIN_LAVA_LAKE_RADIUS) {
-            return null;
-        }
-        double chance = water ? POND_CHANCE : LAVA_LAKE_CHANCE;
-        if (Hashing.unit(seed ^ (water ? 0x90AD90ADL : 0x1A7A1A7AL), 0, 0, 0) >= chance) {
-            return null;
-        }
-        java.util.Optional<Lake> cached = LAKE_CACHE.get(this);
-        if (cached == null) {
-            if (LAKE_CACHE.size() > TREE_CACHE_LIMIT) {
-                LAKE_CACHE.clear();
-            }
-            cached = java.util.Optional.ofNullable(findLake(water, 1));
-            LAKE_CACHE.put(this, cached);
-        }
-        return cached.orElse(null);
-    }
-
-    /** This planet's lava lake, or null for none. Only some big dune planets have one. */
-    public Lake lavaLake() {
-        Lake lake = lake();
-        return lake != null && !lake.water() ? lake : null;
-    }
-
-    /** This planet's pond, or null for none. Some big verdant planets have one. */
-    public Lake pond() {
-        Lake lake = lake();
-        return lake != null && lake.water() ? lake : null;
-    }
-
-    /**
-     * Where the lake goes: a spot on the top face, with ground at least as high as the liquid
-     * all around it, so it stays in its pool. Tries a few spots; null when the top is too bumpy.
-     */
-    private Lake findLake(boolean water, int tries) {
-        int lakeRadius = radius >= 40 ? 4 : radius >= 16 ? 3 : 2;
-        double offset = LAVA_LAKE_OFFSET + (lakeRadius - 2);
-        for (int attempt = 0; attempt < tries; attempt++) {
-            double angle = Hashing.unit(seed ^ 0x1A7EA4C3L, attempt, 0, 0) * Math.PI * 2.0;
-            double reach = offset + attempt / 2;
-            int x = (int) Math.floor(center.x + Math.cos(angle) * reach);
-            int z = (int) Math.floor(center.z + Math.sin(angle) * reach);
-            Lake lake = lakeAt(x, z, lakeRadius, water);
-            if (lake != null) {
-                return lake;
-            }
-        }
-        return null;
-    }
-
-    private Lake lakeAt(int x, int z, int lakeRadius, boolean water) {
-        int top = topY(x, z);
-        if (top == Integer.MIN_VALUE) {
-            return null;
-        }
-        int level = top - 1;
-        for (int dx = -lakeRadius - 1; dx <= lakeRadius + 1; dx++) {
-            for (int dz = -lakeRadius - 1; dz <= lakeRadius + 1; dz++) {
-                int columnTop = topY(x + dx, z + dz);
-                if (columnTop == Integer.MIN_VALUE || columnTop < level
-                        || upAt(x + dx, columnTop + 1, z + dz) != Direction.UP) {
-                    return null;
-                }
-                // Not under the planet's own lakes or sea: the pool keeps the space above it
-                // open, which cut a dry shaft through the water there.
-                if (liquidAt(x + dx, columnTop + 1, z + dz)) {
-                    return null;
-                }
-                // Solid ground under and around the pool (no cave right under it to drain into).
-                for (int y = level - 2; y <= level; y++) {
-                    if (materialAt(x + dx, y, z + dz) == null) {
-                        return null;
-                    }
-                }
-            }
-        }
-        return new Lake(x, z, level, lakeRadius, water);
-    }
-
-    /** The liquid of the planet's lake at this block (lava or water), or null. */
-    public Block lakeLiquidAt(int x, int y, int z) {
-        Lake lake = lake();
-        if (lake == null || (y != lake.level() && y != lake.level() - 1) || !lake.covers(x, z)) {
-            return null;
-        }
-        return lake.water() ? Blocks.WATER : Blocks.LAVA;
-    }
-
-    /** Whether a spot on the top face is in or right beside the lake (no trees there). */
-    private boolean nearLake(int x, int z) {
-        Lake lake = lake();
-        if (lake == null) {
-            return false;
-        }
-        int dx = x - lake.x();
-        int dz = z - lake.z();
-        int reach = lake.radius() + 3;
-        return dx * dx + dz * dz <= reach * reach;
-    }
-
-    /** Whether this block is lava of the planet's lava lake. */
-    public boolean lavaAt(int x, int y, int z) {
-        return lakeLiquidAt(x, y, z) == Blocks.LAVA;
-    }
-
-    /** Whether this block is kept open above the lake (ground dug away over the pool). */
-    public boolean overLakeAt(int x, int y, int z) {
-        Lake lake = lake();
-        return lake != null && y > lake.level() && lake.covers(x, z);
     }
 
     /**
@@ -821,9 +678,6 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             if (!inside && up == Direction.UP && Math.abs(root[0] - landingX) <= LANDING_CLEARING
                     && Math.abs(root[2] - landingZ) <= LANDING_CLEARING) {
                 // The top middle, where players land (the spawn, /galaxy find), stays clear of trees.
-                continue;
-            }
-            if (!inside && up == Direction.UP && nearLake(root[0], root[2])) {
                 continue;
             }
 

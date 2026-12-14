@@ -31,9 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * wild crops, for example). Vanilla only knows how to decorate ground that faces up, so each
  * side is decorated through a {@link TurnedGenLevel} in which that side faces up.
  *
- * The biome's plant step runs (vanilla's "vegetal decoration"), then its top layer step (snow
- * and ice on cold biomes). Ores come from the biome too, but go inside the planet (see
- * {@link PlanetOres}); the planets have their own caves and lakes. Springs are left out: the
+ * The biome's lakes step runs first (vanilla's lava lakes, on the surface and underground),
+ * then its plant step (vanilla's "vegetal decoration"), then its top layer step (snow and ice
+ * on cold biomes). Ores come from the biome too, but go inside the planet (see
+ * {@link PlanetOres}); the planets have their own caves. Springs are left out: the
  * Nether puts its lava springs in the plant step, and they'd pour lava down the planets.
  *
  * Each side of a planet is cut into 16x16 tiles that line up with the chunk grid, and each
@@ -42,7 +43,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class PlanetDecoration {
     /** The steps of the biome's features that run on each side, in vanilla's order. */
-    private static final int[] STEPS = {GenerationStep.Decoration.VEGETAL_DECORATION.ordinal(),
+    private static final int[] STEPS = {GenerationStep.Decoration.LAKES.ordinal(),
+            GenerationStep.Decoration.VEGETAL_DECORATION.ordinal(),
             GenerationStep.Decoration.TOP_LAYER_MODIFICATION.ordinal()};
 
     /** One feature of a biome, with its step and its place in that step (for its random seed). */
@@ -88,7 +90,7 @@ final class PlanetDecoration {
         region.setCurrentlyGenerating(null);
     }
 
-    /** The plant and top layer features of a biome, in order, leaving out springs. */
+    /** The lake, plant and top layer features of a biome, in order, leaving out springs. */
     static List<Step> featuresOf(ChunkGenerator generator, Holder<Biome> biome) {
         List<HolderSet<PlacedFeature>> steps = generator.getBiomeGenerationSettings(biome).features();
         List<Step> features = new ArrayList<>();
