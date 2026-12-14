@@ -21,7 +21,9 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.feature.SpringFeature;
+//? if >=26.3 {
 import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
+//?}
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.phys.Vec3;
 
@@ -102,7 +104,11 @@ final class PlanetDecoration {
             for (Holder<PlacedFeature> holder : steps.get(step)) {
                 PlacedFeature feature = holder.value();
                 int i = index++;
+                //? if >=26.3 {
                 if (feature.getFeatures().anyMatch(f -> f.value() instanceof SpringFeature)) {
+                //?} else {
+                /*if (feature.getFeatures().anyMatch(f -> f.value().feature() instanceof SpringFeature)) {
+                *///?}
                     continue;
                 }
                 features.add(new Step(feature, step, i));
@@ -238,7 +244,9 @@ final class PlanetDecoration {
         WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
         long seed = region.getSeed() ^ planet.seed() ^ (0x9E3779B97F4A7C15L * (up.ordinal() + 1));
         long decorationSeed = random.setDecorationSeed(seed, corner.getX(), corner.getZ());
+        //? if >=26.3 {
         FeaturePlacer placer = new FeaturePlacer(view, generator);
+        //?}
         var registry = region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
         view.placing(() -> {
             for (Step step : features) {
@@ -247,7 +255,11 @@ final class PlanetDecoration {
                 Supplier<String> name = () -> registry.getResourceKey(feature).map(Object::toString).orElseGet(feature::toString);
                 region.setCurrentlyGenerating(() -> name.get() + " on planet side " + up);
                 try {
+                    //? if >=26.3 {
                     placer.placeWithBiomeCheck(feature, random, corner);
+                    //?} else {
+                    /*feature.placeWithBiomeCheck(view, generator, random, corner);
+                    *///?}
                 } catch (RuntimeException e) {
                     // A feature that can't cope with a turned world (from another mod, say) is
                     // skipped on that side, instead of stopping the whole chunk.

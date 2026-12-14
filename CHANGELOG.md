@@ -5,6 +5,13 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.11.0
+
+### Added
+- **Minecraft 26.2**: Gravity Isles now also comes for Minecraft 26.2 (NeoForge 26.2.0.95 or
+  newer), as `gravity_isles-0.11.0-mc26.2.jar`, with the same features as the 26.3 jar. Use
+  the jar that matches your Minecraft version, on both the server and the client.
+
 ## 0.10.1
 
 ### Changed

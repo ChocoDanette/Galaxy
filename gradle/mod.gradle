@@ -32,6 +32,17 @@ sourceSets.main.resources {
     exclude('src/generated/**/.cache')
 }
 
+// A file in mods/<mod>/versions/<minecraft>/src/main/resources replaces the shared file with the
+// same path for that Minecraft version (that folder comes first in the source set, first one wins).
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Minecraft is set up (with the access transformer) after Stonecutter wrote this version's sources.
+tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+    dependsOn tasks.matching { it.name == 'stonecutterGenerate' }
+}
+
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
@@ -52,6 +63,17 @@ test {
 
 neoForge {
     version = project.neo_version
+
+    // The mod's access transformer: this Minecraft version's own file if it has one
+    // (mods/<mod>/versions/<minecraft>/src/main/resources), else the shared one. Set by hand
+    // because versions other than the active one compile from Stonecutter's generated copy.
+    def versionAt = file('src/main/resources/META-INF/accesstransformer.cfg')
+    def sharedAt = project.parent.file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (versionAt.exists()) {
+        accessTransformers.from(versionAt)
+    } else if (sharedAt.exists()) {
+        accessTransformers.from(sharedAt)
+    }
 
     runs {
         client {
