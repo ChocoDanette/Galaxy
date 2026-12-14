@@ -96,8 +96,7 @@ public abstract class BlockShapeMixin {
     }
 
     /**
-     * Where a nudged plant's nudge is picked from, or null to leave it as vanilla has it (any
-     * other block, or an upright plant asked for in the world).
+     * Where a nudged plant's nudge is picked from, or null for any block without a nudge.
      */
     @Unique
     private BlockPos galaxy$nudgeKey(BlockGetter level, BlockPos pos) {
@@ -111,8 +110,9 @@ public abstract class BlockShapeMixin {
             Direction own = PlanetBlockUp.canTurn(state) ? PlanetBlockUp.downFor(view.level(), real, state) : Direction.DOWN;
             return PlantNudges.uprightPos(real, own);
         }
-        Direction down = PlanetBlockUp.downFor(level, pos, state);
-        return down == Direction.DOWN ? null : PlantNudges.uprightPos(pos, down);
+        // Always set while an outline is made, even upright: the drawing hook must not be asked
+        // from inside an outline (working out whether a block turns makes its outline: endless loop).
+        return PlantNudges.uprightPos(pos, PlanetBlockUp.downFor(level, pos, state));
     }
 
     /** How deep this thread is in making collision boxes (see {@link #galaxy$turnCollision}). */

@@ -45,7 +45,18 @@ public final class PlantNudges {
             return key;
         }
         BiFunction<BlockPos, BlockState, @Nullable Direction> drawn = drawnDown;
-        Direction down = drawn == null ? null : drawn.apply(pos, state);
+        if (drawn == null) {
+            return pos;
+        }
+        // Working out a block's turn may ask for nudges again: those get the plain one.
+        BlockPos[] slot = SHAPE_KEY.get();
+        slot[0] = pos;
+        Direction down;
+        try {
+            down = drawn.apply(pos, state);
+        } finally {
+            slot[0] = null;
+        }
         return down == null ? pos : uprightPos(pos, down);
     }
 

@@ -34,6 +34,7 @@ _None reported yet._
 
 | Bug | Fixed in |
 | --- | --- |
+| Single-player crash (StackOverflowError) when bamboo was first drawn | 0.9.3 |
 | Cooking pot screen showed no flame on a planet's side (pot did heat) | 0.9.2 |
 | Bamboo and tall flowers came apart on a planet's side | 0.9.1 |
 | Breaking cracks pointed the wrong way on turned blocks (stairs) | 0.9.1 |

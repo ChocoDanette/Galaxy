@@ -5,6 +5,13 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.9.3
+
+### Fixed
+- **Crash when bamboo (or another nudged plant) was first drawn** (StackOverflowError on a
+  worker thread, from 0.9.1): working out whether the plant turns made its outline, which
+  asked for its nudge, which worked out whether it turns again, forever.
+
 ## 0.9.2
 
 ### Added
