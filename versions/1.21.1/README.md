@@ -2,7 +2,7 @@
 
 This folder is the Minecraft 1.21.1 edition of Gravity Isles: the same mods as the main
 (26.3) build, ported to Minecraft 1.21.1, NeoForge 21.1.268 and Java 21. It started from
-0.10.1 and has the same features.
+0.10.2 and has the same features.
 
 It is a separate Gradle build, because one jar cannot work on two Minecraft versions:
 

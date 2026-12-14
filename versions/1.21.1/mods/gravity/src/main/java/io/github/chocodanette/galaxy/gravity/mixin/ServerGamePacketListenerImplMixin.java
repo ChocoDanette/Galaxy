@@ -83,6 +83,31 @@ public abstract class ServerGamePacketListenerImplMixin {
         original.call(self);
     }
 
+    /**
+     * The server guesses that a player jumped when they leave the ground while moving up in
+     * the world (y grows), and then does the jump itself. On a planet's underside or side,
+     * stepping off a block can move you up in the world, so the server jumped for you and sent
+     * that jump to your game: a hop every time you walked off a block. There, the guess uses
+     * the player's own up, and the jump stays on the server (your game already did yours).
+     */
+    @WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;jumpFromGround()V"))
+    private void galaxy$jumpAlongUp(ServerPlayer self, Operation<Void> original, ServerboundMovePlayerPacket packet) {
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame == null) {
+            original.call(self);
+            return;
+        }
+        Vec3 up = Vec3.atLowerCornerOf(GravityFrames.boxAxis(frame).getNormal());
+        Vec3 to = new Vec3(packet.getX(self.getX()), packet.getY(self.getY()), packet.getZ(self.getZ()));
+        if (to.subtract(self.position()).dot(up) <= 0.0) {
+            return;
+        }
+        boolean marked = self.hurtMarked;
+        original.call(self);
+        self.hurtMarked = marked;
+    }
+
     /** Counts the times the server sent the player back (for /galaxy debug ground). */
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;teleport(DDDFF)V"))

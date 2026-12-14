@@ -38,7 +38,7 @@ Run one mod in a dev client or server:
 ## Minecraft 1.21.1 edition
 
 `versions/1.21.1` holds a copy of every mod ported to Minecraft 1.21.1 (NeoForge 21.1, Java 21),
-with the same features as the 26.3 version it was copied from (0.10.1). It is its own Gradle
+with the same features as the 26.3 version it was copied from (0.10.2). It is its own Gradle
 build: run `./gradlew build` inside that folder to get `gravity_isles-<version>-mc1.21.1.jar`.
 A change to the mod only reaches 1.21.1 players if it is made in both places. See
 [versions/1.21.1/README.md](versions/1.21.1/README.md).
