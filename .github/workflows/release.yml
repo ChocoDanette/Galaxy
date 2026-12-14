@@ -1,9 +1,12 @@
 name: Release
 
-# Run by hand: Actions > Release > Run workflow. It builds Gravity Isles from main, then
-# publishes a GitHub release named after the version in mods/isles/gradle.properties, with
-# the jar attached and that version's CHANGELOG.md section as the notes. Bump the version
-# (and the CHANGELOG) before running it: it stops if that version's release already exists.
+# Run by hand on main: Actions > Release > Run workflow. Every mod version has ONE GitHub
+# release, tagged v<version>, holding the jar of every Minecraft version. This builds the
+# jars of every Minecraft version on main (26.x line) and adds them to release v<version>,
+# where <version> is mod_version in mods/isles/gradle.properties. If that release doesn't
+# exist yet, it creates it with the "## <version>" section of CHANGELOG.md as notes.
+# It stops if the release already has one of these jars (bump the version first).
+# Minecraft 1.21.1 and 1.20.1 jars are added by the Release workflow of their own branch.
 
 on:
   workflow_dispatch:
@@ -25,15 +28,6 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Releasing Gravity Isles $version"
 
-      - name: Stop if this version is already released
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "v${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
-            echo "::error::Release v${{ steps.version.outputs.version }} already exists. Bump mod_version in every mods/*/gradle.properties first."
-            exit 1
-          fi
-
       - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
@@ -43,28 +37,48 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build and test every mod
+      - name: Build and test every mod for every Minecraft version
         run: ./gradlew build
 
-      - name: Write the release notes
+      - name: Gather the jars
         run: |
-          version="${{ steps.version.outputs.version }}"
-          {
-            echo "Gravity Isles $version for NeoForge 26.3. Install \`gravity_isles-$version.jar\` on the server and on every player's game."
-            echo
-            echo "Found a bug? See [BUGS.md](https://github.com/${{ github.repository }}/blob/main/BUGS.md) or open an issue."
-            echo
-            # This version's section of CHANGELOG.md: from its heading to the next one.
-            awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
-          } > notes.md
-          cat notes.md
+          mkdir -p dist
+          cp mods/isles/versions/*/build/libs/gravity_isles-${{ steps.version.outputs.version }}-mc*.jar dist/
+          ls dist
 
-      - name: Publish the release
+      - name: Stop if the release already has one of these jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.version.outputs.version }}"
+          existing=$(gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          for jar in dist/*.jar; do
+            if echo "$existing" | grep -qxF "$(basename "$jar")"; then
+              echo "::error::Release $tag already has $(basename "$jar"). Bump mod_version in every mods/*/gradle.properties first."
+              exit 1
+            fi
+          done
+
+      - name: Publish the jars
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          gh release create "v$version" "mods/isles/build/libs/gravity_isles-$version.jar" \
-            --target "$GITHUB_SHA" \
-            --title "Gravity Isles $version" \
-            --notes-file notes.md
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/*.jar
+          else
+            {
+              echo "Install the jar for your Minecraft version on the server and on every player's game."
+              echo
+              echo "Found a bug? See [BUGS.md](https://github.com/${{ github.repository }}/blob/main/BUGS.md) or open an issue."
+              echo
+              # This version's section of CHANGELOG.md: from its heading to the next one.
+              awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
+            } > notes.md
+            cat notes.md
+            gh release create "$tag" dist/*.jar \
+              --target "$GITHUB_SHA" \
+              --title "Gravity Isles $version" \
+              --notes-file notes.md
+          fi

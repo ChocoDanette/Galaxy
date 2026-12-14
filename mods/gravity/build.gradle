@@ -1,6 +1,8 @@
-// Shared setup lives in the root build.gradle.
+// Built once per Minecraft version (see VERSIONS.md). Shared setup lives in gradle/mod.gradle.
+apply from: rootProject.file('gradle/mod.gradle')
+
 dependencies {
-    implementation project(':core')
+    implementation rootProject.project(":core:${stonecutter.current.project}")
 }
 
 neoForge {
@@ -10,7 +12,7 @@ neoForge {
         }
         // Load Core alongside Gravity in dev runs.
         "galaxy_core" {
-            sourceSet(project(':core').sourceSets.main)
+            sourceSet(rootProject.project(":core:${stonecutter.current.project}").sourceSets.main)
         }
     }
 
