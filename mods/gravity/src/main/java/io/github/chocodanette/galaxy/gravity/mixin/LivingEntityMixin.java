@@ -30,10 +30,12 @@ public abstract class LivingEntityMixin {
         throw new AssertionError();
     }
 
+    //? if >=26.2 {
     @Shadow
     private static float computeModifiedFriction(float friction, float modifier) {
         throw new AssertionError();
     }
+    //?}
 
     @Shadow
     public abstract double getAttributeValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute);
@@ -69,10 +71,13 @@ public abstract class LivingEntityMixin {
         // The block under the feet, along the local "down".
         BlockPos below = BlockPos.containing(self.position().subtract(frame.up().scale(0.5)));
         float blockFriction = self.onGround()
-                ? computeModifiedFriction(
-                        self.level().getBlockState(below).getFriction(self.level(), below, self),
-                        (float) getAttributeValue(Attributes.FRICTION_MODIFIER))
+                ? self.level().getBlockState(below).getFriction(self.level(), below, self)
                 : 1.0F;
+        //? if >=26.2 {
+        if (self.onGround()) {
+            blockFriction = computeModifiedFriction(blockFriction, (float) getAttributeValue(Attributes.FRICTION_MODIFIER));
+        }
+        //?}
 
         // World-space movement after walking input and collisions. Planet gravity is added
         // separately by GravityApplier; vanilla gravity only applies when no planet cancels it.
@@ -83,10 +88,16 @@ public abstract class LivingEntityMixin {
             return;
         }
 
+        //? if <26.2 {
+        /*// Minecraft 26.1 has no friction or air drag attributes: use its fixed values.
+        float friction = blockFriction * 0.91F;
+        float verticalFriction = self instanceof net.minecraft.world.entity.animal.FlyingAnimal ? friction : 0.98F;
+        *///?} else {
         float airDragModifier = (float) getAttributeValue(Attributes.AIR_DRAG_MODIFIER);
         float airDrag = computeModifiedFriction(0.91F, airDragModifier);
         float friction = blockFriction * airDrag;
         float verticalFriction = computeModifiedFriction(0.98F, airDragModifier);
+        //?}
         if (frame.isLaunched()) {
             // After a charged jump the air barely slows you, so you can coast between planets.
             self.setDeltaMovement(movement.scale(Launch.DRAG));

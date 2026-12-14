@@ -24,18 +24,28 @@ import io.github.chocodanette.galaxy.gravity.client.TiltedEntityRendering;
 public abstract class NameTagMixin {
     @WrapOperation(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V",
             at = @At(value = "INVOKE",
+                    //? if >=26.2 {
                     target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitNameTag(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/phys/Vec3;ILnet/minecraft/network/chat/Component;ZILnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
     private void galaxy$straightTag(SubmitNodeCollector collector, PoseStack poseStack, Vec3 attachment, int offset,
             Component name, boolean seeThrough, int lightCoords, CameraRenderState camera, Operation<Void> original) {
+        Runnable call = () -> original.call(collector, poseStack, attachment, offset, name, seeThrough, lightCoords, camera);
+                    //?} else {
+                    /*target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitNameTag(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/phys/Vec3;ILnet/minecraft/network/chat/Component;ZIDLnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
+    private void galaxy$straightTag(SubmitNodeCollector collector, PoseStack poseStack, Vec3 attachment, int offset,
+            Component name, boolean seeThrough, int lightCoords, double distanceToCameraSq, CameraRenderState camera,
+            Operation<Void> original) {
+        Runnable call = () -> original.call(collector, poseStack, attachment, offset, name, seeThrough, lightCoords,
+                distanceToCameraSq, camera);
+                    *///?}
         Quaternionf straight = TiltedEntityRendering.nameTagCamera(camera.orientation);
         if (straight == null) {
-            original.call(collector, poseStack, attachment, offset, name, seeThrough, lightCoords, camera);
+            call.run();
             return;
         }
         Quaternionf keep = new Quaternionf(camera.orientation);
         camera.orientation.set(straight);
         try {
-            original.call(collector, poseStack, attachment, offset, name, seeThrough, lightCoords, camera);
+            call.run();
         } finally {
             camera.orientation.set(keep);
         }
