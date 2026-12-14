@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Player to server: the flying player's free-flight frame, sent each tick while flying.
@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
  */
 public record FlightFramePayload(int entityId, boolean free, Quaternionf rotation) implements CustomPacketPayload {
     public static final Type<FlightFramePayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "flight_frame"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "flight_frame"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FlightFramePayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, FlightFramePayload::entityId,

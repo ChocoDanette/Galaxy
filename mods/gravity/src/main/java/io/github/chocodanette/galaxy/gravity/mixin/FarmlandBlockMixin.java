@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
-import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
@@ -21,7 +21,7 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  * Farmland on a planet's side, measured from its own tilled side: it dries out when something
  * solid covers that side, and water within 4 blocks along the face keeps it wet.
  */
-@Mixin(FarmlandBlock.class)
+@Mixin(FarmBlock.class)
 public abstract class FarmlandBlockMixin {
     private static Direction galaxy$down(BlockGetter level, BlockPos pos) {
         return PlanetBlockUp.downFor(level, pos, level.getBlockState(pos));
@@ -55,8 +55,8 @@ public abstract class FarmlandBlockMixin {
 
     @WrapOperation(method = "updateShape", at = @At(value = "FIELD",
             target = "Lnet/minecraft/core/Direction;UP:Lnet/minecraft/core/Direction;"))
-    private Direction galaxy$up(Operation<Direction> original, BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
-            Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+    private Direction galaxy$up(Operation<Direction> original, BlockState state, Direction directionToNeighbour, BlockState neighbourState,
+            LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         Direction down = PlanetBlockUp.downFor(level, pos, state);
         return down == Direction.DOWN ? original.call() : down.getOpposite();
     }

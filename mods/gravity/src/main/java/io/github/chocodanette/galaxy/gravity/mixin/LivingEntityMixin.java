@@ -31,18 +31,19 @@ public abstract class LivingEntityMixin {
     }
 
     @Shadow
-    private static float computeModifiedFriction(float friction, float modifier) {
-        throw new AssertionError();
-    }
-
-    @Shadow
     public abstract double getAttributeValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute);
 
     @Shadow
     public abstract boolean shouldDiscardFriction();
 
-    @Shadow
-    protected abstract double getEffectiveGravity();
+    /** 26.x's getEffectiveGravity: gravity, capped while falling with Slow Falling. */
+    @Unique
+    private double getEffectiveGravity() {
+        LivingEntity self = galaxy$self();
+        boolean falling = self.getDeltaMovement().y <= 0.0;
+        return falling && self.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)
+                ? Math.min(self.getGravity(), 0.01) : self.getGravity();
+    }
 
     @Shadow
     protected abstract float getJumpPower();
@@ -52,26 +53,49 @@ public abstract class LivingEntityMixin {
         return (LivingEntity) (Object) this;
     }
 
-    @Inject(method = "travelInAir", at = @At("HEAD"), cancellable = true)
-    private void galaxy$travelInAir(Vec3 input, CallbackInfo ci) {
+    /**
+     * 1.21.1 has no travelInAir step: travel does water, lava, elytra and air in one method.
+     * Take over only the air part (the same cases 26.x sends to travelInAir).
+     */
+    @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
+    private void galaxy$travel(Vec3 input, CallbackInfo ci) {
+        LivingEntity self = galaxy$self();
+        if (!self.isControlledByLocalInstance() || self.isFallFlying()) {
+            return;
+        }
+        net.minecraft.world.level.material.FluidState fluid = self.level().getFluidState(self.blockPosition());
+        if ((self.isInLiquid() || self.isInFluidType(fluid)) && isAffectedByFluids() && !self.canStandOnFluid(fluid)) {
+            return;
+        }
+        if (galaxy$travelInAir(input)) {
+            ci.cancel();
+            calculateEntityAnimation(self instanceof net.minecraft.world.entity.animal.FlyingAnimal);
+        }
+    }
+
+    @Shadow
+    public abstract void calculateEntityAnimation(boolean flying);
+
+    @Shadow
+    protected abstract boolean isAffectedByFluids();
+
+    @Unique
+    private boolean galaxy$travelInAir(Vec3 input) {
         LivingEntity self = galaxy$self();
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null) {
             GravityFrame any = GravityFrames.of(self);
             if (any == null || !any.isLaunched()) {
-                return;
+                return false;
             }
             // Upright but flying after a charged jump: still use the low drag below.
             frame = any;
         }
-        ci.cancel();
 
         // The block under the feet, along the local "down".
         BlockPos below = BlockPos.containing(self.position().subtract(frame.up().scale(0.5)));
         float blockFriction = self.onGround()
-                ? computeModifiedFriction(
-                        self.level().getBlockState(below).getFriction(self.level(), below, self),
-                        (float) getAttributeValue(Attributes.FRICTION_MODIFIER))
+                ? self.level().getBlockState(below).getFriction(self.level(), below, self)
                 : 1.0F;
 
         // World-space movement after walking input and collisions. Planet gravity is added
@@ -80,20 +104,20 @@ public abstract class LivingEntityMixin {
                 .subtract(0, getEffectiveGravity(), 0);
         if (shouldDiscardFriction()) {
             self.setDeltaMovement(movement);
-            return;
+            return true;
         }
 
-        float airDragModifier = (float) getAttributeValue(Attributes.AIR_DRAG_MODIFIER);
-        float airDrag = computeModifiedFriction(0.91F, airDragModifier);
+        float airDrag = 0.91F;
         float friction = blockFriction * airDrag;
-        float verticalFriction = computeModifiedFriction(0.98F, airDragModifier);
+        float verticalFriction = self instanceof net.minecraft.world.entity.animal.FlyingAnimal ? friction : 0.98F;
         if (frame.isLaunched()) {
             // After a charged jump the air barely slows you, so you can coast between planets.
             self.setDeltaMovement(movement.scale(Launch.DRAG));
-            return;
+            return true;
         }
         Vec3 local = frame.toLocal(movement);
         self.setDeltaMovement(frame.toWorld(new Vec3(local.x * friction, local.y * verticalFriction, local.z * friction)));
+        return true;
     }
 
     /**
@@ -114,7 +138,7 @@ public abstract class LivingEntityMixin {
         self.setDeltaMovement(direction.scale(Launch.speedFor(kind)));
         frame.setLaunched(true);
         frame.updateCharge(false);
-        self.needsSync = true;
+        self.hurtMarked = true;
         if (self.level().isClientSide()) {
             self.playSound(kind == Launch.Kind.LAUNCH
                     ? net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH
@@ -163,7 +187,7 @@ public abstract class LivingEntityMixin {
             local = local.add(-Mth.sin(angle) * 0.2, 0.0, Mth.cos(angle) * 0.2);
         }
         self.setDeltaMovement(frame.toWorld(local));
-        self.needsSync = true;
+        self.hurtMarked = true;
         net.neoforged.neoforge.common.CommonHooks.onLivingJump(self);
     }
 }

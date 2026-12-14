@@ -2,23 +2,12 @@ package io.github.chocodanette.galaxy.gravity.client;
 
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
-
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.debug.DebugEntryPosition;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.client.gui.components.debug.DebugScreenEntry;
-import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
-import net.minecraft.client.gui.components.debug.DebugScreenProfile;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.client.event.RegisterDebugEntriesEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 
 import io.github.chocodanette.galaxy.gravity.ClientPlanets;
-import io.github.chocodanette.galaxy.gravity.GalaxyGravity;
 import io.github.chocodanette.galaxy.gravity.GravityField;
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
 
@@ -28,22 +17,25 @@ import io.github.chocodanette.galaxy.gravity.GravityWorld;
  * its center, or the middle of a donut). In open space, or inside more than one planet's
  * range at once, it shows "Planet: x x x".
  */
-public final class PlanetCoordinates implements DebugScreenEntry {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "planet_coordinates");
-
-    public static void register(RegisterDebugEntriesEvent event) {
-        event.register(ID, new PlanetCoordinates());
-        event.includeInProfile(ID, DebugScreenProfile.DEFAULT, DebugScreenEntryStatus.IN_OVERLAY);
+public final class PlanetCoordinates {
+    private PlanetCoordinates() {
     }
 
-    @Override
-    public void display(DebugScreenDisplayer displayer, @Nullable Level level, @Nullable LevelChunk clientChunk,
-            @Nullable LevelChunk serverChunk) {
+    /** 1.21.1: F3 lines are added through NeoForge's debug text event, right under "Block:". */
+    public static void onDebugText(CustomizeGuiOverlayEvent.DebugText event) {
         Entity entity = Minecraft.getInstance().getCameraEntity();
-        if (entity == null) {
+        if (entity == null || !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
             return;
         }
-        displayer.addToGroup(DebugEntryPosition.GROUP, List.of(line(ClientPlanets.world(), entity)));
+        List<String> left = event.getLeft();
+        int at = left.size();
+        for (int i = 0; i < left.size(); i++) {
+            if (left.get(i).startsWith("Block:")) {
+                at = i + 1;
+                break;
+            }
+        }
+        left.add(at, line(ClientPlanets.world(), entity));
     }
 
     static String line(GravityWorld world, Entity entity) {

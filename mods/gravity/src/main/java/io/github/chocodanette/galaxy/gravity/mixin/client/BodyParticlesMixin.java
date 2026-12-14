@@ -31,12 +31,12 @@ public abstract class BodyParticlesMixin {
     private Entity entity;
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
-    private void galaxy$aroundTheBody(ClientLevel level, ParticleOptions type, double x, double y, double z,
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;ZDDDDDD)V"))
+    private void galaxy$aroundTheBody(ClientLevel level, ParticleOptions type, boolean force, double x, double y, double z,
             double xa, double ya, double za, Operation<Void> original) {
         GravityFrame frame = GravityFrames.tilted(entity);
         if (frame == null) {
-            original.call(level, type, x, y, z, xa, ya, za);
+            original.call(level, type, force, x, y, z, xa, ya, za);
             return;
         }
         // Vanilla's spread: a quarter of the body each way, and a small push up.
@@ -44,7 +44,7 @@ public abstract class BodyParticlesMixin {
         AABB box = entity.getBoundingBox();
         Vec3 center = box.getCenter();
         Vec3 up = frame.up();
-        original.call(level, type,
+        original.call(level, type, force,
                 center.x + xa / 4.0 * box.getXsize(),
                 center.y + spreadY / 4.0 * box.getYsize(),
                 center.z + za / 4.0 * box.getZsize(),

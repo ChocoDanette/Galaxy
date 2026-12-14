@@ -76,16 +76,14 @@ public final class PlanetBiomeSource extends BiomeSource {
     }
 
     @Override
-    public BiomeResolver createResolver(Climate.Sampler sampler) {
-        return (quartX, quartY, quartZ) -> {
-            Galaxy known = galaxy;
-            if (known == null) {
-                return space;
-            }
-            int x = QuartPos.toBlock(quartX) + 2;
-            int z = QuartPos.toBlock(quartZ) + 2;
-            return biomeAt(GalaxyLayout.planetsTouching(known, x, z, x, z), quartX, quartY, quartZ);
-        };
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
+        Galaxy known = galaxy;
+        if (known == null) {
+            return space;
+        }
+        int x = QuartPos.toBlock(quartX) + 2;
+        int z = QuartPos.toBlock(quartZ) + 2;
+        return biomeAt(GalaxyLayout.planetsTouching(known, x, z, x, z), quartX, quartY, quartZ);
     }
 
     /**

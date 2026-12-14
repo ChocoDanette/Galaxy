@@ -7,7 +7,7 @@ import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -32,7 +32,7 @@ final class SaplingTrees {
     }
 
     private static boolean grow(ServerLevel level, BlockPos pos, BlockState sapling, Direction up, RandomSource random) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(sapling.getBlock());
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(sapling.getBlock());
         String wood = id.getPath().replace("_sapling", "").replace("_propagule", "");
         Block log = block(id.getNamespace(), wood + "_log", Blocks.OAK_LOG);
         Block leaves = block(id.getNamespace(), wood + "_leaves", Blocks.OAK_LEAVES);
@@ -84,7 +84,7 @@ final class SaplingTrees {
     }
 
     private static Block block(String namespace, String path, Block fallback) {
-        return BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath(namespace, path))
+        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath(namespace, path))
                 .filter(b -> b.defaultBlockState().is(path.endsWith("_log") ? BlockTags.LOGS : BlockTags.LEAVES))
                 .orElse(fallback);
     }

@@ -5,9 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityFluidInteraction;
 
 import io.github.chocodanette.galaxy.gravity.GravityFrames;
 
@@ -17,15 +15,15 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  * is (on the bottom it is inside the ground). That check decides swimming (sprinting under
  * water), losing breath, the underwater view and more.
  */
-@Mixin(EntityFluidInteraction.class)
+@Mixin(Entity.class)
 public abstract class FluidEyesMixin {
     @org.spongepowered.asm.mixin.Unique
     private static final String UPDATE =
-            "update(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;)Z";
+            "updateFluidOnEyes()V";
 
-    @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getBlockX()I"))
-    private int galaxy$eyeBlockX(Entity entity, Operation<Integer> original) {
-        return galaxy$tilted(entity) ? Mth.floor(entity.getEyePosition().x) : original.call(entity);
+    @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getX()D"))
+    private double galaxy$eyeX(Entity entity, Operation<Double> original) {
+        return galaxy$tilted(entity) ? entity.getEyePosition().x : original.call(entity);
     }
 
     @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getEyeY()D"))
@@ -33,9 +31,9 @@ public abstract class FluidEyesMixin {
         return galaxy$tilted(entity) ? entity.getEyePosition().y : original.call(entity);
     }
 
-    @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getBlockZ()I"))
-    private int galaxy$eyeBlockZ(Entity entity, Operation<Integer> original) {
-        return galaxy$tilted(entity) ? Mth.floor(entity.getEyePosition().z) : original.call(entity);
+    @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getZ()D"))
+    private double galaxy$eyeZ(Entity entity, Operation<Double> original) {
+        return galaxy$tilted(entity) ? entity.getEyePosition().z : original.call(entity);
     }
 
     @org.spongepowered.asm.mixin.Unique

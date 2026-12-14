@@ -539,11 +539,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
         double dy = y + 0.5 - center.y;
         double dz = z + 0.5 - center.z;
         if (shape == GravityField.Shape.SPHERE) {
-            return Direction.getApproximateNearest(dx, dy, dz);
+            return Direction.getNearest(dx, dy, dz);
         }
         Vec3 pos = new Vec3(x + 0.5, y + 0.5, z + 0.5);
         Vec3 down = GravityMath.downDirection(gravityField(), pos, GravityMath.VANILLA_DOWN);
-        return Direction.getApproximateNearest(-down.x, -down.y, -down.z);
+        return Direction.getNearest(-down.x, -down.y, -down.z);
     }
 
     // ---------------------------------------------------------------- trees
@@ -666,8 +666,8 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                 continue;
             }
             Direction up = inside
-                    ? Direction.getApproximateNearest(-ux, -uy, -uz)
-                    : Direction.getApproximateNearest(ux, uy, uz);
+                    ? Direction.getNearest(-ux, -uy, -uz)
+                    : Direction.getNearest(ux, uy, uz);
             int bx = root[0] + up.getStepX();
             int by = root[1] + up.getStepY();
             int bz = root[2] + up.getStepZ();

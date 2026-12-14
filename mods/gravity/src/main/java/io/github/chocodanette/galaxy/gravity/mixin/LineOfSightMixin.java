@@ -20,10 +20,12 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  */
 @Mixin(LivingEntity.class)
 public abstract class LineOfSightMixin {
-    @Inject(method = "hasLineOfSight(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;D)Z",
+    @Inject(method = "hasLineOfSight(Lnet/minecraft/world/entity/Entity;)Z",
             at = @At("HEAD"), cancellable = true)
-    private void galaxy$lineOfSight(Entity target, ClipContext.Block blocks, ClipContext.Fluid fluids, double eyeY,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void galaxy$lineOfSight(Entity target, CallbackInfoReturnable<Boolean> cir) {
+        ClipContext.Block blocks = ClipContext.Block.COLLIDER;
+        ClipContext.Fluid fluids = ClipContext.Fluid.NONE;
+        double eyeY = target.getEyeY();
         LivingEntity self = (LivingEntity) (Object) this;
         boolean selfTilted = GravityFrames.tilted(self) != null;
         boolean targetTilted = GravityFrames.tilted(target) != null;

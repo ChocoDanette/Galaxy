@@ -3,6 +3,6 @@
   "values": [
     "minecraft:overworld",
     "minecraft:the_nether",
-    "minecraft:the_end"
+    "galaxy_worldgen:end_galaxy"
   ]
 }

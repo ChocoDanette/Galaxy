@@ -52,8 +52,18 @@ public final class GravityFrames {
         if (!(event.getEntity() instanceof LivingEntity entity) || entity instanceof net.minecraft.world.entity.player.Player) {
             return;
         }
+        if (!entity.level().isClientSide() && !galaxy$chunksReady(entity)) {
+            // Made by world generation while its chunk is still being finished: stand it up
+            // on its first tick instead, once the chunks around it can be read.
+            WAITING_TO_STAND.add(entity);
+            return;
+        }
         standOnPlanet(entity);
     }
+
+    /** Mobs that joined before their chunks were ready (see {@link #onJoin}). Server thread only. */
+    private static final java.util.Set<LivingEntity> WAITING_TO_STAND =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     /**
      * Stands a mob on the planet side it is on: frame and hitbox turned so its feet face the
@@ -70,7 +80,7 @@ public final class GravityFrames {
             return;
         }
         Vec3 down = pull.get().down();
-        Direction axis = Direction.getApproximateNearest(-down.x, -down.y, -down.z);
+        Direction axis = Direction.getNearest(-down.x, -down.y, -down.z);
         GravityFrame frame = entity.getData(FRAME);
         if (frame.isFree() || boxAxis(frame) == axis) {
             return;
@@ -111,7 +121,7 @@ public final class GravityFrames {
     /** The world axis the hitbox stands along: the one closest to the frame's "up". */
     public static Direction boxAxis(GravityFrame frame) {
         Vec3 up = frame.up();
-        return Direction.getApproximateNearest(up.x, up.y, up.z);
+        return Direction.getNearest(up.x, up.y, up.z);
     }
 
     /**
@@ -160,7 +170,7 @@ public final class GravityFrames {
         if (frame == null) {
             return entity.blockPosition();
         }
-        return BlockPos.containing(entity.position().add(boxAxis(frame).getUnitVec3().scale(0.5)));
+        return BlockPos.containing(entity.position().add(Vec3.atLowerCornerOf(boxAxis(frame).getNormal()).scale(0.5)));
     }
 
     /** Turns the view for this tick's frame turn (see onEntityTick), now that the tick is done. */
@@ -180,6 +190,9 @@ public final class GravityFrames {
         if (!(event.getEntity() instanceof LivingEntity entity)) {
             return;
         }
+        if (!entity.level().isClientSide() && WAITING_TO_STAND.remove(entity)) {
+            standOnPlanet(entity);
+        }
         GravityWorld world = worldFor(entity);
         if (world.fields().isEmpty() && !entity.hasData(FRAME)) {
             return;
@@ -193,13 +206,13 @@ public final class GravityFrames {
         updateLaunch(entity, world, frame);
         Vec3 up = upFor(entity, world, frame);
         Direction axisBefore = boxAxis(frame);
-        if (Direction.getApproximateNearest(up.x, up.y, up.z) != axisBefore && !hasRoomToTurn(entity,
-                Direction.getApproximateNearest(up.x, up.y, up.z))) {
+        if (Direction.getNearest(up.x, up.y, up.z) != axisBefore && !hasRoomToTurn(entity,
+                Direction.getNearest(up.x, up.y, up.z))) {
             // No room to stand along the new up (in a tunnel just under another side of the
             // planet): don't start the turn at all. Body, view and gravity all stay on the old
             // side, and the turn happens once there's room. Starting it and stopping halfway left
             // players tilted between two sides, with their head in the tunnel wall.
-            up = axisBefore.getUnitVec3();
+            up = Vec3.atLowerCornerOf(axisBefore.getNormal());
             if (frame.stepUp() != null) {
                 frame.setStepUp(axisBefore);
             }
@@ -212,7 +225,7 @@ public final class GravityFrames {
             // keeps pulling the way the body stands meanwhile, so it never pulls one way while
             // you stand the other (that left players stuck between two downs digging out).
             frame.undoTurn();
-            frame.setGravityDown(axisBefore.getUnitVec3().scale(-1));
+            frame.setGravityDown(Vec3.atLowerCornerOf(axisBefore.getNormal()).scale(-1));
             if (frame.stepUp() != null) {
                 frame.setStepUp(axisBefore);
             }
@@ -232,7 +245,7 @@ public final class GravityFrames {
         }
         frame.tickViewTilt();
         float yawChange = frame.settleTwist();
-        if (yawChange != 0.0F && entity.isLocalInstanceAuthoritative()) {
+        if (yawChange != 0.0F && io.github.chocodanette.galaxy.core.compat.Compat.isLocalInstanceAuthoritative(entity)) {
             turnYaw(entity, yawChange);
         }
         afterTurn(entity, axisBefore);
@@ -380,7 +393,7 @@ public final class GravityFrames {
      */
     private static boolean hasRoomToTurn(LivingEntity entity, Direction axis) {
         net.minecraft.world.entity.EntityDimensions size = entity.getDimensions(entity.getPose());
-        Vec3 up = axis.getUnitVec3();
+        Vec3 up = Vec3.atLowerCornerOf(axis.getNormal());
         for (int i = 0; i <= 10; i++) {
             AABB box = orientedBox(axis, size.width(), size.height(), entity.position().add(up.scale(i * 0.1)));
             if (entity.level().noCollision(entity, box.deflate(1.0E-7))) {
@@ -437,7 +450,7 @@ public final class GravityFrames {
      */
     private static boolean groundToward(LivingEntity entity, Direction down) {
         AABB box = entity.getBoundingBox();
-        Vec3 step = down.getUnitVec3();
+        Vec3 step = Vec3.atLowerCornerOf(down.getNormal());
         double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
                 + Math.abs(step.z) * box.getZsize() / 2;
         Vec3 center = box.getCenter();
@@ -468,7 +481,7 @@ public final class GravityFrames {
      */
     private static boolean openAbove(LivingEntity entity, Direction up) {
         AABB box = entity.getBoundingBox();
-        Vec3 step = up.getUnitVec3();
+        Vec3 step = Vec3.atLowerCornerOf(up.getNormal());
         double reach = Math.abs(step.x) * box.getXsize() / 2 + Math.abs(step.y) * box.getYsize() / 2
                 + Math.abs(step.z) * box.getZsize() / 2;
         Vec3 center = box.getCenter();
@@ -517,21 +530,21 @@ public final class GravityFrames {
             // In a mine, gravity stays put, like overworld caves, whatever the tunnel does.
             Vec3 kept = frame.keptUp();
             if (kept == null) {
-                kept = (frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getUnitVec3();
+                kept = Vec3.atLowerCornerOf((frame.stepUp() != null ? frame.stepUp() : boxAxis(frame)).getNormal());
                 frame.setKeptUp(kept);
             }
             frame.updateKeptInAir(false);
-            frame.setStepUp(Direction.getApproximateNearest(kept.x, kept.y, kept.z));
+            frame.setStepUp(Direction.getNearest(kept.x, kept.y, kept.z));
             return kept;
         }
         if (frame.keptUp() != null) {
             // Just out of a mine: keep the mine's down until the new down has ground right
             // under you, so a tunnel dug out through a planet's side doesn't pull you back in.
             Vec3 kept = frame.keptUp();
-            Vec3 next = GravityMath.stepUp(planetUp, Direction.getApproximateNearest(kept.x, kept.y, kept.z)).getUnitVec3();
+            Vec3 next = Vec3.atLowerCornerOf(GravityMath.stepUp(planetUp, Direction.getNearest(kept.x, kept.y, kept.z)).getNormal());
             boolean landed = kept.dot(next) > KEPT_SAME_COS || pull.isEmpty() || !pull.get().inField()
-                    || groundToward(entity, Direction.getApproximateNearest(-next.x, -next.y, -next.z))
-                            && openAbove(entity, Direction.getApproximateNearest(next.x, next.y, next.z))
+                    || groundToward(entity, Direction.getNearest(-next.x, -next.y, -next.z))
+                            && openAbove(entity, Direction.getNearest(next.x, next.y, next.z))
                     || fallingAway(entity, pull.get().field(), kept);
             int inAir = frame.updateKeptInAir(!entity.onGround());
             if (!landed && inAir < KEPT_DOWN_AIR_TICKS) {
@@ -553,11 +566,11 @@ public final class GravityFrames {
                 // Sneaking holds you on the side you stand on, as it holds you on a block's
                 // edge: leaning out over an edge used to swing gravity to the next side and
                 // back again every few ticks, which made the view flicker.
-                return frame.stepUp().getUnitVec3();
+                return Vec3.atLowerCornerOf(frame.stepUp().getNormal());
             }
             Direction step = GravityMath.stepUp(planetUp, frame.stepUp());
             frame.setStepUp(step);
-            return step.getUnitVec3();
+            return Vec3.atLowerCornerOf(step.getNormal());
         }
         if (world.mode() != GravityMode.GROUND || offGround > GROUND_GRACE_TICKS
                 || GravityMath.governingField(world.fields(), entity.position()).isEmpty()) {
@@ -608,7 +621,7 @@ public final class GravityFrames {
             // was along the old down and doesn't count, and the drop to the new side gets a few
             // free blocks: around a planet's edge the new side can be up to about 3 blocks
             // "below" you, so hopping across an edge used to hurt.
-            entity.fallDistance = -EDGE_FALL_GRACE;
+            entity.fallDistance = (float) -EDGE_FALL_GRACE;
         }
     }
 
@@ -623,10 +636,12 @@ public final class GravityFrames {
     private static void standUpNewBox(LivingEntity entity, Direction axis) {
         Vec3 start = entity.position();
         entity.setPos(start);
-        if (!entity.isLocalInstanceAuthoritative() || entity.level().noCollision(entity, entity.getBoundingBox())) {
+        if (!io.github.chocodanette.galaxy.core.compat.Compat.isLocalInstanceAuthoritative(entity)
+                || !galaxy$chunksReady(entity)
+                || entity.level().noCollision(entity, entity.getBoundingBox())) {
             return;
         }
-        Vec3 up = axis.getUnitVec3();
+        Vec3 up = Vec3.atLowerCornerOf(axis.getNormal());
         for (int i = 1; i <= 10; i++) {
             entity.setPos(start.add(up.scale(i * 0.1)));
             if (entity.level().noCollision(entity, entity.getBoundingBox())) {
@@ -634,6 +649,30 @@ public final class GravityFrames {
             }
         }
         entity.setPos(start);
+    }
+
+    /**
+     * Whether the chunks around the entity's box are fully loaded (on the server). A mob made by
+     * world generation joins the world while its chunk and its neighbors are still being
+     * finished: on 1.21.1, asking them for collisions then waits forever and the server freezes.
+     */
+    private static boolean galaxy$chunksReady(LivingEntity entity) {
+        if (!(entity.level().getChunkSource() instanceof net.minecraft.server.level.ServerChunkCache chunks)) {
+            return true;
+        }
+        net.minecraft.world.phys.AABB box = entity.getBoundingBox().inflate(1.0);
+        int minX = net.minecraft.util.Mth.floor(box.minX) >> 4;
+        int maxX = net.minecraft.util.Mth.floor(box.maxX) >> 4;
+        int minZ = net.minecraft.util.Mth.floor(box.minZ) >> 4;
+        int maxZ = net.minecraft.util.Mth.floor(box.maxZ) >> 4;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (chunks.getChunkNow(x, z) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** The gravity rules of the entity's dimension, from the server's list or the player's copy. */

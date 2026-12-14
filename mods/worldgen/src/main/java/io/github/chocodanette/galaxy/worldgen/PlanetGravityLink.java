@@ -73,7 +73,7 @@ public final class PlanetGravityLink {
     private static void onChunkLoad(ChunkEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && isGalaxy(level)) {
             LOADED_CHUNKS.computeIfAbsent(level.dimension(), key -> new ConcurrentLinkedQueue<>())
-                    .add(event.getChunk().getPos().pack());
+                    .add(event.getChunk().getPos().toLong());
         }
     }
 
@@ -99,7 +99,7 @@ public final class PlanetGravityLink {
         boolean added = false;
         Long packed;
         while ((packed = chunks.poll()) != null) {
-            ChunkPos chunk = ChunkPos.unpack(packed);
+            ChunkPos chunk = new ChunkPos(packed);
             for (Planet planet : GalaxyLayout.planetsTouching(galaxy, chunk.getMinBlockX(), chunk.getMinBlockZ(),
                     chunk.getMaxBlockX(), chunk.getMaxBlockZ())) {
                 if (known.add(planet.center())) {

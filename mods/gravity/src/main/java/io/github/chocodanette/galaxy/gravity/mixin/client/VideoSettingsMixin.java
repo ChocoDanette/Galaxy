@@ -28,9 +28,7 @@ public abstract class VideoSettingsMixin extends OptionsSubScreen {
         super(lastScreen, options, title);
     }
 
-    @Inject(method = "addOptions", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/components/OptionsList;addSmall([Lnet/minecraft/client/OptionInstance;)V",
-            ordinal = 1, shift = At.Shift.AFTER))
+    @Inject(method = "addOptions", at = @At("TAIL"))
     private void galaxy$addBubbles(CallbackInfo ci) {
         if (this.list == null) {
             return;

@@ -11,7 +11,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import io.github.chocodanette.galaxy.gravity.FlightFramePayload;
@@ -45,7 +45,7 @@ public final class SpaceFlightClient {
         if (!SpaceFlight.hasFreeView(player)) {
             if (frame.isFree()) {
                 frame.setFree(false);
-                ClientPacketDistributor.sendToServer(new FlightFramePayload(player.getId(), false, frame.currentRotation()));
+                PacketDistributor.sendToServer(new FlightFramePayload(player.getId(), false, frame.currentRotation()));
             }
             return;
         }
@@ -66,6 +66,6 @@ public final class SpaceFlightClient {
         frame.setFree(true);
         GravityFrames.afterTurn(player, axisBefore);
         player.resetFallDistance();
-        ClientPacketDistributor.sendToServer(new FlightFramePayload(player.getId(), true, frame.currentRotation()));
+        PacketDistributor.sendToServer(new FlightFramePayload(player.getId(), true, frame.currentRotation()));
     }
 }

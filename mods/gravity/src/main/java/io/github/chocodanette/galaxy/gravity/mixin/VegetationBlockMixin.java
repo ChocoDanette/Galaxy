@@ -7,7 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
@@ -16,7 +16,7 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
  * Plants tagged {@code galaxy_gravity:faces_planet} (crops, short grass, flowers) stand on
  * the block toward the planet, so they can grow on every face of it.
  */
-@Mixin(VegetationBlock.class)
+@Mixin(BushBlock.class)
 public abstract class VegetationBlockMixin {
     @WrapOperation(method = "canSurvive", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;below()Lnet/minecraft/core/BlockPos;"))

@@ -1,6 +1,9 @@
 package io.github.chocodanette.galaxy.gravity.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,28 +36,35 @@ public abstract class PlanetPushMixin {
     @Unique
     private static final double GALAXY$CLIMB_OUT = 0.3;
 
-    @Inject(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"),
-            cancellable = true)
-    private void galaxy$knockbackOnPlanet(double power, double xd, double zd, DamageSource source, float damage,
-            boolean comesFromEffect, CallbackInfo ci) {
+    /**
+     * Burning, lava, cactus, falling and the like have nothing to push you away from: vanilla
+     * shoves you a random way, which on a planet sent you flying off it with every tick of fire
+     * damage. Here they only hurt. The server also sends a hurt player its own idea of their
+     * motion, which isn't kept up to date for players on a planet, so make it the motion their
+     * game last reported.
+     */
+    @WrapOperation(method = "hurt", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
+    private void galaxy$noBlindPushOnPlanet(LivingEntity self, double power, double xd, double zd,
+            Operation<Void> original, @Local(argsOnly = true) DamageSource source) {
+        if (GravityFrames.tilted(self) != null && source.getEntity() == null && source.getDirectEntity() == null
+                && source.getSourcePosition() == null) {
+            if (self instanceof net.minecraft.server.level.ServerPlayer player) {
+                player.setDeltaMovement(player.getKnownMovement());
+            }
+            return;
+        }
+        original.call(self, power, xd, zd);
+    }
+
+    @Inject(method = "knockback(DDD)V", at = @At("HEAD"), cancellable = true)
+    private void galaxy$knockbackOnPlanet(double power, double xd, double zd, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null) {
             return;
         }
         ci.cancel();
-        if (source != null && source.getEntity() == null && source.getDirectEntity() == null
-                && source.getSourcePosition() == null) {
-            // Burning, lava, cactus, falling and the like have nothing to push you away from:
-            // vanilla shoves you a random way, which on a planet sent you flying off it with
-            // every tick of fire damage. Here they only hurt. The server also sends a hurt
-            // player its own idea of their motion, which isn't kept up to date for players on a
-            // planet, so make it the motion their game last reported.
-            if (self instanceof net.minecraft.server.level.ServerPlayer player) {
-                player.setDeltaMovement(player.getKnownMovement());
-            }
-            return;
-        }
         LivingKnockBackEvent event = CommonHooks.onLivingKnockBack(self, (float) power, xd, zd);
         if (event.isCanceled()) {
             return;
@@ -63,7 +73,7 @@ public abstract class PlanetPushMixin {
         if (power <= 0.0) {
             return;
         }
-        self.needsSync = true;
+        self.hurtMarked = true;
         Vec3 up = frame.up();
         // The attacker's direction, laid flat on the ground you stand on.
         Vec3 away = new Vec3(event.getRatioX(), 0.0, event.getRatioZ());
@@ -83,17 +93,16 @@ public abstract class PlanetPushMixin {
         self.setDeltaMovement(flat.scale(0.5).subtract(away).add(up.scale(newLift)));
     }
 
-    /** Swimming into a ledge lifts you out of the water along your up, not world up. */
-    @Inject(method = "jumpOutOfFluid", at = @At("HEAD"), cancellable = true)
-    private void galaxy$climbOutOnPlanet(double oldY, CallbackInfo ci) {
-        LivingEntity self = (LivingEntity) (Object) this;
+    /**
+     * Swimming into a ledge lifts you out of the water (or lava) along your up, not world up.
+     * Vanilla only asks whether there is room once you push against a wall.
+     */
+    @WrapOperation(method = "travel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;isFree(DDD)Z"))
+    private boolean galaxy$climbOutOnPlanet(LivingEntity self, double x, double y, double z, Operation<Boolean> original) {
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null) {
-            return;
-        }
-        ci.cancel();
-        if (!self.horizontalCollision) {
-            return;
+            return original.call(self, x, y, z);
         }
         Vec3 up = frame.up();
         Vec3 motion = self.getDeltaMovement();
@@ -102,5 +111,6 @@ public abstract class PlanetPushMixin {
         if (self.level().noCollision(self, self.getBoundingBox().move(probe))) {
             self.setDeltaMovement(motion.subtract(up.scale(motion.dot(up))).add(up.scale(GALAXY$CLIMB_OUT)));
         }
+        return false;
     }
 }

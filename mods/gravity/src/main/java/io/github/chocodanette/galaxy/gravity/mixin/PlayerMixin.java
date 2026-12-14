@@ -83,14 +83,14 @@ public abstract class PlayerMixin {
      * world-y part of flying forward, so you couldn't fly where you look).
      */
     @WrapOperation(method = "travel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/Vec3;with(Lnet/minecraft/core/Direction$Axis;D)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$flyingDamping(Vec3 movement, Direction.Axis axis, double value, Operation<Vec3> original) {
-        Player self = (Player) (Object) this;
+            target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(DDD)V"))
+    private void galaxy$flyingDamping(Player self, double x, double y, double z, Operation<Void> original) {
         GravityFrame frame = GravityFrames.tilted(self);
-        if (frame == null || axis != Direction.Axis.Y) {
-            return original.call(movement, axis, value);
+        if (frame == null) {
+            original.call(self, x, y, z);
+            return;
         }
-        Vec3 local = frame.toLocal(movement);
-        return frame.toWorld(new Vec3(local.x, galaxy$flyUpSpeed * 0.6, local.z));
+        Vec3 local = frame.toLocal(self.getDeltaMovement());
+        self.setDeltaMovement(frame.toWorld(new Vec3(local.x, galaxy$flyUpSpeed * 0.6, local.z)));
     }
 }

@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class PlanetBlockUp {
     public static final TagKey<Block> FACES_PLANET =
-            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "faces_planet"));
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "faces_planet"));
     /**
      * Blocks that hang on another block (torches, ladders, lanterns, buttons, levers): placed on
      * a planet, they are placed as if the player's own "down" were world down, then turned with
@@ -39,7 +39,7 @@ public final class PlanetBlockUp {
      * torches the world itself puts down stay as they are.
      */
     public static final TagKey<Block> TURNS_ON_PLANETS =
-            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "turns_on_planets"));
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "turns_on_planets"));
 
     private static final int SHAPE_CACHE_LIMIT = 4096;
     private static final Map<VoxelShape, VoxelShape[]> SHAPES = new ConcurrentHashMap<>();
@@ -68,7 +68,7 @@ public final class PlanetBlockUp {
 
     /** Blocks that never turn, even when placed on a planet's side (for blocks the automatic rule gets wrong). */
     public static final TagKey<Block> STAYS_UPRIGHT =
-            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "stays_upright"));
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "stays_upright"));
 
     private static final Map<Block, Boolean> AUTO_TURNS = new ConcurrentHashMap<>();
 
@@ -135,7 +135,7 @@ public final class PlanetBlockUp {
             return upright;
         }
         int[] t = PlanetFluids.turn(down, upright.getStepX(), upright.getStepY(), upright.getStepZ());
-        return Direction.getApproximateNearest(t[0], t[1], t[2]);
+        return Direction.getNearest(t[0], t[1], t[2]);
     }
 
     /** The world direction that {@link #turn} turns into {@code world}. */

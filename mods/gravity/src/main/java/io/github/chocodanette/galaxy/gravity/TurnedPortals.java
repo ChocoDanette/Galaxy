@@ -50,7 +50,7 @@ public final class TurnedPortals {
             }
             TurnedView view = new TurnedView(level, pos, down);
             for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
-                PortalShape shape = PortalShape.findAnyShape(view, pos, axis);
+                PortalShape shape = new PortalShape(view.asAccessor(), pos, axis);
                 if (shape.isValid() && ((PortalShapeAccess) shape).galaxy$numPortalBlocks() == 0) {
                     return new Found(down, view, shape);
                 }

@@ -14,7 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
@@ -127,7 +127,7 @@ public final class BiomeCatalog {
     private static final TagKey<Biome> C_DRY = common("is_dry");
 
     private static TagKey<Biome> common(String path) {
-        return TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", path));
+        return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", path));
     }
 
     /**
@@ -150,13 +150,13 @@ public final class BiomeCatalog {
             for (Map.Entry<ResourceKey<Biome>, Holder<Biome>> entry : members.entrySet()) {
                 ResourceKey<Biome> key = entry.getKey();
                 // A biome in two dimensions' tags belongs to the first; our own space biome never counts.
-                if (seen.containsKey(key) || key.identifier().getNamespace().equals(GalaxyWorldgen.MODID)) {
+                if (seen.containsKey(key) || key.location().getNamespace().equals(GalaxyWorldgen.MODID)) {
                     continue;
                 }
                 seen.put(key, entry.getValue());
                 list.add(describe(realm, key, entry.getValue()));
             }
-            list.sort(Comparator.comparing(biome -> biome.key().identifier()));
+            list.sort(Comparator.comparing(biome -> biome.key().location()));
             if (list.isEmpty()) {
                 LOGGER.warn("No biomes tagged for the {} galaxy, using vanilla's", realm.getSerializedName());
                 list = current.get(realm);
@@ -231,7 +231,7 @@ public final class BiomeCatalog {
         List<PlanetBiome> end = new ArrayList<>();
         add(end, PlanetKind.END, 0, "the_end", "end_highlands", "end_midlands", "small_end_islands", "end_barrens");
         for (List<PlanetBiome> list : List.of(overworld, nether, end)) {
-            list.sort(Comparator.comparing(biome -> biome.key().identifier()));
+            list.sort(Comparator.comparing(biome -> biome.key().location()));
         }
         map.put(Realm.OVERWORLD, List.copyOf(overworld));
         map.put(Realm.NETHER, List.copyOf(nether));

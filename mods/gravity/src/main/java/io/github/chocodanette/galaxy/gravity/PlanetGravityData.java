@@ -7,10 +7,10 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import io.github.chocodanette.galaxy.core.compat.SavedDataType;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,8 +32,13 @@ public final class PlanetGravityData extends SavedData {
             .xmap(either -> either.map(data -> data, list -> new PlanetGravityData(list, true, true, 0.0, List.of(), GravityMode.STEPS)), Either::left);
 
     public static final SavedDataType<PlanetGravityData> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "planets"),
+            ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "planets"),
             PlanetGravityData::new, CODEC);
+
+    @Override
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return TYPE.save(this, tag, registries);
+    }
 
     private final List<GravityField> fields;
     private boolean showCenters;
@@ -57,7 +62,7 @@ public final class PlanetGravityData extends SavedData {
     }
 
     public static PlanetGravityData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TYPE);
+        return TYPE.get(level.getDataStorage());
     }
 
     public List<GravityField> fields() {

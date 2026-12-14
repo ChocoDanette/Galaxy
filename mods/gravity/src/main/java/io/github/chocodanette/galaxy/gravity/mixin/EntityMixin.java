@@ -147,7 +147,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
             return !state.isAir() && state.isSuffocating(level, pos)
                     && net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
-                            state.getCollisionShape(level, pos).move(pos),
+                            state.getCollisionShape(level, pos).move(pos.getX(), pos.getY(), pos.getZ()),
                             net.minecraft.world.phys.shapes.Shapes.create(eyeBox),
                             net.minecraft.world.phys.shapes.BooleanOp.AND);
         }));
@@ -178,9 +178,10 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
      * Hitboxes must stay axis-aligned, so the box is stood up along the world axis closest
      * to the entity's "up": a player on a planet's east side gets a box lying along +X.
      */
-    @Inject(method = "makeBoundingBox(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/AABB;",
+    @Inject(method = "makeBoundingBox()Lnet/minecraft/world/phys/AABB;",
             at = @At("RETURN"), cancellable = true)
-    private void galaxy$boundingBox(Vec3 pos, CallbackInfoReturnable<AABB> cir) {
+    private void galaxy$boundingBox(CallbackInfoReturnable<AABB> cir) {
+        Vec3 pos = galaxy$self().position();
         GravityFrame frame = GravityFrames.tilted(galaxy$self());
         if (frame == null || dimensions == null) {
             return;
@@ -211,7 +212,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
         double step = GravityFrames.BIG_STEP.test(self)
                 ? Math.max(living.getAttributeValue(Attributes.STEP_HEIGHT), GALAXY$PLANET_STEP)
                 : living.getAttributeValue(Attributes.STEP_HEIGHT);
-        Vec3 a = axis.getUnitVec3();
+        Vec3 a = Vec3.atLowerCornerOf(axis.getNormal());
         double wantUp = movement.dot(a);
         double gotUp = result.dot(a);
         Vec3 wantFlat = movement.subtract(a.scale(wantUp));
@@ -287,14 +288,14 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
                 cellDown = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world,
                         BlockPos.containing(self.getBoundingBox().getCenter()));
             }
-            itemPull = new GravityMath.Pull(cellDown.getUnitVec3(), itemPull.scale(), itemPull.field(), true);
+            itemPull = new GravityMath.Pull(Vec3.atLowerCornerOf(cellDown.getNormal()), itemPull.scale(), itemPull.field(), true);
         } else if ((self.onGround() || world.mode() == io.github.chocodanette.galaxy.gravity.GravityMode.STEPS)
                 && itemPull.inField()) {
             // Resting on a block (or always, in step gravity), pull straight into a block face. Near a cube's
             // edge the true pull is slanted, and its sideways part would slide the item off
             // the block and down the side (players get the same fix in GravityApplier).
             Vec3 d = itemPull.down();
-            Vec3 face = Direction.getApproximateNearest(d.x, d.y, d.z).getUnitVec3();
+            Vec3 face = Vec3.atLowerCornerOf(Direction.getNearest(d.x, d.y, d.z).getNormal());
             itemPull = new GravityMath.Pull(face, itemPull.scale(), itemPull.field(), true);
         }
         galaxy$itemPull = itemPull;
@@ -316,7 +317,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
         Vec3 center = self.getBoundingBox().getCenter();
         BlockPos cell = BlockPos.containing(center);
         Direction down = io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(world, cell);
-        Vec3 d = down.getUnitVec3();
+        Vec3 d = Vec3.atLowerCornerOf(down.getNormal());
         Vec3 middle = Vec3.atCenterOf(cell);
         Vec3 shift = middle.subtract(center);
         shift = shift.subtract(d.scale(shift.dot(d)));
@@ -355,7 +356,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
         if (self instanceof FallingBlockEntity falling && self.level() instanceof ServerLevel level && falling.isAlive()) {
             BlockPos pos = BlockPos.containing(self.getBoundingBox().getCenter());
             BlockState state = falling.getBlockState();
-            Direction landDown = Direction.getApproximateNearest(down.x, down.y, down.z);
+            Direction landDown = Direction.getNearest(down.x, down.y, down.z);
             if (net.minecraft.world.level.block.FallingBlock.isFree(level.getBlockState(pos.relative(landDown)))) {
                 // Not resting on anything along its down yet: keep falling instead of landing
                 // somewhere it would only fall from again.
@@ -365,7 +366,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
             if (level.getBlockState(pos).canBeReplaced() && level.setBlock(pos, state, 3)) {
                 falling.discard();
             } else {
-                falling.spawnAtLocation(level, state.getBlock());
+                falling.spawnAtLocation(state.getBlock());
                 falling.discard();
             }
         }
@@ -395,7 +396,7 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
 
         // Vanilla sorts collisions into "walls" and "floor" by world axes. Redo it along the
         // hitbox's axis, so the planet under you is the floor and doesn't stop sprinting.
-        Vec3 a = GravityFrames.boxAxis(frame).getUnitVec3();
+        Vec3 a = Vec3.atLowerCornerOf(GravityFrames.boxAxis(frame).getNormal());
         Vec3 flatWanted = delta.subtract(a.scale(delta.dot(a)));
         Vec3 flatMoved = galaxy$collided.subtract(a.scale(galaxy$collided.dot(a)));
         self.horizontalCollision = flatWanted.subtract(flatMoved).lengthSqr() > 1.0E-10;

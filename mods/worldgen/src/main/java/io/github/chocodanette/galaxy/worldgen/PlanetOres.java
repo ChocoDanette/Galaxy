@@ -20,7 +20,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.ScatteredOreFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.GeodeFeature;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
@@ -84,7 +85,7 @@ final class PlanetOres {
         double[] scales = new double[16 * 16 * 16];
         WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
         VirtualContext context = new VirtualContext(region, generator, ground);
-        var registry = region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+        var registry = region.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
         for (Planet planet : planets) {
             if (planet.isGateway()) {
                 continue;
@@ -96,14 +97,14 @@ final class PlanetOres {
             }
             Vec3 c = planet.center();
             double extent = planet.extent();
-            int lowSection = Math.max(region.getMinY(), (int) Math.floor(c.y - extent)) >> 4;
-            int highSection = Math.min(region.getMaxY(), (int) Math.floor(c.y + extent)) >> 4;
+            int lowSection = Math.max(region.getMinBuildHeight(), (int) Math.floor(c.y - extent)) >> 4;
+            int highSection = Math.min(region.getMaxBuildHeight() - 1, (int) Math.floor(c.y + extent)) >> 4;
             for (int section = lowSection; section <= highSection; section++) {
                 int minY = section << 4;
                 if (!mapSection(planet, ground, minX, minY, minZ, info, virtual, scales)) {
                     continue;
                 }
-                long seed = region.getSeed() ^ planet.seed() ^ Hashing.mix(section, pos.x(), pos.z());
+                long seed = region.getSeed() ^ planet.seed() ^ Hashing.mix(section, pos.x, pos.z);
                 long decorationSeed = random.setDecorationSeed(seed, minX, minZ);
                 for (Ore ore : ores) {
                     if (ore.geode() && info.reach < MIN_GEODE_REACH && planet.radius() < MIN_GEODE_REACH) {
@@ -201,7 +202,7 @@ final class PlanetOres {
             }
             List<BlockPos> next = new ArrayList<>();
             for (BlockPos spot : spots) {
-                modifier.modify(context, random, spot, next::add);
+                modifier.getPositions(context, random, spot).forEach(next::add);
             }
             spots = next;
         }
@@ -221,9 +222,9 @@ final class PlanetOres {
                 for (Holder<PlacedFeature> holder : steps.get(step)) {
                     PlacedFeature feature = holder.value();
                     int i = index++;
-                    Feature inner = feature.feature().value();
+                    Feature<?> inner = feature.feature().value().feature();
                     boolean geode = inner instanceof GeodeFeature;
-                    if (!(inner instanceof AbstractOreFeature) && !geode) {
+                    if (!(inner instanceof OreFeature) && !(inner instanceof ScatteredOreFeature) && !geode) {
                         continue;
                     }
                     if (feature.placement().stream().allMatch(PlanetOres::plain)) {
@@ -267,13 +268,8 @@ final class PlanetOres {
         }
 
         @Override
-        public int getMinY() {
+        public int getMinBuildHeight() {
             return ground.heights.getMinGenY();
-        }
-
-        @Override
-        public int seaLevel() {
-            return ground.heights.seaLevel();
         }
     }
 }

@@ -50,7 +50,7 @@ final class PlanetLight {
         if (cache.size() > CACHE_LIMIT) {
             cache.clear();
         }
-        List<Planet> planets = cache.computeIfAbsent(net.minecraft.world.level.ChunkPos.pack(chunkX, chunkZ),
+        List<Planet> planets = cache.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ),
                 key -> GalaxyLayout.planetsTouching(galaxy, minX, minZ, minX + 15, minZ + 15));
         if (planets.isEmpty()) {
             return null;

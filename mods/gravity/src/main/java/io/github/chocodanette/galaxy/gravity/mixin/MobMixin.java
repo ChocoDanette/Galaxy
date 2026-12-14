@@ -23,7 +23,8 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 @Mixin(Mob.class)
 public abstract class MobMixin {
     @Inject(method = "getAttackBoundingBox", at = @At("RETURN"), cancellable = true)
-    private void galaxy$attackBox(double reach, CallbackInfoReturnable<AABB> cir) {
+    private void galaxy$attackBox(CallbackInfoReturnable<AABB> cir) {
+        double reach = Math.sqrt(2.04F) - 0.6F;
         Mob self = (Mob) (Object) this;
         if (GravityFrames.tilted(self) != null && self.getVehicle() == null) {
             cir.setReturnValue(GravityFrames.inflateAlongFrame(self, self.getBoundingBox(), reach, 0.0));

@@ -50,7 +50,7 @@ public final class PlanetSync {
     }
 
     private static void sendTo(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, SyncPlanetsPayload.of(PlanetGravityData.get(player.level())));
+        PacketDistributor.sendToPlayer(player, SyncPlanetsPayload.of(PlanetGravityData.get(player.serverLevel())));
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

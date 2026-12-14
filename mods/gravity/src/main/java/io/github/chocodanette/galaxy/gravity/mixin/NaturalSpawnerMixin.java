@@ -54,7 +54,7 @@ public abstract class NaturalSpawnerMixin {
         return original.call(pos, spot.getX(), spot.getY(), spot.getZ());
     }
 
-    @WrapOperation(method = SPAWN_AT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;snapTo(DDDFF)V"))
+    @WrapOperation(method = SPAWN_AT, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;moveTo(DDDFF)V"))
     private static void galaxy$feetOnFloor(Mob mob, double x, double y, double z, float yRot, float xRot,
             Operation<Void> original, @Local(argsOnly = true) ServerLevel level, @Local BlockPos.MutableBlockPos pos) {
         Vec3 feet = PlanetSpawning.feet(level, pos);

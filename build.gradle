@@ -9,15 +9,17 @@ subprojects {
     apply plugin: 'idea'
     apply plugin: 'net.neoforged.moddev'
 
-    version = project.mod_version
+    // The jar names say which Minecraft they are for (gravity_isles-0.10.1-mc1.21.1.jar);
+    // inside the game the mod version stays mod_version.
+    version = "${project.mod_version}-mc${project.minecraft_version}"
     group = project.mod_group_id
 
     base {
         archivesName = project.mod_id
     }
 
-    // Mojang ships Java 25 to players in 26.3, so mods target Java 25.
-    java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    // Minecraft 1.21.1 runs on Java 21, so mods target Java 21.
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
     sourceSets.main.resources {
         srcDir('src/generated/resources')
@@ -30,6 +32,7 @@ subprojects {
     }
 
     dependencies {
+        compileOnly 'org.jspecify:jspecify:1.0.0'
         testImplementation platform('org.junit:junit-bom:5.13.4')
         testImplementation 'org.junit.jupiter:junit-jupiter'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -49,6 +52,10 @@ subprojects {
         runs {
             client {
                 client()
+                // Test helper: ./gradlew :worldgen:runClient -PjoinServer=localhost:25565 joins that server.
+                if (project.hasProperty('joinServer')) {
+                    programArguments.addAll '--quickPlayMultiplayer', project.joinServer, '--username', 'Tester'
+                }
                 systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             }
             server {
@@ -90,6 +97,7 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xmaxerrs', '2000']
     }
 
     idea {

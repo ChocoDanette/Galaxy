@@ -18,34 +18,34 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  * theirs, so on a planet's side or underside looking at an Enderman's feet could count as
  * staring into its eyes. Here both are measured along each one's own up.
  */
-@Mixin(LivingEntity.class)
+@Mixin(net.minecraft.world.entity.monster.EnderMan.class)
 public abstract class LookingAtMeMixin {
+    // 1.21.1: the check lives in EnderMan.isLookingAtMe(Player), with one gaze point (its eyes).
     @Inject(method = "isLookingAtMe", at = @At("HEAD"), cancellable = true)
-    private void galaxy$lookingAlongUp(LivingEntity viewer, double coneSize, boolean adjustForDistance,
-            boolean seeThroughTransparentBlocks, double[] gazeHeights, CallbackInfoReturnable<Boolean> cir) {
+    private void galaxy$lookingAlongUp(net.minecraft.world.entity.player.Player viewer, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         GravityFrame selfFrame = GravityFrames.tilted(self);
         if (selfFrame == null && GravityFrames.tilted(viewer) == null) {
             return;
         }
-        Vec3 up = selfFrame == null ? new Vec3(0.0, 1.0, 0.0) : GravityFrames.boxAxis(selfFrame).getUnitVec3();
+        if (net.neoforged.neoforge.common.CommonHooks.shouldSuppressEnderManAnger((net.minecraft.world.entity.monster.EnderMan) self,
+                viewer, viewer.getInventory().armor.get(3))) {
+            cir.setReturnValue(false);
+            return;
+        }
+        Vec3 up = selfFrame == null ? new Vec3(0.0, 1.0, 0.0) : Vec3.atLowerCornerOf(GravityFrames.boxAxis(selfFrame).getNormal());
         Vec3 look = viewer.getViewVector(1.0F).normalize();
         Vec3 eyes = viewer.getEyePosition();
-        for (double gazeHeight : gazeHeights) {
-            Vec3 spot = self.position().add(up.scale(gazeHeight - self.getY()));
-            Vec3 dir = spot.subtract(eyes);
-            double dist = dir.length();
-            if (dist < 1.0E-6) {
-                continue;
-            }
-            double dot = look.dot(dir.scale(1.0 / dist));
-            if (dot > 1.0 - coneSize / (adjustForDistance ? dist : 1.0)
-                    && viewer.hasLineOfSight(self, seeThroughTransparentBlocks ? ClipContext.Block.VISUAL : ClipContext.Block.COLLIDER,
-                            ClipContext.Fluid.NONE, gazeHeight)) {
-                cir.setReturnValue(true);
-                return;
-            }
+        Vec3 spot = self.position().add(up.scale(self.getEyeHeight()));
+        Vec3 dir = spot.subtract(eyes);
+        double dist = dir.length();
+        if (dist < 1.0E-6 || dist > 128.0) {
+            cir.setReturnValue(false);
+            return;
         }
-        cir.setReturnValue(false);
+        double dot = look.dot(dir.scale(1.0 / dist));
+        cir.setReturnValue(dot > 1.0 - 0.025 / dist
+                && self.level().clip(new ClipContext(eyes, spot, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer)).getType()
+                        == net.minecraft.world.phys.HitResult.Type.MISS);
     }
 }

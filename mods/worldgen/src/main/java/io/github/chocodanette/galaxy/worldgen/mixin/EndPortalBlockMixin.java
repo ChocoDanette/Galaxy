@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.EndPortalBlock;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 
 import io.github.chocodanette.galaxy.worldgen.GalaxyPortals;
 
@@ -18,8 +18,8 @@ import io.github.chocodanette.galaxy.worldgen.GalaxyPortals;
 public abstract class EndPortalBlockMixin {
     @Inject(method = "getPortalDestination", at = @At("HEAD"), cancellable = true)
     private void galaxy$toArrivalPlanet(ServerLevel currentLevel, Entity entity, BlockPos portalEntryPos,
-            CallbackInfoReturnable<TeleportTransition> cir) {
-        TeleportTransition arrival = GalaxyPortals.endArrival(currentLevel);
+            CallbackInfoReturnable<DimensionTransition> cir) {
+        DimensionTransition arrival = GalaxyPortals.endArrival(currentLevel);
         if (arrival != null) {
             cir.setReturnValue(arrival);
         }

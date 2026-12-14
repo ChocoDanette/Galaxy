@@ -41,7 +41,8 @@ public final class PlanetTilling {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        boolean farmable = state.is(BlockTags.TURNS_INTO_FARMLAND);
+        // 1.21.1 has no turns_into_farmland tag: these are the blocks its hoe turns into farmland.
+        boolean farmable = state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.DIRT);
         if (!farmable && !state.is(Blocks.COARSE_DIRT)) {
             return;
         }
@@ -58,10 +59,10 @@ public final class PlanetTilling {
         BlockState result = farmable ? Blocks.FARMLAND.defaultBlockState() : Blocks.DIRT.defaultBlockState();
         Player player = event.getEntity();
         if (!level.isClientSide()) {
-            level.playSound(null, pos, SoundEvents.HOE_TILL.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.setBlock(pos, result, Block.UPDATE_ALL_IMMEDIATE);
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, result));
-            stack.hurtAndBreak(1, player, event.getHand());
+            stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(event.getHand()));
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
     }

@@ -10,11 +10,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -29,26 +28,26 @@ import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
  */
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityTurnMixin {
-    @WrapOperation(method = "submit", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;submit(Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
-    private <S extends BlockEntityRenderState> void galaxy$turned(BlockEntityRenderer<?, S> renderer, S state, PoseStack poseStack,
-            SubmitNodeCollector collector, CameraRenderState camera, Operation<Void> original) {
+    @WrapOperation(method = "setupAndRender", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"))
+    private static <T extends BlockEntity> void galaxy$turned(BlockEntityRenderer<T> renderer, T blockEntity, float partialTick,
+            PoseStack poseStack, MultiBufferSource buffers, int light, int overlay, Operation<Void> original) {
         var level = Minecraft.getInstance().level;
         Direction down = Direction.DOWN;
         if (level != null) {
-            BlockState block = level.getBlockState(state.blockPos);
+            BlockState block = level.getBlockState(blockEntity.getBlockPos());
             if (PlanetBlockUp.canTurn(block)) {
-                down = TurnedBlockModels.downFor(state.blockPos, block);
+                down = TurnedBlockModels.downFor(blockEntity.getBlockPos(), block);
             }
         }
         if (down == Direction.DOWN) {
-            original.call(renderer, state, poseStack, collector, camera);
+            original.call(renderer, blockEntity, partialTick, poseStack, buffers, light, overlay);
             return;
         }
         poseStack.pushPose();
         poseStack.rotateAround(galaxy$rotation(down), 0.5F, 0.5F, 0.5F);
         try {
-            original.call(renderer, state, poseStack, collector, camera);
+            original.call(renderer, blockEntity, partialTick, poseStack, buffers, light, overlay);
         } finally {
             poseStack.popPose();
         }

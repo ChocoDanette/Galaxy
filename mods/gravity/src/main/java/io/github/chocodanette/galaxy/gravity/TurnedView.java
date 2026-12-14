@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LevelReader;
@@ -156,11 +155,6 @@ public final class TurnedView implements LevelReader {
     }
 
     @Override
-    public EnvironmentAttributeReader environmentAttributes() {
-        return level.environmentAttributes();
-    }
-
-    @Override
     public LevelLightEngine getLightEngine() {
         return level.getLightEngine();
     }
@@ -191,8 +185,18 @@ public final class TurnedView implements LevelReader {
     }
 
     @Override
-    public int getMinY() {
-        return level.getMinY();
+    public float getShade(Direction direction, boolean shade) {
+        return level.getShade(real(direction), shade);
+    }
+
+    @Override
+    public int getBlockTint(BlockPos pos, net.minecraft.world.level.ColorResolver resolver) {
+        return level.getBlockTint(real(pos), resolver);
+    }
+
+    @Override
+    public int getMinBuildHeight() {
+        return level.getMinBuildHeight();
     }
 
     @Override
@@ -203,5 +207,41 @@ public final class TurnedView implements LevelReader {
     @Override
     public List<VoxelShape> getEntityCollisions(@Nullable Entity source, AABB testArea) {
         return List.of();
+    }
+
+    /**
+     * This view as a LevelAccessor, for 1.21.1 code that wants one (a block's updateShape, the
+     * nether portal frame finder). Methods this view has go to the view. Anything else (such as
+     * scheduling a tick) goes to the real level, with positions and sides turned to the real world.
+     */
+    public net.minecraft.world.level.LevelAccessor asAccessor() {
+        return (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(
+                TurnedView.class.getClassLoader(), new Class<?>[] {net.minecraft.world.level.LevelAccessor.class},
+                (proxy, method, args) -> {
+                    try {
+                        java.lang.reflect.Method own = TurnedView.class.getMethod(method.getName(), method.getParameterTypes());
+                        return own.invoke(this, args);
+                    } catch (NoSuchMethodException missing) {
+                        if (level instanceof net.minecraft.world.level.LevelAccessor real) {
+                            Object[] turned = args == null ? null : args.clone();
+                            if (turned != null) {
+                                for (int i = 0; i < turned.length; i++) {
+                                    if (turned[i] instanceof BlockPos pos) {
+                                        turned[i] = real(pos);
+                                    } else if (turned[i] instanceof Direction direction) {
+                                        turned[i] = real(direction);
+                                    }
+                                }
+                            }
+                            return method.invoke(real, turned);
+                        }
+                        if (method.isDefault()) {
+                            return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+                        }
+                        throw new UnsupportedOperationException("TurnedView can't " + method.getName());
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
     }
 }

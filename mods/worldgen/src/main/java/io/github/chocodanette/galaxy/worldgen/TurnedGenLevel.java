@@ -21,7 +21,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -153,7 +152,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
      * since vanilla warns about (or refuses) reads further out. Further blocks look like air.
      */
     private boolean readable(BlockPos real) {
-        return inTerritory(real) && !region.isOutsideBuildHeight(real) && region.isWithinWriteZone(real);
+        return inTerritory(real) && !region.isOutsideBuildHeight(real) && withinWriteZone(real);
     }
 
     /** A state as seen in the view, turned into the real world (null if it can't face that way). */
@@ -236,7 +235,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     /**
-     * Turns a feature's {@code markPosForPostProcessing} into the real world, if a feature is
+     * Turns a feature's {@code markPosForPostprocessing} into the real world, if a feature is
      * placing through a view on this thread. Returns false if the position was already real.
      */
     public static boolean markTurnedPostProcess(BlockPos pos) {
@@ -248,7 +247,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
         if (view.writable(real)) {
             view.writingReal = true;
             try {
-                view.region.getChunk(real).markPosForPostProcessing(real);
+                view.region.getChunk(real).markPosForPostprocessing(real);
             } finally {
                 view.writingReal = false;
             }
@@ -293,7 +292,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     private boolean writable(BlockPos real) {
-        if (!inTerritory(real) || !region.isWithinWriteZone(real) || region.isOutsideBuildHeight(real)) {
+        if (!inTerritory(real) || !withinWriteZone(real) || region.isOutsideBuildHeight(real)) {
             return false;
         }
         if (clearing != null && Math.abs(real.getX() - clearing.getX()) <= Planet.LANDING_CLEARING
@@ -311,7 +310,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
-    public boolean setBlock(BlockPos pos, BlockState state, @Block.UpdateFlags int updateFlags, int updateLimit) {
+    public boolean setBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         BlockPos real = real(pos);
         if (!writable(real)) {
             return false;
@@ -424,7 +423,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     @Override
     public @Nullable ChunkAccess getChunk(int chunkX, int chunkZ, ChunkStatus targetStatus, boolean loadOrGenerate) {
         BlockPos real = realChunkCenter(chunkX, chunkZ);
-        if (!region.isWithinWriteZone(real)) {
+        if (!withinWriteZone(real)) {
             real = new BlockPos(region.getCenter().getMiddleBlockX(), real.getY(), region.getCenter().getMiddleBlockZ());
         }
         return region.getChunk(SectionPos.blockToSectionCoord(real.getX()), SectionPos.blockToSectionCoord(real.getZ()));
@@ -432,7 +431,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
 
     @Override
     public boolean hasChunk(int chunkX, int chunkZ) {
-        return region.isWithinWriteZone(realChunkCenter(chunkX, chunkZ));
+        return withinWriteZone(realChunkCenter(chunkX, chunkZ));
     }
 
     @Override
@@ -556,7 +555,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
-    public void playSound(@Nullable Entity except, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
+    public void playSound(net.minecraft.world.entity.player.@Nullable Player except, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
     }
 
     @Override
@@ -564,7 +563,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
-    public void levelEvent(@Nullable Entity source, int type, BlockPos pos, int data) {
+    public void levelEvent(net.minecraft.world.entity.player.@Nullable Player source, int type, BlockPos pos, int data) {
     }
 
     @Override
@@ -609,6 +608,11 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
+    public float getShade(Direction direction, boolean shade) {
+        return region.getShade(direction, shade);
+    }
+
+    @Override
     public LevelLightEngine getLightEngine() {
         return region.getLightEngine();
     }
@@ -632,8 +636,8 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
-    public int getMinY() {
-        return region.getMinY();
+    public int getMinBuildHeight() {
+        return region.getMinBuildHeight();
     }
 
     @Override
@@ -641,8 +645,12 @@ public final class TurnedGenLevel implements WorldGenLevel {
         return region.getHeight();
     }
 
-    @Override
-    public EnvironmentAttributeReader environmentAttributes() {
-        return region.environmentAttributes();
+
+    /** 1.21.1 stand-in for 26.x's WorldGenRegion.isWithinWriteZone: may this region write here, without logging? */
+    private boolean withinWriteZone(BlockPos pos) {
+        net.minecraft.world.level.ChunkPos center = region.getCenter();
+        int radius = region.generatingStep.blockStateWriteRadius();
+        return Math.abs(center.x - net.minecraft.core.SectionPos.blockToSectionCoord(pos.getX())) <= radius
+                && Math.abs(center.z - net.minecraft.core.SectionPos.blockToSectionCoord(pos.getZ())) <= radius;
     }
 }

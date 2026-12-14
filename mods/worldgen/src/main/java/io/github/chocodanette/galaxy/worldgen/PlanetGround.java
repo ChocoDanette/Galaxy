@@ -11,7 +11,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -24,25 +24,8 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
-import net.minecraft.world.level.levelgen.material.condition.AbovePreliminarySurfaceCondition;
-import net.minecraft.world.level.levelgen.material.condition.BiomeCondition;
-import net.minecraft.world.level.levelgen.material.condition.HoleCondition;
-import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
-import net.minecraft.world.level.levelgen.material.condition.NoiseThresholdCondition;
-import net.minecraft.world.level.levelgen.material.condition.NotCondition;
-import net.minecraft.world.level.levelgen.material.condition.SteepCondition;
-import net.minecraft.world.level.levelgen.material.condition.StoneDepthCondition;
-import net.minecraft.world.level.levelgen.material.condition.TemperatureCondition;
-import net.minecraft.world.level.levelgen.material.condition.VerticalGradientCondition;
-import net.minecraft.world.level.levelgen.material.condition.WaterCondition;
-import net.minecraft.world.level.levelgen.material.condition.YCondition;
-import net.minecraft.world.level.levelgen.material.rule.BandlandsRule;
-import net.minecraft.world.level.levelgen.material.rule.BlockRule;
-import net.minecraft.world.level.levelgen.material.rule.ConditionRule;
-import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
-import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
-import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /**
@@ -70,12 +53,12 @@ public final class PlanetGround {
     /** Blocks under the surface that still count as "near the surface" for the rules. */
     private static final int PRELIMINARY_DEPTH = 32;
 
-    private final MaterialRule rule;
+    private final SurfaceRules.RuleSource rule;
     private final BlockState defaultBlock;
     private final RandomState random;
-    private final Noise surfaceNoise;
-    private final Noise surfaceSecondaryNoise;
-    private final Noise bandOffsetNoise;
+    private final NormalNoise surfaceNoise;
+    private final NormalNoise surfaceSecondaryNoise;
+    private final NormalNoise bandOffsetNoise;
     private final BlockState[] bands;
     private final int seaLevel;
     /** The virtual y of a planet's plain ground and of its center. */
@@ -83,11 +66,11 @@ public final class PlanetGround {
     final int bottom;
     /** The vanilla world's height, for rules that count from its bottom or top. */
     final WorldGenerationContext heights;
-    private final Map<ResourceKey<NormalNoise>, Noise> noises = new ConcurrentHashMap<>();
+    private final Map<ResourceKey<NormalNoise.NoiseParameters>, NormalNoise> noises = new ConcurrentHashMap<>();
     private final Set<Class<?>> unknown = ConcurrentHashMap.newKeySet();
 
     private PlanetGround(NoiseGeneratorSettings settings, RandomState random, ChunkGenerator generator, Realm realm) {
-        this.rule = settings.materialRule().value();
+        this.rule = settings.surfaceRule();
         this.defaultBlock = settings.defaultBlock();
         this.random = random;
         this.seaLevel = settings.seaLevel();
@@ -118,18 +101,18 @@ public final class PlanetGround {
 
     /** The ground of one dimension's planets, from that dimension's vanilla settings. */
     static PlanetGround create(Realm realm, HolderGetter<NoiseGeneratorSettings> settings,
-            HolderGetter<NormalNoise> noiseGetter, long seed, ChunkGenerator generator) {
+            HolderGetter<NormalNoise.NoiseParameters> noiseGetter, long seed, ChunkGenerator generator) {
         ResourceKey<NoiseGeneratorSettings> key = switch (realm) {
             case OVERWORLD -> NoiseGeneratorSettings.OVERWORLD;
             case NETHER -> NoiseGeneratorSettings.NETHER;
             case END -> NoiseGeneratorSettings.END;
         };
         NoiseGeneratorSettings vanilla = settings.getOrThrow(key).value();
-        return new PlanetGround(vanilla, RandomState.create(noiseGetter, seed, vanilla), generator, realm);
+        return new PlanetGround(vanilla, RandomState.create(vanilla, noiseGetter, seed), generator, realm);
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(GalaxyWorldgen.MODID, path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(GalaxyWorldgen.MODID, path);
     }
 
     /** The span of virtual y from a planet's surface to its center. */
@@ -242,7 +225,7 @@ public final class PlanetGround {
             c.below = 1;
         }
         c.water = planet.hasWater() ? virtualWater(planet, ground) : Integer.MIN_VALUE;
-        c.surfaceDepth = (int) (surfaceNoise.get(c.a, 0.0, c.b) * 2.75 + 3.0
+        c.surfaceDepth = (int) (surfaceNoise.getValue(c.a, 0.0, c.b) * 2.75 + 3.0
                 + random.getOrCreateRandomFactory(id("surface_depth")).at(c.a, 0, c.b).nextDouble() * 0.25);
         c.secondary = Double.NaN;
         BlockState state = apply(rule, c);
@@ -260,11 +243,11 @@ public final class PlanetGround {
 
     // ---------------------------------------------------------------- the rules
 
-    private BlockState apply(MaterialRule rule, Column c) {
+    // 1.21.1: the rules are SurfaceRules' sources (26.x renamed them material rules).
+    private BlockState apply(SurfaceRules.RuleSource rule, Column c) {
         return switch (rule) {
-            case MaterialRule.HolderHolder holder -> apply(holder.holder().value(), c);
-            case SequenceRule sequence -> {
-                for (MaterialRule next : sequence.sequence()) {
+            case SurfaceRules.SequenceRuleSource sequence -> {
+                for (SurfaceRules.RuleSource next : sequence.sequence()) {
                     BlockState state = apply(next, c);
                     if (state != null) {
                         yield state;
@@ -272,41 +255,40 @@ public final class PlanetGround {
                 }
                 yield null;
             }
-            case ConditionRule condition -> test(condition.ifTrue(), c) ? apply(condition.thenRun(), c) : null;
-            case BlockRule block -> block.resultState().is(Blocks.BEDROCK) ? null : block.resultState();
-            case BandlandsRule bands -> band(c);
+            case SurfaceRules.TestRuleSource condition -> test(condition.ifTrue(), c) ? apply(condition.thenRun(), c) : null;
+            case SurfaceRules.BlockRuleSource block -> block.resultState().is(Blocks.BEDROCK) ? null : block.resultState();
+            case SurfaceRules.Bandlands bands -> band(c);
             default -> {
-                // Big ore veins (copper, iron) and rule types from other mods: skipped.
+                // Rule types from other mods: skipped.
                 if (unknown.add(rule.getClass())) {
-                    LOGGER.debug("Planet ground skips material rule {}", rule.getClass().getName());
+                    LOGGER.debug("Planet ground skips surface rule {}", rule.getClass().getName());
                 }
                 yield null;
             }
         };
     }
 
-    private boolean test(MaterialCondition condition, Column c) {
+    private boolean test(SurfaceRules.ConditionSource condition, Column c) {
         return switch (condition) {
-            case MaterialCondition.HolderHolder holder -> test(holder.holder().value(), c);
-            case NotCondition not -> !test(not.target(), c);
-            case BiomeCondition biome -> biome.biomes().contains(c.biome);
-            case StoneDepthCondition stone -> {
+            case SurfaceRules.NotConditionSource not -> !test(not.target(), c);
+            case SurfaceRules.BiomeConditionSource biome -> c.biome.unwrapKey().map(biome.biomeNameTest::test).orElse(false);
+            case SurfaceRules.StoneDepthCheck stone -> {
                 int depth = stone.surfaceType() == CaveSurface.CEILING ? c.below : c.above;
                 int surface = stone.addSurfaceDepth() ? c.surfaceDepth : 0;
                 int secondary = stone.secondaryDepthRange() == 0 ? 0
                         : (int) Mth.map(secondary(c), -1.0, 1.0, 0.0, stone.secondaryDepthRange());
                 yield depth <= 1 + stone.offset() + surface + secondary;
             }
-            case YCondition y -> c.y + (y.addStoneDepth() ? c.above : 0)
+            case SurfaceRules.YConditionSource y -> c.y + (y.addStoneDepth() ? c.above : 0)
                     >= resolve(y.anchor()) + c.surfaceDepth * y.surfaceDepthMultiplier();
-            case WaterCondition water -> c.water == Integer.MIN_VALUE
+            case SurfaceRules.WaterConditionSource water -> c.water == Integer.MIN_VALUE
                     || c.y + (water.addStoneDepth() ? c.above : 0)
                     >= c.water + water.offset() + c.surfaceDepth * water.surfaceDepthMultiplier();
-            case NoiseThresholdCondition noise -> {
-                double value = noise(noise.noise()).get(c.a, noise.is3d() ? c.y : 0.0, c.b);
+            case SurfaceRules.NoiseThresholdConditionSource noise -> {
+                double value = noise(noise.noise()).getValue(c.a, 0.0, c.b);
                 yield value >= noise.minThreshold() && value <= noise.maxThreshold();
             }
-            case VerticalGradientCondition gradient -> {
+            case SurfaceRules.VerticalGradientConditionSource gradient -> {
                 int trueAt = resolve(gradient.trueAtAndBelow());
                 int falseAt = resolve(gradient.falseAtAndAbove());
                 if (c.y <= trueAt) {
@@ -318,14 +300,14 @@ public final class PlanetGround {
                 double chance = Mth.map(c.y, trueAt, falseAt, 1.0, 0.0);
                 yield random.getOrCreateRandomFactory(gradient.randomName()).at(c.a, c.y, c.b).nextFloat() < chance;
             }
-            case TemperatureCondition temperature ->
-                    c.biome.value().coldEnoughToSnow(c.pos.set(c.a, c.y, c.b), seaLevel);
-            case SteepCondition steep -> false;
-            case HoleCondition hole -> c.surfaceDepth <= 0;
-            case AbovePreliminarySurfaceCondition above -> c.above <= PRELIMINARY_DEPTH;
+            case SurfaceRules.Temperature temperature ->
+                    c.biome.value().coldEnoughToSnow(c.pos.set(c.a, c.y, c.b));
+            case SurfaceRules.Steep steep -> false;
+            case SurfaceRules.Hole hole -> c.surfaceDepth <= 0;
+            case SurfaceRules.AbovePreliminarySurface above -> c.above <= PRELIMINARY_DEPTH;
             default -> {
                 if (unknown.add(condition.getClass())) {
-                    LOGGER.debug("Planet ground skips material condition {}", condition.getClass().getName());
+                    LOGGER.debug("Planet ground skips surface condition {}", condition.getClass().getName());
                 }
                 yield false;
             }
@@ -334,7 +316,7 @@ public final class PlanetGround {
 
     private double secondary(Column c) {
         if (Double.isNaN(c.secondary)) {
-            c.secondary = surfaceSecondaryNoise.get(c.a, 0.0, c.b);
+            c.secondary = surfaceSecondaryNoise.getValue(c.a, 0.0, c.b);
         }
         return c.secondary;
     }
@@ -343,14 +325,14 @@ public final class PlanetGround {
         return anchor.resolveY(heights);
     }
 
-    private Noise noise(ResourceKey<NormalNoise> key) {
+    private NormalNoise noise(ResourceKey<NormalNoise.NoiseParameters> key) {
         return noises.computeIfAbsent(key, random::getOrCreateNoise);
     }
 
     // ---------------------------------------------------------------- badlands bands
 
     private BlockState band(Column c) {
-        int offset = (int) Math.round(bandOffsetNoise.get(c.a, 0.0, c.b) * 4.0);
+        int offset = (int) Math.round(bandOffsetNoise.getValue(c.a, 0.0, c.b) * 4.0);
         return bands[Math.floorMod(c.y + offset, bands.length)];
     }
 
@@ -362,15 +344,15 @@ public final class PlanetGround {
         for (int i = 0; i < bands.length; i++) {
             i += random.nextInt(5) + 1;
             if (i < bands.length) {
-                bands[i] = Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+                bands[i] = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
             }
         }
-        addBands(random, bands, 1, Blocks.DYED_TERRACOTTA.yellow().defaultBlockState());
-        addBands(random, bands, 2, Blocks.DYED_TERRACOTTA.brown().defaultBlockState());
-        addBands(random, bands, 1, Blocks.DYED_TERRACOTTA.red().defaultBlockState());
+        addBands(random, bands, 1, Blocks.YELLOW_TERRACOTTA.defaultBlockState());
+        addBands(random, bands, 2, Blocks.BROWN_TERRACOTTA.defaultBlockState());
+        addBands(random, bands, 1, Blocks.RED_TERRACOTTA.defaultBlockState());
         int whiteCount = random.nextIntBetweenInclusive(9, 15);
-        BlockState white = Blocks.DYED_TERRACOTTA.white().defaultBlockState();
-        BlockState lightGray = Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+        BlockState white = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+        BlockState lightGray = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
         int placed = 0;
         for (int start = 0; placed < whiteCount && start < bands.length; start += random.nextInt(16) + 4) {
             bands[start] = white;
@@ -417,11 +399,6 @@ public final class PlanetGround {
         @Override
         public int getGenDepth() {
             return height;
-        }
-
-        @Override
-        public int seaLevel() {
-            return seaLevel;
         }
     }
 }

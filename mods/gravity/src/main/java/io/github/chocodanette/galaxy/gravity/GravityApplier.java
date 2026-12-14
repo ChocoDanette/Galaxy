@@ -2,7 +2,7 @@ package io.github.chocodanette.galaxy.gravity;
 
 import java.util.Optional;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import io.github.chocodanette.galaxy.gravity.mixin.LivingEntityAccess;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,8 +30,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * and looked for items to pick up where the player wasn't.
  */
 public final class GravityApplier {
-    private static final Identifier NO_VANILLA_GRAVITY =
-            Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "planet_gravity");
+    private static final ResourceLocation NO_VANILLA_GRAVITY =
+            ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "planet_gravity");
     private static final AttributeModifier CANCEL_VANILLA = new AttributeModifier(
             NO_VANILLA_GRAVITY, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
@@ -57,7 +57,7 @@ public final class GravityApplier {
     }
 
     private static void onEntityTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof LivingEntity entity) || !entity.isLocalInstanceAuthoritative()
+        if (!(event.getEntity() instanceof LivingEntity entity) || !io.github.chocodanette.galaxy.core.compat.Compat.isLocalInstanceAuthoritative(entity)
                 && !(entity instanceof net.minecraft.server.level.ServerPlayer)) {
             return;
         }
@@ -120,7 +120,7 @@ public final class GravityApplier {
             // Standing on a surface, pull straight into the block face you stand on. The true
             // direction can be slanted near a cube's edge or on a small sphere, and its sideways
             // part would make you slide slowly toward the middle of the face.
-            down = GravityFrames.boxAxis(frame).getUnitVec3().scale(-1);
+            down = Vec3.atLowerCornerOf(GravityFrames.boxAxis(frame).getNormal()).scale(-1);
         }
         if (anyFrame != null && anyFrame.isLaunched()) {
             // Flying after a charged jump: half the pull, so you can leave the planet.

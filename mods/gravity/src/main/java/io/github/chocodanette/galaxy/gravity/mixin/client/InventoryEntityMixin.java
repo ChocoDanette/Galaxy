@@ -3,20 +3,22 @@ package io.github.chocodanette.galaxy.gravity.mixin.client;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.world.entity.LivingEntity;
 
 import io.github.chocodanette.galaxy.gravity.client.TiltedEntityRendering;
 
-/** The player shown in the inventory stands upright, even while standing on a planet's side. */
+/** Players and mobs drawn in a menu (the inventory) stand upright, whatever planet face they're on. */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryEntityMixin {
-    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;",
-            at = @At("RETURN"))
-    private static void galaxy$upright(LivingEntity entity, CallbackInfoReturnable<EntityRenderState> cir) {
-        TiltedEntityRendering.drawUpright(cir.getReturnValue());
+    @Inject(method = "renderEntityInInventory", at = @At("HEAD"))
+    private static void galaxy$uprightStart(CallbackInfo ci) {
+        TiltedEntityRendering.drawingInMenu(true);
+    }
+
+    @Inject(method = "renderEntityInInventory", at = @At("RETURN"))
+    private static void galaxy$uprightEnd(CallbackInfo ci) {
+        TiltedEntityRendering.drawingInMenu(false);
     }
 }

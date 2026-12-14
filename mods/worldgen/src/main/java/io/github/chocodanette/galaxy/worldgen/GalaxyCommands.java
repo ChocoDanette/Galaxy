@@ -44,7 +44,7 @@ public final class GalaxyCommands {
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("galaxy")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("go").executes(GalaxyCommands::go))
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
                 .then(Commands.literal("light")
@@ -90,7 +90,7 @@ public final class GalaxyCommands {
     }
 
     private static boolean hasBiome(Planet planet, String name) {
-        return (planet.biome().name().equals(name) || planet.biome().key().identifier().toString().equals(name))
+        return (planet.biome().name().equals(name) || planet.biome().key().location().toString().equals(name))
                 && !planet.isGateway();
     }
 
@@ -182,7 +182,7 @@ public final class GalaxyCommands {
             spot = new Vec3(platform.getX() + 1.5, platform.getY() + 1, platform.getZ() - 0.5);
         }
         PlanetGravityLink.addPlanetsAround(level, spot, true);
-        player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0.0F, true);
+        player.teleportTo(level, spot.x, spot.y, spot.z, player.getYRot(), 0.0F);
         Planet planet = found;
         ctx.getSource().sendSuccess(() -> Component.literal(String.format(
                 "Landed on a %s %s planet (%s), center %.0f %.0f %.0f.", planet.biome().name(),
@@ -250,7 +250,7 @@ public final class GalaxyCommands {
                         break;
                     }
                     List<String> names = PlanetMobs.mobsFor(generator.planetBiomes().biomeOf(planet), category).unwrap().stream()
-                            .map(w -> net.minecraft.world.entity.EntityType.getKey(w.value().type()).getPath())
+                            .map(w -> net.minecraft.world.entity.EntityType.getKey(w.type).getPath())
                             .toList();
                     text.append(String.format(" %s: %s.", category == net.minecraft.world.entity.MobCategory.MONSTER
                             ? "Monsters" : "Animals", names.isEmpty() ? "none" : String.join(", ", names)));

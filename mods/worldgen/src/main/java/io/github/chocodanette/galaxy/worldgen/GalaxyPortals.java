@@ -9,9 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -99,7 +98,7 @@ public final class GalaxyPortals {
      * Where an End portal takes you: the top of the End's arrival planet, facing its return
      * portal. Null when the End isn't a galaxy (then vanilla's platform is used).
      */
-    public static @Nullable TeleportTransition endArrival(ServerLevel current) {
+    public static @Nullable DimensionTransition endArrival(ServerLevel current) {
         if (current.dimension() == Level.END) {
             return null;
         }
@@ -110,9 +109,8 @@ public final class GalaxyPortals {
         }
         Vec3 spot = GalaxyLayout.arrivalPlanet(galaxy).landingSpot();
         PlanetGravityLink.addPlanetsAround(end, spot, true);
-        return new TeleportTransition(end, spot, Vec3.ZERO, Direction.EAST.toYRot(), 0.0F,
-                Relative.union(Relative.DELTA, Set.of(Relative.X_ROT)),
-                TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        return new DimensionTransition(end, spot, Vec3.ZERO, Direction.EAST.toYRot(), 0.0F,
+                DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
     }
 
     /**
@@ -158,7 +156,7 @@ public final class GalaxyPortals {
             // had beaten the dragon. There's no dragon here, so the return portal just goes home.
             player.seenCredits = true;
         }
-        if (event.getFrom() == Level.END && event.getTo() == Level.OVERWORLD && player.getRespawnConfig() == null) {
+        if (event.getFrom() == Level.END && event.getTo() == Level.OVERWORLD && player.getRespawnPosition() == null) {
             // No bed: vanilla's spot may be on the wrong planet, as for respawning.
             SpawnPlanet.toWorldSpawn(player);
         }

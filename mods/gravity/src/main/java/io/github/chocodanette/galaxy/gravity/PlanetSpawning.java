@@ -88,7 +88,7 @@ public final class PlanetSpawning {
         RandomSource random = level.getRandom();
         int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
         int z = chunk.getPos().getMinBlockZ() + random.nextInt(16);
-        BlockPos nothing = new BlockPos(x, level.getMinY(), z);
+        BlockPos nothing = new BlockPos(x, level.getMinBuildHeight(), z);
 
         // Planets whose ground can reach this column (hills included).
         GravityField picked = null;
@@ -107,7 +107,7 @@ public final class PlanetSpawning {
         }
         double reach = groundReach(picked);
         int y = Mth.floor(picked.center().y + (random.nextDouble() * 2.0 - 1.0) * reach);
-        if (y <= level.getMinY() || y >= level.getMaxY()) {
+        if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight() - 1) {
             return nothing;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
@@ -169,7 +169,7 @@ public final class PlanetSpawning {
     public static Vec3 feet(ServerLevel level, BlockPos pos) {
         GravityWorld world = worldOf(level);
         Direction down = world == null ? Direction.DOWN : PlanetFluids.downAt(world, pos);
-        return Vec3.atCenterOf(pos).add(down.getUnitVec3().scale(0.5));
+        return Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(down.getNormal()).scale(0.5));
     }
 
     /**
@@ -209,7 +209,7 @@ public final class PlanetSpawning {
     }
 
     private static @Nullable BlockState stateIfLoaded(ServerLevel level, BlockPos pos) {
-        if (pos.getY() < level.getMinY() || pos.getY() > level.getMaxY()) {
+        if (pos.getY() < level.getMinBuildHeight() || pos.getY() > level.getMaxBuildHeight() - 1) {
             return null;
         }
         LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);

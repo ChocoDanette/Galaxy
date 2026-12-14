@@ -1,9 +1,8 @@
 package io.github.chocodanette.galaxy.gravity.client;
 
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -79,8 +78,8 @@ public final class TurnedFluidView implements BlockAndTintGetter {
     }
 
     @Override
-    public CardinalLighting cardinalLighting() {
-        return level.cardinalLighting();
+    public float getShade(Direction direction, boolean shade) {
+        return level.getShade(io.github.chocodanette.galaxy.gravity.PlanetBlockUp.turn(down, direction), shade);
     }
 
     @Override
@@ -104,7 +103,7 @@ public final class TurnedFluidView implements BlockAndTintGetter {
     }
 
     @Override
-    public int getMinY() {
-        return level.getMinY();
+    public int getMinBuildHeight() {
+        return level.getMinBuildHeight();
     }
 }

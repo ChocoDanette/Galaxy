@@ -73,8 +73,8 @@ public abstract class ParticleMixin implements ParticleFrame {
             // On a planet, the same straight down blocks, items and water use there (never the
             // slanted pull near an edge); out in space, the pull toward the nearest planet.
             Vec3 up = pull.inField()
-                    ? io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(ClientPlanets.world(),
-                            net.minecraft.core.BlockPos.containing(x, y, z)).getOpposite().getUnitVec3()
+                    ? Vec3.atLowerCornerOf(io.github.chocodanette.galaxy.gravity.PlanetFluids.downAt(ClientPlanets.world(),
+                            net.minecraft.core.BlockPos.containing(x, y, z)).getOpposite().getNormal())
                     : pull.down().scale(-1);
             if (up.y < 0.999) {
                 galaxy$frame = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
@@ -110,7 +110,7 @@ public abstract class ParticleMixin implements ParticleFrame {
         Vec3 wanted = new Vec3(w.x, w.y, w.z);
         Vec3 moved = wanted;
         if (hasPhysics && wanted.lengthSqr() > 0 && wanted.lengthSqr() < GALAXY$MAX_STEP_SQR) {
-            moved = Entity.collideBoundingBox(CollisionContext.positionContext(y), wanted, getBoundingBox(), level, List.of());
+            moved = Entity.collideBoundingBox(null, wanted, getBoundingBox(), level, List.of());
         }
         if (moved.lengthSqr() > 0) {
             setBoundingBox(getBoundingBox().move(moved));

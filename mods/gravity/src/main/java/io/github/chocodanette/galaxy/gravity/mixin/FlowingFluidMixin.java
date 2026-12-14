@@ -72,30 +72,35 @@ public abstract class FlowingFluidMixin {
             FluidState newFluidState);
 
     @Shadow
-    private boolean canMaybePassThrough(BlockGetter level, BlockPos sourcePos, BlockState sourceState,
-            Direction direction, BlockPos testPos, BlockState testState, FluidState testFluidState) {
-        throw new AssertionError();
-    }
-
-    @Shadow
     private boolean isSourceBlockOfThisType(FluidState state) {
         throw new AssertionError();
     }
 
     @Shadow
-    private static boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos sourcePos,
+    private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos sourcePos,
             BlockState sourceState, BlockPos targetPos, BlockState targetState) {
         throw new AssertionError();
     }
 
     @Shadow
-    private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {
+    private boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {
         throw new AssertionError();
     }
 
-    @Shadow
+    /** Could some of this fluid move from the source into the tested block (newer vanilla's check). */
+    @Unique
+    private boolean canMaybePassThrough(BlockGetter level, BlockPos sourcePos, BlockState sourceState,
+            Direction direction, BlockPos testPos, BlockState testState, FluidState testFluidState) {
+        return !isSourceBlockOfThisType(testFluidState)
+                && canHoldFluid(level, testPos, testState, getFlowing())
+                && canPassThroughWall(direction, level, sourcePos, sourceState, testPos, testState);
+    }
+
+    /** Whether a waterloggable block takes this exact fluid (newer vanilla's check). */
+    @Unique
     private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {
-        throw new AssertionError();
+        return !(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer container)
+                || container.canPlaceLiquid(null, level, pos, state, newFluid);
     }
 
     @Unique
@@ -111,8 +116,11 @@ public abstract class FlowingFluidMixin {
     // ---------------------------------------------------------------- ticking (server)
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    private void galaxy$tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState fluidState,
-            CallbackInfo ci) {
+    private void galaxy$tick(Level anyLevel, BlockPos pos, FluidState fluidState, CallbackInfo ci) {
+        if (!(anyLevel instanceof ServerLevel level)) {
+            return;
+        }
+        BlockState blockState = level.getBlockState(pos);
         GravityWorld world = PlanetFluids.worldOf(level);
         if (world == null) {
             return;
@@ -358,7 +366,7 @@ public abstract class FlowingFluidMixin {
             float height = neighbor.getOwnHeight();
             float distance = 0.0F;
             if (height == 0.0F) {
-                if (!level.getBlockState(cursor).is(BlockTags.BLOCKS_FLUID_FLOW)) {
+                if (!level.getBlockState(cursor).blocksMotion()) {
                     FluidState under = level.getFluidState(cursor.relative(down));
                     if (under.isEmpty() || galaxy$same(under)) {
                         height = under.getOwnHeight();

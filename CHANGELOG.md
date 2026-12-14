@@ -5,6 +5,21 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.10.2
+
+### Added
+- **Gravity Isles for Minecraft 1.21.1** (NeoForge 21.1.268 or newer): the same mod, ported
+  to 1.21.1. Install `gravity_isles-0.10.2-mc1.21.1.jar` on the server and on every player's
+  game (a 1.21.1 NeoForge profile). (1.21.1 only)
+- Differences you may notice: the space sky is drawn by the mod instead of by the dimension's
+  settings, and in the overworld galaxy a bed shows our "can't sleep in space" message while
+  still setting your respawn point. It works the same as on 26.x. (1.21.1 only)
+
+### Fixed
+- **No more hop when walking off a block** on a planet's side or underside. There, stepping
+  off a block can move you up in the world, and the server took that for a jump and sent you
+  a jump of its own. It now judges jumps along your own up.
+
 ## 0.10.1
 
 ### Changed

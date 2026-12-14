@@ -49,6 +49,7 @@ public final class GalaxyWorldgen {
         SpawnPlanet.register();
         PlanetLight.register();
         SaplingTrees.register();
+        SpaceBeds.register();
         // Every biome of each dimension can be a planet (modded ones too): read them once the
         // server knows its biomes and tags, before any planet is built.
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) ->

@@ -1,15 +1,12 @@
 package io.github.chocodanette.galaxy.worldgen;
 
-import java.util.Set;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -45,24 +42,24 @@ public final class SpawnPlanet {
             return;
         }
         Vec3 spot = GalaxyLayout.arrivalPlanet(Galaxy.of(level)).landingSpot();
-        event.getSettings().setSpawn(LevelData.RespawnData.of(level.dimension(), BlockPos.containing(spot), 0.0F, 0.0F));
+        event.getSettings().setSpawn(BlockPos.containing(spot), 0.0F);
         // Spread out spawns would land in empty space or on other planets.
-        level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
         // Vanilla overworld events that make no sense in space: pillager patrols and wandering
         // traders would just appear on top of whatever planet is above a player.
-        level.getGameRules().set(GameRules.SPAWN_PATROLS, false, level.getServer());
-        level.getGameRules().set(GameRules.SPAWN_WANDERING_TRADERS, false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_DO_PATROL_SPAWNING).set(false, level.getServer());
+        level.getGameRules().getRule(GameRules.RULE_DO_TRADER_SPAWNING).set(false, level.getServer());
         event.setCanceled(true);
         GalaxyWorldgen.LOGGER.info("Spawn point set on the spawn planet at {}", BlockPos.containing(spot));
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.entityTags().contains(ARRIVED_TAG)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getTags().contains(ARRIVED_TAG)) {
             return;
         }
         player.addTag(ARRIVED_TAG);
         if (toWorldSpawn(player)) {
-            player.sendSystemMessage(Component.translatable("galaxy_worldgen.welcome"), false);
+            player.sendSystemMessage(Component.translatable("galaxy_worldgen.welcome"));
         }
     }
 
@@ -71,7 +68,7 @@ public final class SpawnPlanet {
             return;
         }
         // No bed (never set, or broken): vanilla's spot may be on the wrong planet.
-        if (player.getRespawnConfig() == null) {
+        if (player.getRespawnPosition() == null) {
             toWorldSpawn(player);
         }
     }
@@ -82,7 +79,7 @@ public final class SpawnPlanet {
         if (!PlanetGravityLink.isGalaxy(level)) {
             return false;
         }
-        BlockPos spawn = level.getServer().getRespawnData().pos();
+        BlockPos spawn = level.getSharedSpawnPos();
         teleport(player, level, Vec3.atBottomCenterOf(spawn));
         return true;
     }
@@ -100,7 +97,7 @@ public final class SpawnPlanet {
     private static void teleport(ServerPlayer player, ServerLevel level, Vec3 spot) {
         // Gravity first, so it's already there when the player arrives.
         PlanetGravityLink.addPlanetsAround(level, spot, true);
-        player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), player.getYRot(), 0.0F, true);
+        player.teleportTo(level, spot.x, spot.y, spot.z, player.getYRot(), 0.0F);
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
         player.getData(GravityFrames.FRAME).setLaunched(false);

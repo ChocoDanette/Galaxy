@@ -19,7 +19,7 @@ public final class PlanetJumps {
         }
         Vec3 local = frame.toLocal(entity.getDeltaMovement());
         entity.setDeltaMovement(frame.toWorld(new Vec3(local.x, Math.max(power, local.y), local.z)));
-        entity.needsSync = true;
+        entity.hurtMarked = true;
         net.neoforged.neoforge.common.CommonHooks.onLivingJump(entity);
         return true;
     }

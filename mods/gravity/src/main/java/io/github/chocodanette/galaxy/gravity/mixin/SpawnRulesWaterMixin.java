@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.fish.WaterAnimal;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.LevelAccessor;
 
 import io.github.chocodanette.galaxy.gravity.PlanetSpawning;
@@ -23,7 +23,7 @@ import io.github.chocodanette.galaxy.gravity.PlanetSpawning;
 @Mixin(WaterAnimal.class)
 public abstract class SpawnRulesWaterMixin {
     @Inject(method = "checkSurfaceWaterAnimalSpawnRules", at = @At("HEAD"), cancellable = true)
-    private static void galaxy$planetSea(EntityType<? extends WaterAnimal> type, LevelAccessor level, EntitySpawnReason reason,
+    private static void galaxy$planetSea(EntityType<? extends WaterAnimal> type, LevelAccessor level, MobSpawnType reason,
             BlockPos pos, RandomSource random, CallbackInfoReturnable<Boolean> cir) {
         if (PlanetSpawning.worldOf(level) != null) {
             cir.setReturnValue(level.getFluidState(PlanetSpawning.below(level, pos)).is(FluidTags.WATER)

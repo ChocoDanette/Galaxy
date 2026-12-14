@@ -32,17 +32,17 @@ public abstract class SkyLightEngineMixin {
     @Inject(method = "propagateLightSources", at = @At("TAIL"))
     private void galaxy$spaceSources(ChunkPos pos, CallbackInfo ci) {
         LightEngine<?, ?> self = (LightEngine<?, ?>) (Object) this;
-        PlanetSky.Shade shade = PlanetSky.shadeFor(self.chunkSource.getLevel(), pos.x(), pos.z());
+        PlanetSky.Shade shade = PlanetSky.shadeFor(self.chunkSource.getLevel(), pos.x, pos.z);
         if (shade == null) {
             return;
         }
-        LightChunk chunk = self.chunkSource.getChunkForLighting(pos.x(), pos.z());
+        LightChunk chunk = self.chunkSource.getChunkForLighting(pos.x, pos.z);
         if (chunk == null) {
             return;
         }
         LayerLightSectionStorage<?> storage = self.storage;
-        int minX = SectionPos.sectionToBlockCoord(pos.x());
-        int minZ = SectionPos.sectionToBlockCoord(pos.z());
+        int minX = SectionPos.sectionToBlockCoord(pos.x);
+        int minZ = SectionPos.sectionToBlockCoord(pos.z);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         boolean[] open = new boolean[16 * 16 * 16];
         boolean[] empty = new boolean[16 * 16 * 16];
@@ -50,7 +50,7 @@ public abstract class SkyLightEngineMixin {
         int fromSection = SectionPos.blockToSectionCoord(shade.minY()) - 1;
         int toSection = SectionPos.blockToSectionCoord(shade.maxY()) + 1;
         for (int sectionY = fromSection; sectionY <= toSection; sectionY++) {
-            long sectionNode = SectionPos.asLong(pos.x(), sectionY, pos.z());
+            long sectionNode = SectionPos.asLong(pos.x, sectionY, pos.z);
             if (!storage.storingLightForSection(sectionNode)) {
                 continue;
             }
@@ -64,7 +64,7 @@ public abstract class SkyLightEngineMixin {
                         int y = minY + ly;
                         int z = minZ + lz;
                         BlockState state = chunk.getBlockState(cursor.set(x, y, z));
-                        boolean source = state.getLightDampening() == 0 && !shade.covered(x, y, z);
+                        boolean source = state.getLightBlock(self.chunkSource.getLevel(), cursor) == 0 && !shade.covered(x, y, z);
                         open[i] = source;
                         empty[i] = source && LightEngine.isEmptyShape(state);
                         any |= source;
@@ -119,7 +119,7 @@ public abstract class SkyLightEngineMixin {
             return;
         }
         BlockState state = self.getState(BlockPos.of(blockNode));
-        if (state.getLightDampening() != 0 || shade.covered(x, y, z)) {
+        if (state.getLightBlock(self.chunkSource.getLevel(), BlockPos.of(blockNode)) != 0 || shade.covered(x, y, z)) {
             return;
         }
         // Vanilla just treated this block as shaded (or as a plain sky source); it is open

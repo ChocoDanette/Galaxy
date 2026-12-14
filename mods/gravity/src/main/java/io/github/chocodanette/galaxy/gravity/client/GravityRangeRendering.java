@@ -7,13 +7,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import io.github.chocodanette.galaxy.gravity.ClientPlanets;
 import io.github.chocodanette.galaxy.gravity.GalaxyGravity;
@@ -64,16 +65,18 @@ public final class GravityRangeRendering {
     private GravityRangeRendering() {
     }
 
+    // 1.21.1: drawn after see-through blocks (26.x: submitted as custom geometry).
     @SubscribeEvent
-    static void onSubmitGeometry(SubmitCustomGeometryEvent event) {
-        if (!ClientPlanets.showRanges()) {
+    static void onRenderStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !ClientPlanets.showRanges()) {
             return;
         }
         List<GravityField> fields = ClientPlanets.fields();
         if (fields.isEmpty()) {
             return;
         }
-        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
+        Vec3 camera = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         PoseStack poseStack = event.getPoseStack();
         boolean fancy = GravityConfig.BUBBLES.get() == GravityConfig.Bubbles.FANCY;
         float seconds = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9F;
@@ -91,14 +94,13 @@ public final class GravityRangeRendering {
                 // Fade out over the last quarter of the draw distance.
                 float fade = (float) Mth.clamp((DRAW_DISTANCE - past) / (DRAW_DISTANCE * 0.25), 0.0, 1.0);
                 Vec3 eye = offset.reverse();
-                event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
-                        (pose, buffer) -> drawFancyBubble(pose, buffer, reach, eye, seconds, fade));
+                drawFancyBubble(poseStack.last(), buffers.getBuffer(RenderType.debugQuads()), reach, eye, seconds, fade);
             } else {
-                event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
-                        (pose, buffer) -> drawBubble(pose, buffer, reach));
+                drawBubble(poseStack.last(), buffers.getBuffer(RenderType.debugQuads()), reach);
             }
             poseStack.popPose();
         }
+        buffers.endBatch(RenderType.debugQuads());
     }
 
     private static final Map<GravityField, float[]> REACH = new ConcurrentHashMap<>();

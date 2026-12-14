@@ -21,7 +21,6 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.feature.SpringFeature;
-import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.phys.Vec3;
 
@@ -102,7 +101,7 @@ final class PlanetDecoration {
             for (Holder<PlacedFeature> holder : steps.get(step)) {
                 PlacedFeature feature = holder.value();
                 int i = index++;
-                if (feature.getFeatures().anyMatch(f -> f.value() instanceof SpringFeature)) {
+                if (feature.getFeatures().anyMatch(f -> f.feature() instanceof SpringFeature)) {
                     continue;
                 }
                 features.add(new Step(feature, step, i));
@@ -224,7 +223,7 @@ final class PlanetDecoration {
         };
         BlockPos a = TurnedGenLevel.local(up.getOpposite(), origin, realCorner);
         BlockPos b = TurnedGenLevel.local(up.getOpposite(), origin, farCorner);
-        return new BlockPos(Math.min(a.getX(), b.getX()), level.getMinY(), Math.min(a.getZ(), b.getZ()));
+        return new BlockPos(Math.min(a.getX(), b.getX()), level.getMinBuildHeight(), Math.min(a.getZ(), b.getZ()));
     }
 
     private static void decorateTile(WorldGenRegion region, PlanetChunkGenerator generator, Planet planet,
@@ -238,8 +237,7 @@ final class PlanetDecoration {
         WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
         long seed = region.getSeed() ^ planet.seed() ^ (0x9E3779B97F4A7C15L * (up.ordinal() + 1));
         long decorationSeed = random.setDecorationSeed(seed, corner.getX(), corner.getZ());
-        FeaturePlacer placer = new FeaturePlacer(view, generator);
-        var registry = region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+        var registry = region.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
         view.placing(() -> {
             for (Step step : features) {
                 PlacedFeature feature = step.feature();
@@ -247,7 +245,7 @@ final class PlanetDecoration {
                 Supplier<String> name = () -> registry.getResourceKey(feature).map(Object::toString).orElseGet(feature::toString);
                 region.setCurrentlyGenerating(() -> name.get() + " on planet side " + up);
                 try {
-                    placer.placeWithBiomeCheck(feature, random, corner);
+                    feature.placeWithBiomeCheck(view, generator, random, corner);
                 } catch (RuntimeException e) {
                     // A feature that can't cope with a turned world (from another mod, say) is
                     // skipped on that side, instead of stopping the whole chunk.

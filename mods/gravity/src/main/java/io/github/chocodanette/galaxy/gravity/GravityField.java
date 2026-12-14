@@ -42,7 +42,7 @@ public record GravityField(Vec3 center, double radius, double range, double stre
 
     /** How a field is sent from the server to players. */
     public static final StreamCodec<ByteBuf, GravityField> STREAM_CODEC = StreamCodec.composite(
-            Vec3.STREAM_CODEC, GravityField::center,
+            io.github.chocodanette.galaxy.core.compat.Compat.VEC3_STREAM_CODEC, GravityField::center,
             ByteBufCodecs.DOUBLE, GravityField::radius,
             ByteBufCodecs.DOUBLE, GravityField::range,
             ByteBufCodecs.DOUBLE, GravityField::strength,

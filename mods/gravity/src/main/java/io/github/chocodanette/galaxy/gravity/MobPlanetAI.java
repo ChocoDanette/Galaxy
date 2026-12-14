@@ -51,13 +51,13 @@ public final class MobPlanetAI {
 
     /** The cell the mob's body starts in (its feet), on any face. */
     public static BlockPos feetCell(Mob mob, Direction up) {
-        Vec3 u = up.getUnitVec3();
+        Vec3 u = Vec3.atLowerCornerOf(up.getNormal());
         return BlockPos.containing(mob.position().add(u.scale(0.5)));
     }
 
     /** The point a mob's feet should reach to stand in this cell. */
     public static Vec3 standingPoint(BlockPos cell, Direction up) {
-        return Vec3.atCenterOf(cell).subtract(up.getUnitVec3().scale(0.5));
+        return Vec3.atCenterOf(cell).subtract(Vec3.atLowerCornerOf(up.getNormal()).scale(0.5));
     }
 
     /** The world as the pathfinder sees it. */
@@ -106,7 +106,7 @@ public final class MobPlanetAI {
         BlockPos start = feetCell(mob, up);
         if (!PlanetPathfinder.standable(cells, start, up, height)) {
             // Standing on a slab or half in the air: try the cell the feet are in.
-            BlockPos inside = BlockPos.containing(mob.position().add(up.getUnitVec3().scale(0.1)));
+            BlockPos inside = BlockPos.containing(mob.position().add(Vec3.atLowerCornerOf(up.getNormal()).scale(0.1)));
             if (PlanetPathfinder.standable(cells, inside, up, height)) {
                 start = inside;
             }
@@ -147,7 +147,7 @@ public final class MobPlanetAI {
                 continue;
             }
             BlockPos spot = settle(cells, guess, up, height, upRange);
-            if (spot == null || mob.hasHome() && !mob.isWithinHome(spot)) {
+            if (spot == null || mob.hasRestriction() && !mob.isWithinRestriction(spot)) {
                 continue;
             }
             double weight = mob.getWalkTargetValue(spot);

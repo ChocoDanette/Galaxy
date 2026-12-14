@@ -19,7 +19,7 @@ import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkFacingMixin {
     @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void galaxy$forgetTurn(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {
+    private void galaxy$forgetTurn(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir) {
         LevelChunk self = (LevelChunk) (Object) this;
         if (cir.getReturnValue() == null || !BlockFacings.hasAny(self) || PlanetBlockUp.canTurn(state)) {
             return;

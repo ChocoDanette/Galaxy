@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import io.github.chocodanette.galaxy.core.compat.SavedDataType;
 
 /**
  * Which nether portal leads to which, saved with the world.
@@ -50,7 +50,12 @@ public final class PortalLinks extends SavedData {
             .xmap(PortalLinks::new, data -> data.links);
 
     public static final SavedDataType<PortalLinks> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(GalaxyWorldgen.MODID, "portal_links"), PortalLinks::new, CODEC);
+            ResourceLocation.fromNamespaceAndPath(GalaxyWorldgen.MODID, "portal_links"), PortalLinks::new, CODEC);
+
+    @Override
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return TYPE.save(this, tag, registries);
+    }
 
     /** The most links kept; the oldest go first (each portal pair takes two). */
     private static final int MAX_LINKS = 4096;
@@ -67,7 +72,7 @@ public final class PortalLinks extends SavedData {
 
     /** The links of the whole server (kept with the overworld). */
     public static PortalLinks get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        return TYPE.get(server.overworld().getDataStorage());
     }
 
     /**

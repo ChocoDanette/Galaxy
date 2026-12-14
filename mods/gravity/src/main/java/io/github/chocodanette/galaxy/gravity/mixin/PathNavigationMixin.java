@@ -141,7 +141,7 @@ public abstract class PathNavigationMixin implements PlanetNavigator {
             }
         }
         if (canUpdatePath()) {
-            Vec3 u = up.getUnitVec3();
+            Vec3 u = Vec3.atLowerCornerOf(up.getNormal());
             double reach = mob.getBbWidth() > 0.75F ? mob.getBbWidth() / 2.0F : 0.75F - mob.getBbWidth() / 2.0F;
             while (!path.isDone()) {
                 Vec3 offset = MobPlanetAI.standingPoint(path.getNextNodePos(), up).subtract(mob.position());

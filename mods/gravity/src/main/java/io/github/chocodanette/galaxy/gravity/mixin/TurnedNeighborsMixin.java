@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.BambooSaplingBlock;
 import net.minecraft.world.level.block.BambooStalkBlock;
-import net.minecraft.world.level.block.AbstractBedBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -22,9 +22,9 @@ import io.github.chocodanette.galaxy.gravity.TurnedAttach;
  * (a door's top half, a bed's head, the next cactus or bamboo block). While a turned one's code
  * runs, those steps follow its own frame (see {@link TurnedAttach#relative}).
  */
-@Mixin({DoorBlock.class, DoublePlantBlock.class, AbstractBedBlock.class, BambooStalkBlock.class, BambooSaplingBlock.class,
+@Mixin({DoorBlock.class, DoublePlantBlock.class, BedBlock.class, BambooStalkBlock.class, BambooSaplingBlock.class,
         CactusBlock.class, SugarCaneBlock.class, net.minecraft.world.item.DoubleHighBlockItem.class,
-        net.minecraft.world.level.block.PointedDripstoneBlock.class, net.minecraft.world.level.block.SulfurSpikeBlock.class})
+        net.minecraft.world.level.block.PointedDripstoneBlock.class})
 public abstract class TurnedNeighborsMixin {
     @WrapOperation(method = "*", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;above()Lnet/minecraft/core/BlockPos;"))
     private BlockPos galaxy$above(BlockPos pos, Operation<BlockPos> original) {

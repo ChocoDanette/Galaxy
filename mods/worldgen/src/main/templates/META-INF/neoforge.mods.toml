@@ -1,3 +1,6 @@
+# Minecraft 1.21.1 (FML 4) still needs the loader named here.
+modLoader="javafml"
+loaderVersion="[4,)"
 license="${mod_license}"
 
 [[mods]]
@@ -9,6 +12,9 @@ description='''${mod_description}'''
 
 [[mixins]]
 config="${mod_id}.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"
@@ -27,13 +33,13 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="galaxy_core"
     type="required"
-    versionRange="[0.10.1,)"
+    versionRange="[0.10.2,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="galaxy_gravity"
     type="required"
-    versionRange="[0.10.1,)"
+    versionRange="[0.10.2,)"
     ordering="AFTER"
     side="BOTH"

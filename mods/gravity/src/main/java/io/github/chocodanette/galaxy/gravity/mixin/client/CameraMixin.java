@@ -26,13 +26,13 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 public abstract class CameraMixin {
     @Shadow
     @Final
-    private static Vector3fc FORWARDS;
+    private static Vector3f FORWARDS;
     @Shadow
     @Final
-    private static Vector3fc UP;
+    private static Vector3f UP;
     @Shadow
     @Final
-    private static Vector3fc LEFT;
+    private static Vector3f LEFT;
 
     @Shadow
     @Final
@@ -59,8 +59,9 @@ public abstract class CameraMixin {
     @Shadow
     protected abstract void setPosition(Vec3 position);
 
-    @Inject(method = "alignWithEntity", at = @At("HEAD"))
-    private void galaxy$rememberPartialTick(float partialTicks, CallbackInfo ci) {
+    @Inject(method = "setup", at = @At("HEAD"))
+    private void galaxy$rememberPartialTick(net.minecraft.world.level.BlockGetter level, Entity viewer, boolean detached,
+            boolean mirrored, float partialTicks, CallbackInfo ci) {
         galaxy$partialTick = partialTicks;
     }
 
@@ -78,9 +79,10 @@ public abstract class CameraMixin {
     }
 
     /** Puts the camera at the eyes, along the local "up" instead of world up. */
-    @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
+    @Inject(method = "setup", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
-    private void galaxy$tiltPosition(float partialTicks, CallbackInfo ci) {
+    private void galaxy$tiltPosition(net.minecraft.world.level.BlockGetter level, Entity viewer, boolean detached,
+            boolean mirrored, float partialTicks, CallbackInfo ci) {
         GravityFrame frame = entity == null ? null : GravityFrames.tilted(entity);
         if (frame == null) {
             return;

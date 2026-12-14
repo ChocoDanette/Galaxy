@@ -12,12 +12,12 @@ import io.github.chocodanette.galaxy.worldgen.TurnedGenLevel;
 
 /**
  * A few vanilla features mark the blocks they place for a later shape update with
- * {@code level.getChunk(pos).markPosForPostProcessing(pos)}. On a planet's side the level is a
+ * {@code level.getChunk(pos).markPosForPostprocessing(pos)}. On a planet's side the level is a
  * turned view, so that position is a turned one: it's turned back into the real world here.
  */
 @Mixin(ProtoChunk.class)
 public abstract class ProtoChunkPostProcessMixin {
-    @Inject(method = "markPosForPostProcessing", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "markPosForPostprocessing", at = @At("HEAD"), cancellable = true)
     private void galaxy$turnPostProcess(BlockPos pos, CallbackInfo ci) {
         if (TurnedGenLevel.markTurnedPostProcess(pos)) {
             ci.cancel();

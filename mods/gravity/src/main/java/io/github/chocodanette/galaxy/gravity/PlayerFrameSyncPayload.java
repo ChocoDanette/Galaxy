@@ -9,7 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -25,12 +25,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public record PlayerFrameSyncPayload(Quaternionf rotation, int stepUp, Optional<Vec3> keptUp) implements CustomPacketPayload {
     public static final Type<PlayerFrameSyncPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "player_frame_sync"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "player_frame_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFrameSyncPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.QUATERNIONF.map(Quaternionf::new, q -> q), PlayerFrameSyncPayload::rotation,
             ByteBufCodecs.VAR_INT, PlayerFrameSyncPayload::stepUp,
-            ByteBufCodecs.optional(Vec3.STREAM_CODEC), PlayerFrameSyncPayload::keptUp,
+            ByteBufCodecs.optional(io.github.chocodanette.galaxy.core.compat.Compat.VEC3_STREAM_CODEC), PlayerFrameSyncPayload::keptUp,
             PlayerFrameSyncPayload::new);
 
     /** Sent-backs in a row before the server hands over its gravity. */

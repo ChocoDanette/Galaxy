@@ -34,10 +34,10 @@ public final class LaunchClient {
         int charge = frame.chargeTicks();
         if (charge == Launch.HOP_CHARGE_TICKS) {
             player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6F, 1.0F);
-            player.sendOverlayMessage(Component.translatable("message.galaxy_gravity.hop_ready"));
+            player.displayClientMessage(Component.translatable("message.galaxy_gravity.hop_ready"), true);
         } else if (charge == Launch.LAUNCH_CHARGE_TICKS) {
             player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8F, 1.6F);
-            player.sendOverlayMessage(Component.translatable("message.galaxy_gravity.launch_ready"));
+            player.displayClientMessage(Component.translatable("message.galaxy_gravity.launch_ready"), true);
         }
         Launch.Kind kind = Launch.kindFor(charge);
         if (kind != Launch.Kind.NONE && player.tickCount % 3 == 0) {

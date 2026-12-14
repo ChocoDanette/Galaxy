@@ -44,7 +44,7 @@ public abstract class PlayerEdgeMixin {
             return;
         }
         Direction up = GravityFrames.boxAxis(frame);
-        Vec3 upVec = up.getUnitVec3();
+        Vec3 upVec = Vec3.atLowerCornerOf(up.getNormal());
         if (self.getAbilities().flying || delta.dot(upVec) > 0.0
                 || moverType != MoverType.SELF && moverType != MoverType.PLAYER
                 || !self.isShiftKeyDown()

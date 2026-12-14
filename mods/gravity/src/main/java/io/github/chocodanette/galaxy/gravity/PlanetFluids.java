@@ -161,7 +161,7 @@ public final class PlanetFluids {
     /** {@link #downAt} without the cache, for tests. */
     static Direction computeDown(GravityWorld world, BlockPos pos) {
         Vec3 down = GravityMath.downDirection(world, Vec3.atCenterOf(pos));
-        return Direction.getApproximateNearest(down.x, down.y, down.z);
+        return Direction.getNearest(down.x, down.y, down.z);
     }
 
     /** The four directions a liquid spreads in when it can't fall. */

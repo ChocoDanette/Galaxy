@@ -26,7 +26,7 @@ class PlanetBlockUpTest {
 
     @Test
     void farmlandShapeIsShortOnItsTilledSide() {
-        VoxelShape farmland = Block.column(16.0, 0.0, 15.0);
+        VoxelShape farmland = Block.box(0.0, 0.0, 0.0, 16.0, 15.0, 16.0);
         AABB east = PlanetBlockUp.turnShape(farmland, Direction.WEST).bounds();
         // Hanging toward the west, the tilled top faces east and is 1/16 short there.
         assertEquals(0.0, east.minX, 1.0E-6);

@@ -27,7 +27,7 @@ public final class PlanetMarkers {
     /** Removes this dimension's markers and, when markers are on, puts one at each center. */
     public static void refresh(ServerLevel level) {
         for (Display.BlockDisplay marker : level.getEntities(
-                EntityTypeTest.forClass(Display.BlockDisplay.class), e -> e.entityTags().contains(TAG))) {
+                EntityTypeTest.forClass(Display.BlockDisplay.class), e -> e.getTags().contains(TAG))) {
             marker.discard();
         }
         PlanetGravityData data = PlanetGravityData.get(level);
@@ -66,6 +66,6 @@ public final class PlanetMarkers {
 
     /** True for a marker entity, so other code can leave it alone. */
     public static boolean isMarker(Entity entity) {
-        return entity.entityTags().contains(TAG);
+        return entity.getTags().contains(TAG);
     }
 }

@@ -70,7 +70,7 @@ public abstract class UseOnContextMixin {
                 Direction best = null;
                 double bestDot = -Double.MAX_VALUE;
                 for (Direction d : Direction.values()) {
-                    double dot = view.dot(d.getUnitVec3());
+                    double dot = view.dot(Vec3.atLowerCornerOf(d.getNormal()));
                     if (d.getAxis() != down.getAxis() && dot > bestDot) {
                         bestDot = dot;
                         best = d;

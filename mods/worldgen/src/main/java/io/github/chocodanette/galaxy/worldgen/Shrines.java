@@ -3,11 +3,11 @@ package io.github.chocodanette.galaxy.worldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
@@ -80,7 +80,7 @@ public final class Shrines {
     public static final ResourceKey<LootTable> VOID_LOOT = loot("chests/void_shrine");
 
     private static ResourceKey<LootTable> loot(String path) {
-        return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(GalaxyWorldgen.MODID, path));
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(GalaxyWorldgen.MODID, path));
     }
 
     /** Shrines sit on a face: only on balls, cubes and rounded cubes. */
@@ -216,7 +216,7 @@ public final class Shrines {
         BlockPos spawner = center.above();
         set(level, spawner, Blocks.SPAWNER.defaultBlockState());
         if (level.getBlockEntity(spawner) instanceof SpawnerBlockEntity spawnerEntity) {
-            spawnerEntity.setEntityId(EntityTypes.BLAZE, random);
+            spawnerEntity.setEntityId(EntityType.BLAZE, random);
         }
         chest(level, center.offset(0, 1, -1), Direction.SOUTH, EMBER_LOOT, random);
     }
@@ -234,10 +234,10 @@ public final class Shrines {
         chest(level, center.above(), Direction.SOUTH, VOID_LOOT, random);
         // Shulkers guard the chest from two sides.
         for (int dx : new int[] {-HALF, HALF}) {
-            Shulker shulker = EntityTypes.SHULKER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+            Shulker shulker = EntityType.SHULKER.create(level.getLevel());
             if (shulker != null) {
                 BlockPos at = center.offset(dx, 1, 0);
-                shulker.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+                shulker.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
                 shulker.setPersistenceRequired();
                 level.addFreshEntity(shulker);
             }

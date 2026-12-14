@@ -90,7 +90,7 @@ public abstract class FirePortalMixin {
         }
         boolean frameNear = false;
         for (Direction face : Direction.values()) {
-            if (PortalShape.FRAME.test(level.getBlockState(pos.relative(face)))) {
+            if (level.getBlockState(pos.relative(face)).isPortalFrame(level, pos.relative(face))) {
                 frameNear = true;
                 break;
             }

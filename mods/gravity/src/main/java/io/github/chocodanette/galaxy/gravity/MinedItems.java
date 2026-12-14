@@ -36,7 +36,7 @@ public final class MinedItems {
     /** The down the item falls along, as a direction's 3D data value; -1 means the planet's. */
     public static final Supplier<AttachmentType<Byte>> DOWN = ATTACHMENTS.register("mined_down",
             () -> AttachmentType.builder(() -> (byte) -1)
-                    .serialize(Codec.BYTE.fieldOf("down"), down -> down >= 0)
+                    .serialize(Codec.BYTE, down -> down >= 0)
                     .sync(ByteBufCodecs.BYTE)
                     .build());
 
@@ -64,7 +64,7 @@ public final class MinedItems {
             // mob's own up, and hop the same way.
             Direction up = GravityFrames.boxAxis(victimFrame);
             for (ItemEntity item : event.getDrops()) {
-                Vec3 center = victim.position().add(up.getUnitVec3().scale(ITEM_LIFT));
+                Vec3 center = victim.position().add(Vec3.atLowerCornerOf(up.getNormal()).scale(ITEM_LIFT));
                 item.setPos(center.subtract(0.0, item.getBbHeight() / 2.0, 0.0));
                 item.setDeltaMovement(turnToDown(item.getDeltaMovement(), up.getOpposite()));
             }
@@ -94,7 +94,7 @@ public final class MinedItems {
             return movement;
         }
         org.joml.Vector3f turned = new org.joml.Quaternionf()
-                .rotationTo(new org.joml.Vector3f(0, -1, 0), down.getUnitVec3f())
+                .rotationTo(new org.joml.Vector3f(0, -1, 0), down.step())
                 .transform(new org.joml.Vector3f((float) movement.x, (float) movement.y, (float) movement.z));
         return new Vec3(turned.x, turned.y, turned.z);
     }

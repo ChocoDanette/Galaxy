@@ -1,13 +1,11 @@
 package io.github.chocodanette.galaxy.gravity.mixin.client;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.CardinalLighting;
 
 import io.github.chocodanette.galaxy.gravity.Space;
 
@@ -17,13 +15,11 @@ import io.github.chocodanette.galaxy.gravity.Space;
  */
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
-    @Unique
-    private static final CardinalLighting GALAXY$EVEN = new CardinalLighting(0.9F, 0.9F, 0.9F, 0.9F, 0.9F, 0.9F);
-
-    @Inject(method = "cardinalLighting", at = @At("HEAD"), cancellable = true)
-    private void galaxy$evenLightInSpace(CallbackInfoReturnable<CardinalLighting> cir) {
+    // 1.21.1: block sides are shaded by ClientLevel.getShade (26.x: cardinalLighting).
+    @Inject(method = {"getShade(Lnet/minecraft/core/Direction;Z)F", "getShade(FFFZ)F"}, at = @At("HEAD"), cancellable = true)
+    private void galaxy$evenLightInSpace(CallbackInfoReturnable<Float> cir) {
         if (Space.isSpace((ClientLevel) (Object) this)) {
-            cir.setReturnValue(GALAXY$EVEN);
+            cir.setReturnValue(0.9F);
         }
     }
 }

@@ -5,12 +5,11 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -45,10 +44,8 @@ final class PlanetMobs {
      * The mobs that may spawn on a planet of this biome, for one category: the biome's own
      * list, vanilla's plus whatever other mods add to it.
      */
-    static WeightedList<MobSpawnSettings.SpawnerData> mobsFor(Holder<Biome> biome, MobCategory category) {
-        return biome.value().getModifiedEnvironmentAttributes()
-                .applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY)
-                .getMobsToSpawn(category);
+    static WeightedRandomList<MobSpawnSettings.SpawnerData> mobsFor(Holder<Biome> biome, MobCategory category) {
+        return biome.value().getMobSettings().getMobs(category);
     }
 
     /** The planet whose ground (or the air just around it) holds this block, or null in open space. */
@@ -83,13 +80,13 @@ final class PlanetMobs {
         ChunkPos chunk = region.getCenter();
         int minX = chunk.getMinBlockX();
         int minZ = chunk.getMinBlockZ();
-        RandomSource random = RandomSource.create(galaxy.seed() ^ chunk.pack() * 0x5DEECE66DL);
+        RandomSource random = RandomSource.create(galaxy.seed() ^ chunk.toLong() * 0x5DEECE66DL);
         for (Planet planet : GalaxyLayout.planetsTouching(galaxy, minX, minZ, minX + 15, minZ + 15)) {
             // Herds are farm and wild animals; the Nether's striders find their own way onto lava.
             if (planet.isGateway() || planet.kind().realm() != Realm.OVERWORLD || random.nextFloat() >= HERD_CHANCE) {
                 continue;
             }
-            WeightedList<MobSpawnSettings.SpawnerData> animals = mobsFor(biomes.biomeOf(planet), MobCategory.CREATURE);
+            WeightedRandomList<MobSpawnSettings.SpawnerData> animals = mobsFor(biomes.biomeOf(planet), MobCategory.CREATURE);
             var picked = animals.getRandom(random);
             if (picked.isEmpty()) {
                 continue;
@@ -104,23 +101,23 @@ final class PlanetMobs {
 
     private static void spawnHerd(WorldGenRegion region, Planet planet, MobSpawnSettings.SpawnerData data,
             BlockPos start, RandomSource random) {
-        int count = data.count().sample(random);
+        int count = data.minCount + random.nextInt(1 + data.maxCount - data.minCount);
         SpawnGroupData group = null;
         Direction down = downAt(planet, start);
         for (int i = 0; i < count; i++) {
             BlockPos spot = i == 0 ? start
                     : PlanetBlockUp.offset(start, down, random.nextInt(9) - 4, 0, random.nextInt(9) - 4);
             spot = settle(region, spot, down, 3);
-            if (spot == null || !region.getCenter().equals(ChunkPos.containing(spot))) {
+            if (spot == null || !region.getCenter().equals(new ChunkPos(spot))) {
                 continue;
             }
-            if (!(data.type().create(region.getLevel(), EntitySpawnReason.CHUNK_GENERATION) instanceof Mob mob)) {
+            if (!(data.type.create(region.getLevel()) instanceof Mob mob)) {
                 return;
             }
-            Vec3 feet = Vec3.atCenterOf(spot).add(down.getUnitVec3().scale(0.5));
-            mob.snapTo(feet.x, feet.y, feet.z, random.nextFloat() * 360.0F, 0.0F);
+            Vec3 feet = Vec3.atCenterOf(spot).add(Vec3.atLowerCornerOf(down.getNormal()).scale(0.5));
+            mob.moveTo(feet.x, feet.y, feet.z, random.nextFloat() * 360.0F, 0.0F);
             DifficultyInstance difficulty = region.getCurrentDifficultyAt(spot);
-            group = mob.finalizeSpawn(region, difficulty, EntitySpawnReason.CHUNK_GENERATION, group);
+            group = mob.finalizeSpawn(region, difficulty, MobSpawnType.CHUNK_GENERATION, group);
             region.addFreshEntityWithPassengers(mob);
         }
     }
@@ -181,13 +178,13 @@ final class PlanetMobs {
     private static boolean inRegion(WorldGenRegion region, BlockPos pos) {
         // Only the chunk being filled: its neighbours may not be finished yet at this step.
         ChunkPos center = region.getCenter();
-        return (pos.getX() >> 4) == center.x() && (pos.getZ() >> 4) == center.z()
-                && pos.getY() > region.getMinY() && pos.getY() < region.getMaxY();
+        return (pos.getX() >> 4) == center.x && (pos.getZ() >> 4) == center.z
+                && pos.getY() > region.getMinBuildHeight() && pos.getY() < region.getMaxBuildHeight() - 1;
     }
 
     /** Which way is down at a block of this planet. */
     private static Direction downAt(Planet planet, BlockPos pos) {
         Vec3 down = GravityMath.downDirection(planet.gravityField(), Vec3.atCenterOf(pos), new Vec3(0, -1, 0));
-        return Direction.getApproximateNearest(down.x, down.y, down.z);
+        return Direction.getNearest(down.x, down.y, down.z);
     }
 }

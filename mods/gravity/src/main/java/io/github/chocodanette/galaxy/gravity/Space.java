@@ -1,7 +1,7 @@
 package io.github.chocodanette.galaxy.gravity;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -12,7 +12,7 @@ import net.minecraft.world.level.dimension.DimensionType;
  */
 public final class Space {
     public static final TagKey<DimensionType> SPACE = TagKey.create(Registries.DIMENSION_TYPE,
-            Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "space"));
+            ResourceLocation.fromNamespaceAndPath(GalaxyGravity.MODID, "space"));
 
     private Space() {
     }

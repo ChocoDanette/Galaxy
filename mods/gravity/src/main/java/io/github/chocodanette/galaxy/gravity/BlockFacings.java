@@ -67,7 +67,7 @@ public final class BlockFacings {
     /** Turned blocks of a chunk: block position (as a long) to the "down" the player chose. */
     public static final Supplier<AttachmentType<Map<Long, Byte>>> FACINGS = ATTACHMENTS.register("block_facings",
             () -> AttachmentType.<Map<Long, Byte>>builder(() -> Map.of())
-                    .serialize(CODEC.fieldOf("facings"), map -> !map.isEmpty())
+                    .serialize(CODEC, map -> !map.isEmpty())
                     .sync(new AttachmentSyncHandler<>() {
                         @Override
                         public void write(RegistryFriendlyByteBuf buf, Map<Long, Byte> facings, boolean initialSync) {
@@ -145,7 +145,7 @@ public final class BlockFacings {
             changed.put(key, wanted);
         }
         chunk.setData(FACINGS.get(), Map.copyOf(changed));
-        chunk.markUnsaved();
+        chunk.setUnsaved(true);
         if (!level.isClientSide()) {
             chunk.syncData(FACINGS.get());
         }

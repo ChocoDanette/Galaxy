@@ -63,7 +63,7 @@ public abstract class MoveControlMixin {
         float cos = Mth.cos(mob.getYRot() * Mth.DEG_TO_RAD);
         double lx = forward * scale * cos - right * scale * sin;
         double lz = right * scale * cos + forward * scale * sin;
-        Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
+        Vec3 up = Vec3.atLowerCornerOf(GravityFrames.boxAxis(frame).getNormal());
         Vec3 spot = mob.position().add(up.scale(0.5)).add(frame.toWorld(new Vec3(lx, 0.0, lz)));
         net.minecraft.core.BlockPos cell = net.minecraft.core.BlockPos.containing(spot);
         net.minecraft.core.BlockPos ground = cell.relative(GravityFrames.boxAxis(frame).getOpposite());

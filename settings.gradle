@@ -8,7 +8,7 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'galaxy'
+rootProject.name = 'galaxy-1.21.1'
 
 // One Gradle project per mod. Add new mods here.
 include 'core'

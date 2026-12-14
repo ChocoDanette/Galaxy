@@ -1,20 +1,21 @@
 package io.github.chocodanette.galaxy.gravity.client;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
-import net.minecraft.util.TriState;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
+import net.neoforged.neoforge.client.model.IQuadTransformer;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 import io.github.chocodanette.galaxy.gravity.GravityWorld;
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
@@ -23,11 +24,10 @@ import io.github.chocodanette.galaxy.gravity.PlanetFluids;
 /**
  * Draws blocks that face their planet ({@link PlanetBlockUp}) turned: each quad of the
  * block's normal model is rotated around the block's center, and the side a quad is hidden
- * by turns with it, so hidden faces are still skipped. Turned parts are made once and kept.
+ * by turns with it, so hidden faces are still skipped. Turned quads are made once and kept.
  */
 public final class TurnedBlockModels {
-    private static final int CACHE_LIMIT = 8192;
-    private static final Map<BlockStateModelPart, BlockStateModelPart[]> PARTS = new ConcurrentHashMap<>();
+    private static final int CACHE_LIMIT = 65536;
 
     private TurnedBlockModels() {
     }
@@ -63,83 +63,78 @@ public final class TurnedBlockModels {
         return new net.minecraft.world.phys.Vec3(t[0], t[1], t[2]);
     }
 
-    /** Replaces each part in the list with its turned copy. */
-    public static void turnAll(List<BlockStateModelPart> parts, Direction down) {
-        if (PARTS.size() > CACHE_LIMIT) {
-            PARTS.clear();
-        }
-        for (int i = 0; i < parts.size(); i++) {
-            BlockStateModelPart part = parts.get(i);
-            BlockStateModelPart[] turned = PARTS.computeIfAbsent(part, p -> new BlockStateModelPart[6]);
-            BlockStateModelPart t = turned[down.ordinal()];
-            if (t == null) {
-                t = new TurnedPart(part, down);
-                turned[down.ordinal()] = t;
-            }
-            parts.set(i, t);
-        }
+    /** The model drawn turned so its "down" is {@code down}. */
+    public static BakedModel turn(BakedModel model, Direction down) {
+        return model instanceof TurnedModel ? model : new TurnedModel(model, down);
     }
 
+    /** A quad turned around the block's center. Turned quads are made once and kept. */
     static BakedQuad turnQuad(BakedQuad quad, Direction down) {
-        return new BakedQuad(turnPoint(quad.position0(), down), turnPoint(quad.position1(), down),
-                turnPoint(quad.position2(), down), turnPoint(quad.position3(), down),
-                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
-                PlanetBlockUp.turn(down, quad.direction()), quad.materialInfo(),
-                BakedNormals.UNSPECIFIED, quad.bakedColors());
+        if (QUADS.size() > CACHE_LIMIT) {
+            QUADS.clear();
+        }
+        BakedQuad[] turned = QUADS.computeIfAbsent(quad, q -> new BakedQuad[6]);
+        BakedQuad t = turned[down.ordinal()];
+        if (t == null) {
+            int[] vertices = quad.getVertices().clone();
+            for (int i = 0; i < 4; i++) {
+                int at = i * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
+                float[] p = PlanetFluids.turn(down, Float.intBitsToFloat(vertices[at]) - 0.5F,
+                        Float.intBitsToFloat(vertices[at + 1]) - 0.5F, Float.intBitsToFloat(vertices[at + 2]) - 0.5F);
+                vertices[at] = Float.floatToRawIntBits(p[0] + 0.5F);
+                vertices[at + 1] = Float.floatToRawIntBits(p[1] + 0.5F);
+                vertices[at + 2] = Float.floatToRawIntBits(p[2] + 0.5F);
+                int n = i * IQuadTransformer.STRIDE + IQuadTransformer.NORMAL;
+                int packed = vertices[n];
+                if ((packed & 0x00FFFFFF) != 0) {
+                    float[] normal = PlanetFluids.turn(down, (byte) (packed & 0xFF) / 127.0F,
+                            (byte) ((packed >> 8) & 0xFF) / 127.0F, (byte) ((packed >> 16) & 0xFF) / 127.0F);
+                    vertices[n] = ((byte) (normal[0] * 127.0F) & 0xFF) | (((byte) (normal[1] * 127.0F) & 0xFF) << 8)
+                            | (((byte) (normal[2] * 127.0F) & 0xFF) << 16) | (packed & 0xFF000000);
+                }
+            }
+            t = new BakedQuad(vertices, quad.getTintIndex(), PlanetBlockUp.turn(down, quad.getDirection()), quad.getSprite(),
+                    quad.isShade(), quad.hasAmbientOcclusion());
+            turned[down.ordinal()] = t;
+        }
+        return t;
     }
 
-    private static Vector3f turnPoint(org.joml.Vector3fc p, Direction down) {
-        float[] t = PlanetFluids.turn(down, p.x() - 0.5F, p.y() - 0.5F, p.z() - 0.5F);
-        return new Vector3f(t[0] + 0.5F, t[1] + 0.5F, t[2] + 0.5F);
+    private static final Map<BakedQuad, BakedQuad[]> QUADS = new ConcurrentHashMap<>();
+
+    private static List<BakedQuad> turnList(List<BakedQuad> quads, Direction down) {
+        if (quads.isEmpty()) {
+            return quads;
+        }
+        List<BakedQuad> out = new ArrayList<>(quads.size());
+        for (BakedQuad quad : quads) {
+            out.add(turnQuad(quad, down));
+        }
+        return out;
     }
 
-    /** One part of a model, turned. */
-    private static final class TurnedPart implements BlockStateModelPart {
-        private final BlockStateModelPart part;
-        private final Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
-        private final List<BakedQuad> unculled;
+    /**
+     * A model, turned. The quads hidden by a side of the world are the upright model's quads
+     * for the side that turned into it, so hidden faces are still skipped.
+     */
+    private static final class TurnedModel extends BakedModelWrapper<BakedModel> {
+        private final Direction down;
 
-        TurnedPart(BlockStateModelPart part, Direction down) {
-            this.part = part;
-            for (Direction world : Direction.values()) {
-                Direction upright = PlanetBlockUp.unturn(down, world);
-                culled.put(world, turnList(part.getQuads(upright), down));
-            }
-            this.unculled = turnList(part.getQuads(null), down);
-        }
-
-        private static List<BakedQuad> turnList(List<BakedQuad> quads, Direction down) {
-            List<BakedQuad> out = new ArrayList<>(quads.size());
-            for (BakedQuad quad : quads) {
-                out.add(turnQuad(quad, down));
-            }
-            return List.copyOf(out);
+        TurnedModel(BakedModel model, Direction down) {
+            super(model);
+            this.down = down;
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable Direction direction) {
-            return direction == null ? unculled : culled.get(direction);
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return turnList(originalModel.getQuads(state, side == null ? null : PlanetBlockUp.unturn(down, side), rand), down);
         }
 
         @Override
-        @Deprecated
-        public boolean useAmbientOcclusion() {
-            return part.useAmbientOcclusion();
-        }
-
-        @Override
-        public TriState ambientOcclusion() {
-            return part.ambientOcclusion();
-        }
-
-        @Override
-        public net.minecraft.client.resources.model.sprite.Material.Baked particleMaterial() {
-            return part.particleMaterial();
-        }
-
-        @Override
-        public int materialFlags() {
-            return part.materialFlags();
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
+                @Nullable RenderType renderType) {
+            return turnList(originalModel.getQuads(state, side == null ? null : PlanetBlockUp.unturn(down, side), rand, data,
+                    renderType), down);
         }
     }
 }

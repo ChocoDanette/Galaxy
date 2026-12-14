@@ -21,7 +21,7 @@ public final class TiltedPlacement {
     /** All six directions, nearest to where the player looks first. */
     public static Direction[] byLook(Vec3 view) {
         Direction[] all = Direction.values().clone();
-        Arrays.sort(all, Comparator.comparingDouble((Direction d) -> -view.dot(d.getUnitVec3())));
+        Arrays.sort(all, Comparator.comparingDouble((Direction d) -> -view.dot(Vec3.atLowerCornerOf(d.getNormal()))));
         return all;
     }
 
@@ -38,7 +38,7 @@ public final class TiltedPlacement {
             if (d.getAxis() == localUpAxis.getAxis()) {
                 continue;
             }
-            double dot = view.dot(d.getUnitVec3());
+            double dot = view.dot(Vec3.atLowerCornerOf(d.getNormal()));
             if (dot > bestDot) {
                 bestDot = dot;
                 best = d;

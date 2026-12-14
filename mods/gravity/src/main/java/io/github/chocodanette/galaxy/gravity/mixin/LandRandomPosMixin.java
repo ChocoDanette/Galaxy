@@ -34,10 +34,10 @@ public abstract class LandRandomPosMixin {
         MobPlanetAI.replaceRandomPos(mob, flat, up, towards.subtract(mob.position()), cir);
     }
 
-    @Inject(method = "getPosAway(Lnet/minecraft/world/entity/PathfinderMob;DDILnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+    @Inject(method = "getPosAway(Lnet/minecraft/world/entity/PathfinderMob;IILnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
             at = @At("HEAD"), cancellable = true)
-    private static void galaxy$away(PathfinderMob mob, double minFlat, double maxFlat, int up, Vec3 avoid,
+    private static void galaxy$away(PathfinderMob mob, int maxFlat, int up, Vec3 avoid,
             CallbackInfoReturnable<@Nullable Vec3> cir) {
-        MobPlanetAI.replaceRandomPos(mob, (int) Math.ceil(maxFlat), up, mob.position().subtract(avoid), cir);
+        MobPlanetAI.replaceRandomPos(mob, maxFlat, up, mob.position().subtract(avoid), cir);
     }
 }

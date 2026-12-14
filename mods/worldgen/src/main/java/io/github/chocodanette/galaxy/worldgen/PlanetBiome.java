@@ -1,7 +1,7 @@
 package io.github.chocodanette.galaxy.worldgen;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 
@@ -39,8 +39,8 @@ public record PlanetBiome(ResourceKey<Biome> key, PlanetKind kind, int traits) {
 
     /** The biome's id without the "minecraft:" part, as players type it. */
     public String name() {
-        Identifier id = key.identifier();
-        return id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) ? id.getPath() : id.toString();
+        ResourceLocation id = key.location();
+        return id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) ? id.getPath() : id.toString();
     }
 
     @Override
@@ -49,7 +49,7 @@ public record PlanetBiome(ResourceKey<Biome> key, PlanetKind kind, int traits) {
     }
 
     static ResourceKey<Biome> vanilla(String name) {
-        return ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(name));
     }
 
     /** A vanilla biome as {@link BiomeCatalog} knows it, for tests and the planets' fixed choices. */

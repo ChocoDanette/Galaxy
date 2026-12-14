@@ -1,3 +1,6 @@
+# Minecraft 1.21.1 (FML 4) still needs the loader named here.
+modLoader="javafml"
+loaderVersion="[4,)"
 license="${mod_license}"
 issueTrackerURL="https://github.com/ChocoDanette/Galaxy/issues"
 

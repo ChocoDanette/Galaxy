@@ -6,9 +6,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ambient.Bat;
@@ -25,14 +24,13 @@ import io.github.chocodanette.galaxy.gravity.PlanetSpawning;
 @Mixin(Bat.class)
 public abstract class SpawnRulesBatMixin {
     @Inject(method = "checkBatSpawnRules", at = @At("HEAD"), cancellable = true)
-    private static void galaxy$planetCave(EntityType<? extends Bat> type, LevelAccessor level, EntitySpawnReason reason,
+    private static void galaxy$planetCave(EntityType<? extends Bat> type, LevelAccessor level, MobSpawnType reason,
             BlockPos pos, RandomSource random, CallbackInfoReturnable<Boolean> cir) {
         if (PlanetSpawning.worldOf(level) == null) {
             return;
         }
         if (level.getBrightness(LightLayer.SKY, pos) >= 15 || random.nextBoolean()
-                || level.getMaxLocalRawBrightness(pos) > random.nextInt(4)
-                || !level.getBlockState(PlanetSpawning.below(level, pos)).is(BlockTags.BATS_SPAWNABLE_ON)) {
+                || level.getMaxLocalRawBrightness(pos) > random.nextInt(4)) {
             cir.setReturnValue(false);
             return;
         }

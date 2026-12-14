@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,17 +59,17 @@ public abstract class TurnedAttachMixin {
     }
 
     @WrapMethod(method = "updateShape")
-    private BlockState galaxy$turnedUpdate(LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour,
-            BlockPos neighbourPos, BlockState neighbourState, RandomSource random, Operation<BlockState> original) {
+    private BlockState galaxy$turnedUpdate(Direction directionToNeighbour, BlockState neighbourState, LevelAccessor level, BlockPos pos,
+            BlockPos neighbourPos, Operation<BlockState> original) {
         Object running = TurnedAttach.pause();
         try {
             Direction down = galaxy$down(level, pos);
             if (down == Direction.DOWN) {
-                return original.call(level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+                return original.call(directionToNeighbour, neighbourState, level, pos, neighbourPos);
             }
             TurnedView view = new TurnedView(level, pos, down);
-            return asState().updateShape(view, ticks, pos, PlanetBlockUp.unturn(down, directionToNeighbour),
-                    view.local(neighbourPos), neighbourState, random);
+            return asState().updateShape(PlanetBlockUp.unturn(down, directionToNeighbour), neighbourState, view.asAccessor(),
+                    pos, view.local(neighbourPos));
         } finally {
             TurnedAttach.leave(running);
         }
@@ -81,11 +81,11 @@ public abstract class TurnedAttachMixin {
      */
     @WrapMethod(method = "handleNeighborChanged")
     private void galaxy$ownNeighborChange(net.minecraft.world.level.Level level, BlockPos pos,
-            net.minecraft.world.level.block.Block block, net.minecraft.world.level.redstone.@org.jspecify.annotations.Nullable Orientation orientation,
+            net.minecraft.world.level.block.Block block, BlockPos fromPos,
             boolean movedByPiston, Operation<Void> original) {
         Object running = TurnedAttach.pause();
         try {
-            original.call(level, pos, block, orientation, movedByPiston);
+            original.call(level, pos, block, fromPos, movedByPiston);
         } finally {
             TurnedAttach.leave(running);
         }
