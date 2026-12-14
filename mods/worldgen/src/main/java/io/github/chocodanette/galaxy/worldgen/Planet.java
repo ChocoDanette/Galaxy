@@ -668,6 +668,11 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
                         || upAt(x + dx, columnTop + 1, z + dz) != Direction.UP) {
                     return null;
                 }
+                // Not under the planet's own lakes or sea: the pool keeps the space above it
+                // open, which cut a dry shaft through the water there.
+                if (liquidAt(x + dx, columnTop + 1, z + dz)) {
+                    return null;
+                }
                 // Solid ground under and around the pool (no cave right under it to drain into).
                 for (int y = level - 2; y <= level; y++) {
                     if (materialAt(x + dx, y, z + dz) == null) {

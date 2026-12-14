@@ -5,6 +5,14 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.9.4
+
+### Fixed
+- **Dry holes in lakes** ("ponds" with water walls): a planet's small pond was sometimes
+  placed on ground that already lay under the planet's own lakes, and the space kept open
+  above the pond cut a dry shaft through the lake water. Ponds now only go on dry ground.
+  Planets already generated keep their holes; new ones don't get them.
+
 ## 0.9.3
 
 ### Fixed

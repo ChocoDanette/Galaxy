@@ -162,6 +162,14 @@ class RealmsTest {
                 }
                 assertEquals(PlanetKind.LAND, p.kind());
                 assertEquals(!lake.water(), p.biome().is(PlanetBiome.DRY), "lava lakes only on dry planets: " + p.biome());
+                // Never sunk under the planet's own lakes or sea (it would cut a dry shaft through them).
+                for (int x = lake.x() - lake.radius(); x <= lake.x() + lake.radius(); x++) {
+                    for (int z = lake.z() - lake.radius(); z <= lake.z() + lake.radius(); z++) {
+                        for (int y = lake.level() + 1; y <= lake.level() + 24; y++) {
+                            assertTrue(!lake.covers(x, z) || !p.liquidAt(x, y, z), "pond under water at " + x + " " + y + " " + z);
+                        }
+                    }
+                }
                 // The pool holds: every lava block has lava or ground beside and under it.
                 for (int x = lake.x() - 4; x <= lake.x() + 4; x++) {
                     for (int z = lake.z() - 4; z <= lake.z() + 4; z++) {
