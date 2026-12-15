@@ -32,7 +32,11 @@ import io.github.chocodanette.galaxy.gravity.TurnedAttach;
 /*@Mixin({DoorBlock.class, DoublePlantBlock.class, BedBlock.class, BambooStalkBlock.class, BambooSaplingBlock.class,
 *///?}
         CactusBlock.class, SugarCaneBlock.class, net.minecraft.world.item.DoubleHighBlockItem.class,
+        //? if <26.2 {
+        /*net.minecraft.world.level.block.PointedDripstoneBlock.class})
+        *///?} else {
         net.minecraft.world.level.block.PointedDripstoneBlock.class, net.minecraft.world.level.block.SulfurSpikeBlock.class})
+        //?}
 public abstract class TurnedNeighborsMixin {
     @WrapOperation(method = "*", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;above()Lnet/minecraft/core/BlockPos;"))
     private BlockPos galaxy$above(BlockPos pos, Operation<BlockPos> original) {

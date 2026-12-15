@@ -110,7 +110,11 @@ public abstract class ParticleMixin implements ParticleFrame {
         Vec3 wanted = new Vec3(w.x, w.y, w.z);
         Vec3 moved = wanted;
         if (hasPhysics && wanted.lengthSqr() > 0 && wanted.lengthSqr() < GALAXY$MAX_STEP_SQR) {
+            //? if <26.2 {
+            /*moved = Entity.collideBoundingBox(null, wanted, getBoundingBox(), level, List.of());
+            *///?} else {
             moved = Entity.collideBoundingBox(CollisionContext.positionContext(y), wanted, getBoundingBox(), level, List.of());
+            //?}
         }
         if (moved.lengthSqr() > 0) {
             setBoundingBox(getBoundingBox().move(moved));

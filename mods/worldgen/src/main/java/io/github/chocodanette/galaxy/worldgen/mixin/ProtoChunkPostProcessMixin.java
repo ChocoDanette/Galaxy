@@ -17,7 +17,11 @@ import io.github.chocodanette.galaxy.worldgen.TurnedGenLevel;
  */
 @Mixin(ProtoChunk.class)
 public abstract class ProtoChunkPostProcessMixin {
+    //? if >=26.2 {
     @Inject(method = "markPosForPostProcessing", at = @At("HEAD"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "markPosForPostprocessing", at = @At("HEAD"), cancellable = true)
+    *///?}
     private void galaxy$turnPostProcess(BlockPos pos, CallbackInfo ci) {
         if (TurnedGenLevel.markTurnedPostProcess(pos)) {
             ci.cancel();

@@ -356,9 +356,13 @@ public final class PlanetGround {
             case NotCondition not -> !test(not.target(), c);
             case BiomeCondition biome -> biome.biomes().contains(c.biome);
             case StoneDepthCondition stone -> {
-            //?} else {
+            //?} else if >=26.2 {
             /*case SurfaceRules.NotConditionSource not -> !test(not.target(), c);
             case SurfaceRules.BiomeConditionSource biome -> biome.biomes().contains(c.biome);
+            case SurfaceRules.StoneDepthCheck stone -> {
+            *///?} else {
+            /*case SurfaceRules.NotConditionSource not -> !test(not.target(), c);
+            case SurfaceRules.BiomeConditionSource biome -> c.biome.unwrapKey().map(biome.biomeNameTest::test).orElse(false);
             case SurfaceRules.StoneDepthCheck stone -> {
             *///?}
                 int depth = stone.surfaceType() == CaveSurface.CEILING ? c.below : c.above;
@@ -383,9 +387,12 @@ public final class PlanetGround {
             //? if >=26.3 {
             case NoiseThresholdCondition noise -> {
                 double value = noise(noise.noise()).get(c.a, noise.is3d() ? c.y : 0.0, c.b);
-            //?} else {
+            //?} else if >=26.2 {
             /*case SurfaceRules.NoiseThresholdConditionSource noise -> {
                 double value = noise(noise.noise()).getValue(c.a, noise.is3d() ? c.y : 0.0, c.b);
+            *///?} else {
+            /*case SurfaceRules.NoiseThresholdConditionSource noise -> {
+                double value = noise(noise.noise()).getValue(c.a, 0.0, c.b);
             *///?}
                 yield value >= noise.minThreshold() && value <= noise.maxThreshold();
             }
@@ -475,15 +482,28 @@ public final class PlanetGround {
         for (int i = 0; i < bands.length; i++) {
             i += random.nextInt(5) + 1;
             if (i < bands.length) {
+                //? if >=26.2 {
                 bands[i] = Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+                //?} else {
+                /*bands[i] = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
+                *///?}
             }
         }
+        //? if >=26.2 {
         addBands(random, bands, 1, Blocks.DYED_TERRACOTTA.yellow().defaultBlockState());
         addBands(random, bands, 2, Blocks.DYED_TERRACOTTA.brown().defaultBlockState());
         addBands(random, bands, 1, Blocks.DYED_TERRACOTTA.red().defaultBlockState());
         int whiteCount = random.nextIntBetweenInclusive(9, 15);
         BlockState white = Blocks.DYED_TERRACOTTA.white().defaultBlockState();
         BlockState lightGray = Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+        //?} else {
+        /*addBands(random, bands, 1, Blocks.YELLOW_TERRACOTTA.defaultBlockState());
+        addBands(random, bands, 2, Blocks.BROWN_TERRACOTTA.defaultBlockState());
+        addBands(random, bands, 1, Blocks.RED_TERRACOTTA.defaultBlockState());
+        int whiteCount = random.nextIntBetweenInclusive(9, 15);
+        BlockState white = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+        BlockState lightGray = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
+        *///?}
         int placed = 0;
         for (int start = 0; placed < whiteCount && start < bands.length; start += random.nextInt(16) + 4) {
             bands[start] = white;

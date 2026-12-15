@@ -37,7 +37,11 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 /*@Mixin(ScreenEffectRenderer.class)
 *///?}
 public abstract class LevelExtractorMixin {
+    //? if >=26.2 {
     @Inject(method = "getViewBlockingStateAndPos", at = @At("HEAD"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "getOverlayBlock", at = @At("HEAD"), cancellable = true)
+    *///?}
     //? if >=26.3 {
     private static void galaxy$tiltedViewBlocking(LocalPlayer player, Frustum frustum,
     //?} else {
