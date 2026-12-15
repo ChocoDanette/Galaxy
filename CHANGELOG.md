@@ -5,6 +5,13 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.11.1
+
+### Fixed
+- **No more hop when walking off a block** on a planet's side or underside. There, stepping
+  off a block can move you up in the world, and the server took that for a jump and sent you
+  a jump of its own. It now judges jumps along your own up.
+
 ## 0.11.0
 
 ### Added
