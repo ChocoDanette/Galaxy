@@ -11,7 +11,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -46,17 +45,6 @@ public abstract class FirePortalMixin {
         Object running = TurnedAttach.enter(reader, down);
         try {
             return original.call(level, pos);
-        } finally {
-            TurnedAttach.leave(running);
-        }
-    }
-
-    @WrapMethod(method = "animateTick")
-    private void galaxy$turnedAnimate(BlockState state, Level level, BlockPos pos, RandomSource random, Operation<Void> original) {
-        Direction down = PlanetBlockUp.canTurn(state) ? PlanetBlockUp.downFor(level, pos, state) : Direction.DOWN;
-        Object running = TurnedAttach.enter(level, down);
-        try {
-            original.call(state, level, pos, random);
         } finally {
             TurnedAttach.leave(running);
         }

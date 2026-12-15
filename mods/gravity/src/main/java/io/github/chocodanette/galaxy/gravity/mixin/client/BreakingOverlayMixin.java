@@ -17,8 +17,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
+import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModel;
 import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 
 /**
@@ -35,18 +35,12 @@ public abstract class BreakingOverlayMixin {
     private void galaxy$turnedCracks(BlockStateModel model, BlockAndTintGetter level, BlockPos zero, BlockState state,
             RandomSource random, List<BlockStateModelPart> parts, Operation<Void> original,
             @Local(ordinal = 0) BlockPos pos) {
-        original.call(model, level, zero, state, random, parts);
+        // Drawn at position zero: the upright model, turned here from the block's real place.
+        original.call(TurnedBlockModel.unwrap(model), level, zero, state, random, parts);
         Direction down = TurnedBlockModels.downFor(pos, state);
         if (down != Direction.DOWN && !parts.isEmpty()) {
             TurnedBlockModels.turnAll(parts, down);
         }
-    }
-
-    /** A cracked plant is nudged like the plant (see ModelBlockRendererMixin). */
-    @WrapOperation(method = "submitBlockDestroyAnimation", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$turnedCrackNudge(BlockState state, BlockPos pos, Operation<Vec3> original) {
-        return TurnedBlockModels.turnOffset(state, pos, original.call(state, pos));
     }
     //?} else {
     /*// Minecraft 26.1 draws the model later, from the model alone: wrap it in a TurnedCrackModel
@@ -59,7 +53,7 @@ public abstract class BreakingOverlayMixin {
         Direction down = TurnedBlockModels.downFor(breaking.blockPos(), breaking.blockState());
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
         if (down != Direction.DOWN && level != null) {
-            model = new io.github.chocodanette.galaxy.gravity.client.TurnedCrackModel(model, level,
+            model = new io.github.chocodanette.galaxy.gravity.client.TurnedCrackModel(TurnedBlockModel.unwrap(model), level,
                     breaking.blockPos(), breaking.blockState(), down);
         }
         original.call(collector, poseStack, model, seed, progress);
