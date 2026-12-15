@@ -16,6 +16,9 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 public final class GalaxyGravityClient {
     public GalaxyGravityClient(ModContainer container, net.neoforged.bus.api.IEventBus modBus) {
         modBus.addListener(PlanetCoordinates::register);
+        //? if >=26.4 {
+        /*modBus.addListener(PlanetCoordinates::addToProfile);
+        *///?}
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         GravityFrames.KEEPS_LOOK = entity -> entity == Minecraft.getInstance().player
                 && GravityConfig.STEADY_CAMERA.getAsBoolean();

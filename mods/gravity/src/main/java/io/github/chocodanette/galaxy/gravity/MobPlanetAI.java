@@ -96,7 +96,7 @@ public final class MobPlanetAI {
     /** Most cells the search may look at for this mob, from its follow range like vanilla. */
     public static int maxVisited(Mob mob) {
         double range = mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
-        return Mth.clamp(Mth.floor(range * 16.0), 200, 2000);
+        return Math.clamp(Mth.floor(range * 16.0), 200, 2000);
     }
 
     /** Finds a path on the mob's face, or null. */

@@ -23,7 +23,9 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
+//? if <26.4 {
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
+//?}
 //? if >=26.3 {
 import net.minecraft.world.level.levelgen.material.condition.AbovePreliminarySurfaceCondition;
 import net.minecraft.world.level.levelgen.material.condition.BiomeCondition;
@@ -98,7 +100,11 @@ public final class PlanetGround {
     final int top;
     final int bottom;
     /** The vanilla world's height, for rules that count from its bottom or top. */
+    //? if >=26.4 {
+    /*final VerticalAnchor.Context heights;
+    *///?} else {
     final WorldGenerationContext heights;
+    //?}
     //? if >=26.3 {
     private final Map<ResourceKey<NormalNoise>, Noise> noises = new ConcurrentHashMap<>();
     //?} else {
@@ -112,7 +118,16 @@ public final class PlanetGround {
         //?} else {
         /*this.rule = settings.surfaceRule();
         *///?}
+        //? if >=26.4 {
+        /*// Minecraft 26.4 dropped the settings' default block: these are the values 26.3 had.
+        this.defaultBlock = switch (realm) {
+            case NETHER -> net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState();
+            case END -> net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState();
+            default -> net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        };
+        *///?} else {
         this.defaultBlock = settings.defaultBlock();
+        //?}
         this.random = random;
         this.seaLevel = settings.seaLevel();
         this.surfaceNoise = random.getOrCreateNoise(net.minecraft.world.level.levelgen.Noises.SURFACE);
@@ -121,7 +136,11 @@ public final class PlanetGround {
         this.bands = makeBands(random.getOrCreateRandomFactory(id("clay_bands")).at(0, 0, 0));
         int minY = settings.noiseSettings().minY();
         int height = settings.noiseSettings().height();
+        //? if >=26.4 {
+        /*this.heights = new VerticalAnchor.Context(minY, height, seaLevel);
+        *///?} else {
         this.heights = new VirtualHeights(generator, minY, height, seaLevel);
+        //?}
         // The overworld's surface is at about y 64 and deepslate starts at y 0; the Nether is
         // 128 high, with its lava sea at y 32 (kept below a planet's surface).
         switch (realm) {
@@ -153,7 +172,9 @@ public final class PlanetGround {
             case END -> NoiseGeneratorSettings.END;
         };
         NoiseGeneratorSettings vanilla = settings.getOrThrow(key).value();
-        //? if >=26.3 {
+        //? if >=26.4 {
+        /*return new PlanetGround(vanilla, RandomState.createForTesting(noiseGetter, seed, vanilla), generator, realm);
+        *///?} else if >=26.3 {
         return new PlanetGround(vanilla, RandomState.create(noiseGetter, seed, vanilla), generator, realm);
         //?} else {
         /*return new PlanetGround(vanilla, RandomState.create(vanilla, noiseGetter, seed), generator, realm);
@@ -328,11 +349,7 @@ public final class PlanetGround {
             case SurfaceRules.Bandlands bands -> band(c);
             *///?}
             default -> {
-                //? if >=26.3 {
-                // Big ore veins (copper, iron) and rule types from other mods: skipped.
-                //?} else {
-                /*// Rule types from other mods: skipped.
-                *///?}
+                // Rule types from other mods (and, since 26.3, big ore veins of copper and iron): skipped.
                 if (unknown.add(rule.getClass())) {
                     //? if >=26.3 {
                     LOGGER.debug("Planet ground skips material rule {}", rule.getClass().getName());
@@ -529,6 +546,7 @@ public final class PlanetGround {
         }
     }
 
+    //? if <26.4 {
     /** The vanilla dimension's height, so rules that count from its bottom or top still work. */
     private static final class VirtualHeights extends WorldGenerationContext {
         private final int minY;
@@ -561,4 +579,5 @@ public final class PlanetGround {
 
 //?}
     }
+    //?}
 }

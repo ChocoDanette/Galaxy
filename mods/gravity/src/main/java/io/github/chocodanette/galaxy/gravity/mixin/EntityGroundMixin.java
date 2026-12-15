@@ -86,6 +86,22 @@ public abstract class EntityGroundMixin {
      * Falls count along the entity's own down, so dropping onto a planet's side hurts like
      * dropping onto its top. Vanilla is told the move along down as if it were world y.
      */
+    //? if >=26.4 {
+    /*@WrapOperation(method = "applyEffectsFromBlocks(Ljava/util/List;Z)V", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;updateFallDistanceAndCheckFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
+    private void galaxy$fallAlongDown(Entity self, double ya, boolean onGround,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, Operation<Void> original,
+            java.util.List<?> movements, boolean accumulate) {
+        // Minecraft 26.4: the fall is counted from this tick's moves, after block effects.
+        Direction down = galaxy$down();
+        if (down != null) {
+            Vec3 d = down.getUnitVec3();
+            ya = 0.0;
+            for (Object part : movements) {
+                EntityMovementAccess move = (EntityMovementAccess) part;
+                ya -= move.galaxy$to().subtract(move.galaxy$from()).dot(d);
+            }
+    *///?} else {
     @WrapOperation(method = "move", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
     private void galaxy$fallAlongDown(Entity self, double ya, boolean onGround,
@@ -93,11 +109,22 @@ public abstract class EntityGroundMixin {
         Direction down = galaxy$down();
         if (down != null) {
             ya = -position().subtract(galaxy$fallStart).dot(down.getUnitVec3());
+    //?}
         }
         galaxy$checkFall(self, ya, onGround, state, pos, original);
     }
 
     /** Same for players on the server, which get their moves from the player's game. */
+    //? if >=26.4 {
+    /*@WrapOperation(method = "updateFallDistanceAndCheckFallDamageForClientControlledEntity", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;updateFallDistanceAndCheckFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
+    private void galaxy$playerFallAlongDown(Entity self, double ya, boolean onGround,
+            net.minecraft.world.level.block.state.BlockState state, BlockPos pos, Operation<Void> original, Vec3 movement,
+            boolean onGroundArg) {
+        Direction down = galaxy$down();
+        if (down != null) {
+            ya = -movement.dot(down.getUnitVec3());
+    *///?} else {
     @WrapOperation(method = "doCheckFallDamage", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"))
     private void galaxy$playerFallAlongDown(Entity self, double ya, boolean onGround,
@@ -106,6 +133,7 @@ public abstract class EntityGroundMixin {
         Direction down = galaxy$down();
         if (down != null) {
             ya = -new Vec3(xa, yaArg, za).dot(down.getUnitVec3());
+    //?}
         }
         galaxy$checkFall(self, ya, onGround, state, pos, original);
     }
@@ -191,8 +219,13 @@ public abstract class EntityGroundMixin {
      * way. Before block effects (magma, soul sand...), a tilted player whose box touches solid
      * ground right along their down counts as standing on it, whatever the game said.
      */
+    //? if >=26.4 {
+    /*@Inject(method = "applyEffectsFromBlocks(Ljava/util/List;Z)V", at = @At("HEAD"))
+    private void galaxy$playerGroundOnServer(java.util.List<?> movements, boolean accumulateFallDistance, CallbackInfo ci) {
+    *///?} else {
     @Inject(method = "applyEffectsFromBlocks(Ljava/util/List;)V", at = @At("HEAD"))
     private void galaxy$playerGroundOnServer(java.util.List<?> movements, CallbackInfo ci) {
+    //?}
         Entity self = galaxy$self();
         if (!(self instanceof net.minecraft.world.entity.player.Player) || self.level().isClientSide()
                 || self.onGround()) {

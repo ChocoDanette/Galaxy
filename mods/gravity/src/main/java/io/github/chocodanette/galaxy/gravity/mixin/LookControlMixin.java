@@ -7,13 +7,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//? if <26.4 {
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+//? if >=26.4 {
+/*import net.minecraft.world.entity.ai.control.StandardLookControl;
+*///?} else {
 import net.minecraft.world.entity.ai.control.LookControl;
+//?}
 import net.minecraft.world.phys.Vec3;
 
 import io.github.chocodanette.galaxy.gravity.GravityFrame;
@@ -23,7 +29,12 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
  * Mobs turn their heads toward what they look at in their own frame, and look at a tilted
  * entity's real eyes (vanilla assumes eyes sit straight above the feet along world Y).
  */
+//? if >=26.4 {
+/*// Minecraft 26.4: LookControl became an interface; the vanilla class is StandardLookControl.
+@Mixin(StandardLookControl.class)
+*///?} else {
 @Mixin(LookControl.class)
+//?}
 public abstract class LookControlMixin {
     @Shadow
     @Final
@@ -36,6 +47,24 @@ public abstract class LookControlMixin {
     protected double wantedZ;
 
     @Shadow
+    //? if >=26.4 {
+    /*public abstract void setLookAt(double x, double y, double z);
+
+    @Shadow
+    public abstract void setLookAt(double x, double y, double z, float yMaxRotSpeed, float xMaxRotAngle);
+
+    // The Entity versions are interface defaults now, so these override them here.
+    public void setLookAt(Entity target) {
+        Vec3 eyes = GravityFrames.tilted(target) != null ? target.getEyePosition()
+                : new Vec3(target.getX(), target.getEyeY(), target.getZ());
+        setLookAt(eyes.x, eyes.y, eyes.z);
+    }
+
+    public void setLookAt(Entity target, float yMaxRotSpeed, float xMaxRotAngle) {
+        Vec3 eyes = GravityFrames.tilted(target) != null ? target.getEyePosition()
+                : new Vec3(target.getX(), target.getEyeY(), target.getZ());
+        setLookAt(eyes.x, eyes.y, eyes.z, yMaxRotSpeed, xMaxRotAngle);
+    *///?} else {
     public abstract void setLookAt(double x, double y, double z, float yMaxRotSpeed, float xMaxRotAngle);
 
     @Inject(method = "setLookAt(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
@@ -54,6 +83,7 @@ public abstract class LookControlMixin {
             setLookAt(eyes.x, eyes.y, eyes.z, yMaxRotSpeed, xMaxRotAngle);
             ci.cancel();
         }
+    //?}
     }
 
     @Inject(method = "getYRotD", at = @At("HEAD"), cancellable = true)

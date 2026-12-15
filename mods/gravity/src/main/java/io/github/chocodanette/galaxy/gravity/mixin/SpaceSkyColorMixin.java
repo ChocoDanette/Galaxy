@@ -13,7 +13,9 @@ import net.minecraft.world.level.Level;
 //? if >=26.3 {
 import net.minecraft.world.level.LevelAccessor;
 //?}
+//? if <26.4 {
 import net.minecraft.world.level.biome.BiomeManager;
+//?}
 
 import io.github.chocodanette.galaxy.gravity.Space;
 
@@ -50,7 +52,11 @@ public abstract class SpaceSkyColorMixin {
 
     @Inject(method = "addBiomeLayerForAttribute", at = @At("HEAD"), cancellable = true)
     private static void galaxy$keepSpaceSky(EnvironmentAttributeSystem.Builder builder, EnvironmentAttribute<?> attribute,
+            //? if >=26.4 {
+            /*net.minecraft.world.level.biome.BiomeResolver biomes, CallbackInfo ci) {
+            *///?} else {
             BiomeManager biomeManager, CallbackInfo ci) {
+            //?}
         if (galaxy$buildingSpace.get()
                 && (attribute == EnvironmentAttributes.SKY_COLOR || attribute == EnvironmentAttributes.FOG_COLOR)) {
             ci.cancel();

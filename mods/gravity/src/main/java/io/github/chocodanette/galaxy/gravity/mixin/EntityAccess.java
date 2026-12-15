@@ -11,5 +11,9 @@ import net.minecraft.world.level.block.state.BlockState;
 @Mixin(Entity.class)
 public interface EntityAccess {
     @Invoker("checkFallDamage")
+    //? if >=26.4 {
+    /*void galaxy$checkFallDamage(boolean onGround, BlockState state, BlockPos pos);
+    *///?} else {
     void galaxy$checkFallDamage(double ya, boolean onGround, BlockState state, BlockPos pos);
+    //?}
 }

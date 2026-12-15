@@ -28,7 +28,9 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+//? if <26.4 {
 import net.minecraft.world.level.biome.BiomeManager;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -399,6 +401,15 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public Holder<Biome> getBiome(int x, int y, int z) {
+        return biome;
+    }
+
+    @Override
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return biome;
+    *///?} else {
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         return getBiome(new BlockPos(QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ)));
     }
@@ -411,6 +422,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     @Override
     public BiomeManager getBiomeManager() {
         return region.getBiomeManager();
+    //?}
     }
 
     // ---------------------------------------------------------------- chunks
