@@ -97,6 +97,40 @@ public abstract class ServerGamePacketListenerImplMixin {
         original.call(self);
     }
 
+    /**
+     * The server guesses that a player jumped when they leave the ground while moving up in
+     * the world (y grows), and then does the jump itself. On a planet's underside or side,
+     * stepping off a block can move you up in the world, so the server jumped for you and sent
+     * that jump to your game: a hop every time you walked off a block. There, the guess uses
+     * the player's own up, and the jump stays on the server (your game already did yours).
+     */
+    //? if >=26.3 {
+    @WrapOperation(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;jumpFromGround()V"))
+    private void galaxy$jumpAlongUp(ServerPlayer self, Operation<Void> original, double x, double y, double z,
+            float yRot, float xRot, boolean onGround, boolean horizontalCollision) {
+    //?} else {
+    /*@WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;jumpFromGround()V"))
+    private void galaxy$jumpAlongUp(ServerPlayer self, Operation<Void> original, ServerboundMovePlayerPacket packet) {
+        double x = packet.getX(self.getX());
+        double y = packet.getY(self.getY());
+        double z = packet.getZ(self.getZ());
+    *///?}
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame == null) {
+            original.call(self);
+            return;
+        }
+        Vec3 up = GravityFrames.boxAxis(frame).getUnitVec3();
+        if (new Vec3(x, y, z).subtract(self.position()).dot(up) <= 0.0) {
+            return;
+        }
+        boolean marked = self.needsSync;
+        original.call(self);
+        self.needsSync = marked;
+    }
+
     /** Counts the times the server sent the player back (for /galaxy debug ground). */
     //? if >=26.3 {
     @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE",
