@@ -1,8 +1,8 @@
 # Gravity Isles for Minecraft 1.21.1
 
 This branch (`1.21.1`) is the Minecraft 1.21.1 edition of Gravity Isles: the same mods as
-`main` (Minecraft 26.x), ported to Minecraft 1.21.1, NeoForge 21.1.268 and Java 21. It started
-from 0.10.2 and has the same features. One jar cannot work on two Minecraft versions, so this
+`main` (Minecraft 26.x), ported to Minecraft 1.21.1, NeoForge 21.1.268 and Java 21. It has the same version
+number and the same features as `main`. One jar cannot work on two Minecraft versions, so this
 edition lives on its own branch. Pull requests for it target the `1.21.1` branch.
 
 ```
@@ -20,7 +20,8 @@ creates that release if it doesn't exist yet.
 
 Changes are not shared with `main` on their own: a fix made there must be brought here too
 (cherry-pick when the code is the same, port by hand when it isn't) for 1.21.1 players to get
-it. Give this edition the same `mod_version` as the `main` version whose features it matches.
+it. Every branch uses one version number: give this edition the same `mod_version` as `main`,
+and bump both together.
 `CHANGELOG.md` has one `## <version>` section per version; lines only about this edition end
 with "(1.21.1 only)".
 
