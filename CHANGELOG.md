@@ -18,6 +18,9 @@ came as three separate jars of the same version.
 - **Minecraft 26.2**: Gravity Isles now also comes for Minecraft 26.2 (NeoForge 26.2.0.95 or
   newer), as `gravity_isles-0.11.0-mc26.2.jar`, with the same features as the 26.3 jar. Use
   the jar that matches your Minecraft version, on both the server and the client.
+- **Minecraft 26.1**: also for Minecraft 26.1.2 (NeoForge 26.1.2.130 or newer), as
+  `gravity_isles-0.11.0-mc26.1.2.jar`, with the same features as the 26.3 jar. (26.1 and 26.1.1
+  are not supported: NeoForge has almost no builds for them.)
 
 ## 0.10.1
 

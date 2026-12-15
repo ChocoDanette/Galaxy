@@ -33,10 +33,33 @@ public abstract class PlanetPushMixin {
     @Unique
     private static final double GALAXY$CLIMB_OUT = 0.3;
 
+    //? if >=26.2 {
     @Inject(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"),
             cancellable = true)
     private void galaxy$knockbackOnPlanet(double power, double xd, double zd, DamageSource source, float damage,
             boolean comesFromEffect, CallbackInfo ci) {
+    //?} else {
+    /*// Minecraft 26.1's knockback(DDD) is not told the damage source: the blind push from
+    // burning, cactus and the like is caught where hurtServer calls it instead.
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "hurtServer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
+    private void galaxy$noBlindPushOnPlanet(LivingEntity self, double power, double xd, double zd,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) DamageSource source) {
+        if (GravityFrames.tilted(self) != null && source.getEntity() == null && source.getDirectEntity() == null
+                && source.getSourcePosition() == null) {
+            if (self instanceof net.minecraft.server.level.ServerPlayer player) {
+                player.setDeltaMovement(player.getKnownMovement());
+            }
+            return;
+        }
+        original.call(self, power, xd, zd);
+    }
+
+    @Inject(method = "knockback(DDD)V", at = @At("HEAD"), cancellable = true)
+    private void galaxy$knockbackOnPlanet(double power, double xd, double zd, CallbackInfo ci) {
+        DamageSource source = null;
+    *///?}
         LivingEntity self = (LivingEntity) (Object) this;
         GravityFrame frame = GravityFrames.tilted(self);
         if (frame == null) {
