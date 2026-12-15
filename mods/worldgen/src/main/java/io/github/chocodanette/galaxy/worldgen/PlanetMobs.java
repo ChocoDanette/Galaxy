@@ -5,7 +5,9 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+//? if >=26.3 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
+//?}
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
@@ -46,9 +48,13 @@ final class PlanetMobs {
      * list, vanilla's plus whatever other mods add to it.
      */
     static WeightedList<MobSpawnSettings.SpawnerData> mobsFor(Holder<Biome> biome, MobCategory category) {
+        //? if >=26.3 {
         return biome.value().getModifiedEnvironmentAttributes()
                 .applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY)
                 .getMobsToSpawn(category);
+        //?} else {
+        /*return biome.value().getMobSettings().getMobs(category);
+        *///?}
     }
 
     /** The planet whose ground (or the air just around it) holds this block, or null in open space. */
@@ -104,7 +110,11 @@ final class PlanetMobs {
 
     private static void spawnHerd(WorldGenRegion region, Planet planet, MobSpawnSettings.SpawnerData data,
             BlockPos start, RandomSource random) {
+        //? if >=26.3 {
         int count = data.count().sample(random);
+        //?} else {
+        /*int count = data.minCount() + random.nextInt(1 + data.maxCount() - data.minCount());
+        *///?}
         SpawnGroupData group = null;
         Direction down = downAt(planet, start);
         for (int i = 0; i < count; i++) {

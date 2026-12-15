@@ -10,7 +10,9 @@ import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
+//? if >=26.3 {
 import net.minecraft.world.level.LevelAccessor;
+//?}
 //? if <26.4 {
 import net.minecraft.world.level.biome.BiomeManager;
 //?}
@@ -27,13 +29,24 @@ public abstract class SpaceSkyColorMixin {
     @Unique
     private static final ThreadLocal<Boolean> galaxy$buildingSpace = ThreadLocal.withInitial(() -> false);
 
+    //? if >=26.3 {
     @Inject(method = "addStaticLayers", at = @At("HEAD"))
     private static void galaxy$startLayers(EnvironmentAttributeSystem.Builder builder, LevelAccessor level, CallbackInfo ci) {
         galaxy$buildingSpace.set(level instanceof Level real && Space.isSpace(real));
+    //?} else {
+    /*@Inject(method = "addDefaultLayers", at = @At("HEAD"))
+    private static void galaxy$startLayers(EnvironmentAttributeSystem.Builder builder, Level level, CallbackInfo ci) {
+        galaxy$buildingSpace.set(Space.isSpace(level));
+    *///?}
     }
 
+    //? if >=26.3 {
     @Inject(method = "addStaticLayers", at = @At("RETURN"))
     private static void galaxy$endLayers(EnvironmentAttributeSystem.Builder builder, LevelAccessor level, CallbackInfo ci) {
+    //?} else {
+    /*@Inject(method = "addDefaultLayers", at = @At("RETURN"))
+    private static void galaxy$endLayers(EnvironmentAttributeSystem.Builder builder, Level level, CallbackInfo ci) {
+    *///?}
         galaxy$buildingSpace.set(false);
     }
 

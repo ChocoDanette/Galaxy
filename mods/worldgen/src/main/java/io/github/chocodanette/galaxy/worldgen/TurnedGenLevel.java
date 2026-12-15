@@ -155,7 +155,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
      * since vanilla warns about (or refuses) reads further out. Further blocks look like air.
      */
     private boolean readable(BlockPos real) {
-        return inTerritory(real) && !region.isOutsideBuildHeight(real) && region.isWithinWriteZone(real);
+        return inTerritory(real) && !region.isOutsideBuildHeight(real) && withinWriteZone(real);
     }
 
     /** A state as seen in the view, turned into the real world (null if it can't face that way). */
@@ -250,7 +250,11 @@ public final class TurnedGenLevel implements WorldGenLevel {
         if (view.writable(real)) {
             view.writingReal = true;
             try {
+                //? if >=26.2 {
                 view.region.getChunk(real).markPosForPostProcessing(real);
+                //?} else {
+                /*view.region.getChunk(real).markPosForPostprocessing(real);
+                *///?}
             } finally {
                 view.writingReal = false;
             }
@@ -295,7 +299,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     }
 
     private boolean writable(BlockPos real) {
-        if (!inTerritory(real) || !region.isWithinWriteZone(real) || region.isOutsideBuildHeight(real)) {
+        if (!inTerritory(real) || !withinWriteZone(real) || region.isOutsideBuildHeight(real)) {
             return false;
         }
         if (clearing != null && Math.abs(real.getX() - clearing.getX()) <= Planet.LANDING_CLEARING
@@ -436,7 +440,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
     @Override
     public @Nullable ChunkAccess getChunk(int chunkX, int chunkZ, ChunkStatus targetStatus, boolean loadOrGenerate) {
         BlockPos real = realChunkCenter(chunkX, chunkZ);
-        if (!region.isWithinWriteZone(real)) {
+        if (!withinWriteZone(real)) {
             real = new BlockPos(region.getCenter().getMiddleBlockX(), real.getY(), region.getCenter().getMiddleBlockZ());
         }
         return region.getChunk(SectionPos.blockToSectionCoord(real.getX()), SectionPos.blockToSectionCoord(real.getZ()));
@@ -444,7 +448,7 @@ public final class TurnedGenLevel implements WorldGenLevel {
 
     @Override
     public boolean hasChunk(int chunkX, int chunkZ) {
-        return region.isWithinWriteZone(realChunkCenter(chunkX, chunkZ));
+        return withinWriteZone(realChunkCenter(chunkX, chunkZ));
     }
 
     @Override
@@ -656,5 +660,18 @@ public final class TurnedGenLevel implements WorldGenLevel {
     @Override
     public EnvironmentAttributeReader environmentAttributes() {
         return region.environmentAttributes();
+    }
+
+    /** May the region write here (without logging)? */
+    private boolean withinWriteZone(BlockPos pos) {
+        //? if >=26.2 {
+        return region.isWithinWriteZone(pos);
+        //?} else {
+        /*// Minecraft 26.1 has no WorldGenRegion.isWithinWriteZone: the same test by hand.
+        net.minecraft.world.level.ChunkPos center = region.getCenter();
+        int radius = region.generatingStep.blockStateWriteRadius();
+        return Math.abs(center.x() - net.minecraft.core.SectionPos.blockToSectionCoord(pos.getX())) <= radius
+                && Math.abs(center.z() - net.minecraft.core.SectionPos.blockToSectionCoord(pos.getZ())) <= radius;
+        *///?}
     }
 }

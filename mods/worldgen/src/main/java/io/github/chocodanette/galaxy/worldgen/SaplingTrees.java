@@ -80,7 +80,13 @@ final class SaplingTrees {
     }
 
     private static boolean free(BlockState state) {
+        //? if >=26.3 {
         return state.isAir() || state.canBeReplaced() || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.LEAVES);
+        //?} else if >=26.2 {
+        /*return state.isAir() || state.canBeReplaced() || state.is(net.minecraft.tags.BlockItemTags.SAPLINGS.block()) || state.is(BlockTags.LEAVES);
+        *///?} else {
+        /*return state.isAir() || state.canBeReplaced() || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.LEAVES);
+        *///?}
     }
 
     private static Block block(String namespace, String path, Block fallback) {

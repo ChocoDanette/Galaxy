@@ -20,7 +20,12 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+//? if >=26.3 {
 import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+//?} else {
+/*import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.ScatteredOreFeature;
+*///?}
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.GeodeFeature;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
@@ -206,7 +211,11 @@ final class PlanetOres {
             }
             List<BlockPos> next = new ArrayList<>();
             for (BlockPos spot : spots) {
+                //? if >=26.3 {
                 modifier.modify(context, random, spot, next::add);
+                //?} else {
+                /*modifier.getPositions(context, random, spot).forEach(next::add);
+                *///?}
             }
             spots = next;
         }
@@ -226,9 +235,17 @@ final class PlanetOres {
                 for (Holder<PlacedFeature> holder : steps.get(step)) {
                     PlacedFeature feature = holder.value();
                     int i = index++;
+                    //? if >=26.3 {
                     Feature inner = feature.feature().value();
+                    //?} else {
+                    /*Feature<?> inner = feature.feature().value().feature();
+                    *///?}
                     boolean geode = inner instanceof GeodeFeature;
+                    //? if >=26.3 {
                     if (!(inner instanceof AbstractOreFeature) && !geode) {
+                    //?} else {
+                    /*if (!(inner instanceof OreFeature) && !(inner instanceof ScatteredOreFeature) && !geode) {
+                    *///?}
                         continue;
                     }
                     if (feature.placement().stream().allMatch(PlanetOres::plain)) {
@@ -277,10 +294,14 @@ final class PlanetOres {
             return ground.heights.getMinGenY();
         }
 
+//? if >=26.3 {
+
         @Override
         public int seaLevel() {
             return ground.heights.seaLevel();
         }
+
+//?}
     }
     //?}
 }

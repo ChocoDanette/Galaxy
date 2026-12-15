@@ -15,7 +15,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
+//? if >=26.3 {
 import net.minecraft.world.level.biome.BiomeResolver;
+//?}
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.phys.Vec3;
@@ -76,6 +78,7 @@ public final class PlanetBiomeSource extends BiomeSource {
     }
 
     @Override
+    //? if >=26.3 {
     //? if >=26.4 {
     /*public net.minecraft.world.level.biome.NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
     *///?} else {
@@ -90,6 +93,16 @@ public final class PlanetBiomeSource extends BiomeSource {
             int z = QuartPos.toBlock(quartZ) + 2;
             return biomeAt(GalaxyLayout.planetsTouching(known, x, z, x, z), quartX, quartY, quartZ);
         };
+    //?} else {
+    /*public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
+        Galaxy known = galaxy;
+        if (known == null) {
+            return space;
+        }
+        int x = QuartPos.toBlock(quartX) + 2;
+        int z = QuartPos.toBlock(quartZ) + 2;
+        return biomeAt(GalaxyLayout.planetsTouching(known, x, z, x, z), quartX, quartY, quartZ);
+    *///?}
     }
 
     /**

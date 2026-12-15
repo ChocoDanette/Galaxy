@@ -29,6 +29,7 @@ import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
  */
 @Mixin(LevelRenderer.class)
 public abstract class BreakingOverlayMixin {
+    //? if >=26.2 {
     @WrapOperation(method = "submitBlockDestroyAnimation", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;collectParts(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;Ljava/util/List;)V"))
     private void galaxy$turnedCracks(BlockStateModel model, BlockAndTintGetter level, BlockPos zero, BlockState state,
@@ -47,4 +48,21 @@ public abstract class BreakingOverlayMixin {
     private Vec3 galaxy$turnedCrackNudge(BlockState state, BlockPos pos, Operation<Vec3> original) {
         return TurnedBlockModels.turnOffset(state, pos, original.call(state, pos));
     }
+    //?} else {
+    /*// Minecraft 26.1 draws the model later, from the model alone: wrap it in a TurnedCrackModel
+    // that remembers the real block. (26.1 has no plant nudge on cracks.)
+    @WrapOperation(method = "submitBlockDestroyAnimation", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitBreakingBlockModel(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;JI)V"))
+    private void galaxy$turnedCracks(net.minecraft.client.renderer.SubmitNodeCollector collector,
+            com.mojang.blaze3d.vertex.PoseStack poseStack, BlockStateModel model, long seed, int progress,
+            Operation<Void> original, @Local net.minecraft.client.renderer.state.level.BlockBreakingRenderState breaking) {
+        Direction down = TurnedBlockModels.downFor(breaking.blockPos(), breaking.blockState());
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (down != Direction.DOWN && level != null) {
+            model = new io.github.chocodanette.galaxy.gravity.client.TurnedCrackModel(model, level,
+                    breaking.blockPos(), breaking.blockState(), down);
+        }
+        original.call(collector, poseStack, model, seed, progress);
+    }
+    *///?}
 }

@@ -51,7 +51,9 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+//? if >=26.3 {
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+//?}
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.phys.Vec3;
@@ -76,17 +78,33 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     private final Realm realm;
     private final PlanetBiomeSource biomes;
     private final HolderGetter<NoiseGeneratorSettings> noiseSettings;
+    //? if >=26.3 {
     private final HolderGetter<NormalNoise> noises;
+    //?} else {
+    /*private final HolderGetter<NormalNoise.NoiseParameters> noises;
+    *///?}
     private volatile @Nullable PlanetGround ground;
     private volatile long groundSeed;
+    //? if <26.3 {
+    /*// 26.2: the world seed, kept for getMobsAt (which gets no level there).
+    private volatile long worldSeed;
+    *///?}
 
     public PlanetChunkGenerator(Holder<Biome> biome, Realm realm, HolderGetter<Biome> biomeGetter,
+            //? if >=26.3 {
             HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise> noises) {
+            //?} else {
+            /*HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise.NoiseParameters> noises) {
+            *///?}
         this(new PlanetBiomeSource(biome, realm, biomeGetter), biome, realm, noiseSettings, noises);
     }
 
     private PlanetChunkGenerator(PlanetBiomeSource biomes, Holder<Biome> biome, Realm realm,
+            //? if >=26.3 {
             HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise> noises) {
+            //?} else {
+            /*HolderGetter<NoiseGeneratorSettings> noiseSettings, HolderGetter<NormalNoise.NoiseParameters> noises) {
+            *///?}
         super(biomes);
         this.biomes = biomes;
         this.biome = biome;
@@ -118,9 +136,14 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState,
             long legacyLevelSeed) {
-        biomes.setSeed(randomState.seed());
-        ground(randomState.seed());
+        biomes.setSeed(WorldSeed.of(randomState));
+        ground(WorldSeed.of(randomState));
+        //? if >=26.3 {
         return ChunkGeneratorStructureState.createForFlat(randomState, legacyLevelSeed, getOrigin(randomState), biomes,
+        //?} else {
+        /*worldSeed = WorldSeed.of(randomState);
+        return ChunkGeneratorStructureState.createForFlat(randomState, legacyLevelSeed, biomes,
+        *///?}
                 java.util.stream.Stream.empty());
     }
 
@@ -136,16 +159,19 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender,
             StructureManager structureManager, ChunkAccess chunk) {
     //?}
-        biomes.setSeed(randomState.seed());
+        biomes.setSeed(WorldSeed.of(randomState));
         ChunkPos pos = chunk.getPos();
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), pos.getMinBlockX(), pos.getMinBlockZ(),
                 pos.getMaxBlockX(), pos.getMaxBlockZ());
         //? if >=26.4 {
         /*chunk.fillNoiseBiomesFromNoise(containerFactory,
                 (quartX, quartY, quartZ) -> biomes.biomeAt(planets, quartX, quartY, quartZ));
-        *///?} else {
+        *///?} else if >=26.3 {
         chunk.fillBiomesFromNoise((quartX, quartY, quartZ) -> biomes.biomeAt(planets, quartX, quartY, quartZ));
-        //?}
+        //?} else {
+        /*chunk.fillBiomesFromNoise((quartX, quartY, quartZ, sampler) -> biomes.biomeAt(planets, quartX, quartY, quartZ),
+                randomState.sampler());
+        *///?}
         return CompletableFuture.completedFuture(chunk);
     }
 
@@ -155,7 +181,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     }
 
     private Galaxy galaxy(RandomState randomState) {
-        return new Galaxy(randomState.seed(), realm);
+        return new Galaxy(WorldSeed.of(randomState), realm);
     }
 
     private Galaxy galaxy(long worldSeed) {
@@ -172,7 +198,12 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         return CODEC;
     }
 
+    //? if <26.3 {
+    /*// 26.2: the ground is built in fillFromNoise (26.3: buildTerrain, which also took over
+    // the surface and carver steps; here those two do nothing).
+    *///?}
     @Override
+    //? if >=26.3 {
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState,
             //? if >=26.4 {
             /*StructureManager structureManager,
@@ -180,6 +211,19 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
             StructureManager structureManager, BiomeManager biomeManager,
             //?}
             @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
+    //?} else {
+    /*public void buildSurface(WorldGenRegion region, StructureManager structureManager, RandomState randomState, ChunkAccess chunk) {
+    }
+
+    @Override
+    public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager,
+            StructureManager structureManager, ChunkAccess chunk) {
+    }
+
+    @Override
+    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState,
+            StructureManager structureManager, ChunkAccess chunk) {
+    *///?}
         ChunkPos pos = chunk.getPos();
         int minX = pos.getMinBlockX();
         int minZ = pos.getMinBlockZ();
@@ -190,7 +234,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), minX, minZ, maxX, maxZ);
-        PlanetGround rules = ground(randomState.seed());
+        PlanetGround rules = ground(WorldSeed.of(randomState));
         PlanetGround.Column column = rules.column();
         Planet.Ground info = new Planet.Ground();
         for (Planet planet : planets) {
@@ -310,12 +354,20 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
      * other mods' mobs for that biome). Open space has none.
      */
     @Override
+    //? if >=26.3 {
     public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structureManager,
+    //?} else {
+    /*public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structureManager,
+    *///?}
             MobCategory category, BlockPos pos) {
+        //? if >=26.3 {
         if (!(level instanceof ServerLevel server)) {
             return WeightedList.of();
         }
         Planet planet = PlanetMobs.planetAt(new Galaxy(server.getSeed(), realm), pos);
+        //?} else {
+        /*Planet planet = PlanetMobs.planetAt(new Galaxy(worldSeed, realm), pos);
+        *///?}
         return planet == null ? WeightedList.of() : PlanetMobs.mobsFor(biomes.biomeOf(planet), category);
     }
 
@@ -361,7 +413,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         //?}
         Arrays.fill(column, Blocks.AIR.defaultBlockState());
         List<Planet> planets = GalaxyLayout.planetsTouching(galaxy(randomState), x, z, x, z);
-        PlanetGround rules = ground(randomState.seed());
+        PlanetGround rules = ground(WorldSeed.of(randomState));
         PlanetGround.Column rulesColumn = rules.column();
         Planet.Ground info = new Planet.Ground();
         for (Planet planet : planets) {
@@ -399,7 +451,11 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    //? if >=26.3 {
     public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+    //?} else {
+    /*public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos) {
+    *///?}
         Sector sector = Sector.at(galaxy(randomState), feetPos.getX(), feetPos.getZ());
         result.add("Galaxy sector: " + sector.x() + ", " + sector.z() + " (common: " + GalaxyCommands.describe(sector) + ")");
         //?}

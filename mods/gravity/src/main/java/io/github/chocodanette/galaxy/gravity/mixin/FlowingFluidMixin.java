@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+//? if >=26.3 {
 import net.minecraft.tags.BlockTags;
+//?}
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -419,7 +421,11 @@ public abstract class FlowingFluidMixin {
             float height = neighbor.getOwnHeight();
             float distance = 0.0F;
             if (height == 0.0F) {
+                //? if >=26.3 {
                 if (!level.getBlockState(cursor).is(BlockTags.BLOCKS_FLUID_FLOW)) {
+                //?} else {
+                /*if (!level.getBlockState(cursor).blocksMotion()) {
+                *///?}
                     FluidState under = level.getFluidState(cursor.relative(down));
                     if (under.isEmpty() || galaxy$same(under)) {
                         height = under.getOwnHeight();

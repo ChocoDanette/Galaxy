@@ -7,7 +7,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+//? if >=26.2 {
 import net.minecraft.world.entity.EntityTypes;
+//?} else {
+/*import net.minecraft.world.entity.EntityType;
+*///?}
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
@@ -216,7 +220,11 @@ public final class Shrines {
         BlockPos spawner = center.above();
         set(level, spawner, Blocks.SPAWNER.defaultBlockState());
         if (level.getBlockEntity(spawner) instanceof SpawnerBlockEntity spawnerEntity) {
+            //? if >=26.2 {
             spawnerEntity.setEntityId(EntityTypes.BLAZE, random);
+            //?} else {
+            /*spawnerEntity.setEntityId(EntityType.BLAZE, random);
+            *///?}
         }
         chest(level, center.offset(0, 1, -1), Direction.SOUTH, EMBER_LOOT, random);
     }
@@ -234,7 +242,11 @@ public final class Shrines {
         chest(level, center.above(), Direction.SOUTH, VOID_LOOT, random);
         // Shulkers guard the chest from two sides.
         for (int dx : new int[] {-HALF, HALF}) {
+            //? if >=26.2 {
             Shulker shulker = EntityTypes.SHULKER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+            //?} else {
+            /*Shulker shulker = EntityType.SHULKER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+            *///?}
             if (shulker != null) {
                 BlockPos at = center.offset(dx, 1, 0);
                 shulker.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
