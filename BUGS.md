@@ -16,8 +16,7 @@ When you report a bug, say:
 
 ## Open
 
-- Dark patches on grass in a trench next to tall grass (1.21.1 edition, seen by Lucas). Not
-  reproduced yet; looks like a mob shadow with no mob shown.
+- None reported right now.
 
 ## Known limits (not bugs yet, planned)
 
@@ -36,6 +35,7 @@ When you report a bug, say:
 | Bug | Fixed in |
 | --- | --- |
 | Small hop when walking off a block on a planet's side or underside | 0.11.1 (1.21.1: 0.10.2) |
+| Dark patches on grass on a planet's sides (1.21.1 only, smooth lighting) | 0.11.1 |
 | Dry holes with water walls in planet lakes | 0.9.4 |
 | Single-player crash (StackOverflowError) when bamboo was first drawn | 0.9.3 |
 | Cooking pot screen showed no flame on a planet's side (pot did heat) | 0.9.2 |

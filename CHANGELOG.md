@@ -19,6 +19,9 @@ came as three separate jars of the same version.
 - **No more hop when walking off a block** on a planet's side or underside. There, stepping
   off a block can move you up in the world, and the server took that for a jump and sent you
   a jump of its own. It now judges jumps along your own up.
+- **Dark patches on grass on a planet's sides** (1.21.1 only): with smooth lighting, some cells
+  next to a step were shaded with the wrong corners, so they looked like dark squares. Turned
+  faces now get their corner shading in the right order. (1.21.1 only)
 
 ## 0.11.0
 
