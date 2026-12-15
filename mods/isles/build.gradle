@@ -1,10 +1,12 @@
+apply from: rootProject.file('gradle/mod.gradle')
+
 // The one jar players install. It has almost no code of its own: it carries the
 // jars of Core, Gravity and Galaxy Generation inside it (NeoForge "jar in jar"),
-// and NeoForge loads them from there. Shared setup lives in the root build.gradle.
+// and NeoForge loads them from there. Shared setup lives in gradle/mod.gradle.
 dependencies {
-    jarJar(project(':core'))
-    jarJar(project(':gravity'))
-    jarJar(project(':worldgen'))
+    jarJar(rootProject.project(":core:${stonecutter.current.project}"))
+    jarJar(rootProject.project(":gravity:${stonecutter.current.project}"))
+    jarJar(rootProject.project(":worldgen:${stonecutter.current.project}"))
 }
 
 neoForge {
@@ -13,4 +15,9 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+}
+
+// The jar players install says which Minecraft version it is for: gravity_isles-<version>-mc<minecraft>.jar
+tasks.named('jar') {
+    archiveClassifier = "mc${stonecutter.current.version}"
 }

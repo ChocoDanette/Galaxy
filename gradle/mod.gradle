@@ -1,0 +1,129 @@
+// Shared setup for every mod under mods/, applied once per Minecraft version from each
+// mods/<mod>/build.gradle. Each mod only declares its own id, name, version and dependencies
+// in its own build.gradle and gradle.properties. The Minecraft-specific values (NeoForge
+// version, Java version, ...) come from versions/<minecraft version>.properties.
+
+// This project is one mod (the parent project, mods/<mod>) for one Minecraft version.
+def minecraft = stonecutter.current.version
+def versionProps = new Properties()
+rootProject.file("versions/${minecraft}.properties").withInputStream { versionProps.load(it) }
+versionProps.each { key, value -> project.ext.set(key, value) }
+
+apply plugin: 'java-library'
+apply plugin: 'idea'
+apply plugin: 'net.neoforged.moddev'
+
+
+version = project.mod_version
+// Every mod's per-version project is named after the Minecraft version ("26.3"), so the group
+// carries the mod's name to keep :core:26.3 and :gravity:26.3 apart in Gradle's dependency graph.
+group = "${project.mod_group_id}.${project.parent.name}"
+
+base {
+    archivesName = project.mod_id
+}
+
+// Mods target the Java version Mojang ships to players for this Minecraft version.
+java.toolchain.languageVersion = JavaLanguageVersion.of(project.java_version as int)
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude('**/*.bbmodel')
+    exclude('src/generated/**/.cache')
+}
+
+// A file in mods/<mod>/versions/<minecraft>/src/main/resources replaces the shared file with the
+// same path for that Minecraft version (that folder comes first in the source set, first one wins).
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Minecraft is set up (with the access transformer) after Stonecutter wrote this version's sources.
+tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+    dependsOn tasks.matching { it.name == 'stonecutterGenerate' }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+repositories {
+    mavenCentral()
+}
+
+test {
+    useJUnitPlatform()
+}
+
+neoForge {
+    version = project.neo_version
+
+    // The mod's access transformer: this Minecraft version's own file if it has one
+    // (mods/<mod>/versions/<minecraft>/src/main/resources), else the shared one. Set by hand
+    // because versions other than the active one compile from Stonecutter's generated copy.
+    def versionAt = file('src/main/resources/META-INF/accesstransformer.cfg')
+    def sharedAt = project.parent.file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (versionAt.exists()) {
+        accessTransformers.from(versionAt)
+    } else if (sharedAt.exists()) {
+        accessTransformers.from(sharedAt)
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+}
+
+// Fills in the ${...} placeholders in src/main/templates (neoforge.mods.toml).
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
+            minecraft_version      : project.minecraft_version,
+            minecraft_version_range: project.minecraft_version_range,
+            neo_version            : project.neo_version,
+            mod_id                 : project.mod_id,
+            mod_name               : project.mod_name,
+            mod_license            : project.mod_license,
+            mod_version            : project.mod_version,
+            mod_authors            : project.mod_authors,
+            mod_description        : project.mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from project.parent.file('src/main/templates')
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

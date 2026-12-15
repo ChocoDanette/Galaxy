@@ -1,4 +1,6 @@
-// Shared setup lives in the root build.gradle.
+// Built once per Minecraft version (see VERSIONS.md). Shared setup lives in gradle/mod.gradle.
+apply from: rootProject.file('gradle/mod.gradle')
+
 neoForge {
     mods {
         "${mod_id}" {
