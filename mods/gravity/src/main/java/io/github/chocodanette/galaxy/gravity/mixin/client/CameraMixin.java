@@ -118,8 +118,8 @@ public abstract class CameraMixin {
         double margin = Math.min(0.1, Math.min(box.getXsize(), Math.min(box.getYsize(), box.getZsize())) * 0.25);
         box = box.deflate(margin);
         return new Vec3(
-                Mth.clamp(eyes.x, box.minX, box.maxX),
-                Mth.clamp(eyes.y, box.minY, box.maxY),
-                Mth.clamp(eyes.z, box.minZ, box.maxZ));
+                Math.clamp(eyes.x, box.minX, box.maxX),
+                Math.clamp(eyes.y, box.minY, box.maxY),
+                Math.clamp(eyes.z, box.minZ, box.maxZ));
     }
 }

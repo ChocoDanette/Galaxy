@@ -10,6 +10,7 @@
     "BlockPosTurnMixin",
     "BlockShapeMixin",
     "ChorusTurnMixin",
+    "EntityMovementAccess",
     "CropBlockMixin",
     "CubeMobJumpMixin",
     "DefaultRandomPosMixin",

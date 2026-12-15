@@ -14,7 +14,9 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+//? if <26.4 {
 import net.minecraft.world.level.biome.BiomeManager;
+//?}
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -116,6 +118,15 @@ public final class TurnedView implements LevelReader {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public Holder<Biome> getBiome(int x, int y, int z) {
+        return level.getBiome(x, y, z);
+    }
+
+    @Override
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return level.getUncachedBiome(x, y, z);
+    *///?} else {
     public BiomeManager getBiomeManager() {
         return level.getBiomeManager();
     }
@@ -128,6 +139,7 @@ public final class TurnedView implements LevelReader {
     @Override
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         return level.getNoiseBiome(quartX, quartY, quartZ);
+    //?}
     }
 
     @Override

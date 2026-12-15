@@ -51,7 +51,9 @@ how data that differs between versions is handled (26.2's biome and dimension ty
 example). Each mod's `META-INF/accesstransformer.cfg` works the same way: the shared one is
 used unless the version has its own.
 
-Supported now: 26.1.2 (NeoForge 26.1.2.130+), 26.2 (NeoForge 26.2.0.95+) and 26.3.
+Supported now: 26.1.2 (NeoForge 26.1.2.130+), 26.2 (NeoForge 26.2.0.95+), 26.3 and 26.4
+(NeoForge 26.4.0.31-beta+; NeoForge for 26.4 is still a beta, so mark that jar as beta).
+Version conditions for 26.4-only code use `>=26.4`.
 Version conditions for 26.1-only code use `<26.2` (and `>=26.2` for the newer code).
 
 ### Switching versions (in an IDE)

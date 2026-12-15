@@ -5,17 +5,31 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.components.debug.DebugGroups;
+*///?} else {
 import net.minecraft.client.gui.components.debug.DebugEntryPosition;
+//?}
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.debug.DebugScreenProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+//? if >=26.4 {
+/*import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.client.event.AppendDebugScreenProfilesEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+*///?} else {
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.client.event.RegisterDebugEntriesEvent;
+//?}
 
 import io.github.chocodanette.galaxy.gravity.ClientPlanets;
 import io.github.chocodanette.galaxy.gravity.GalaxyGravity;
@@ -30,10 +44,22 @@ import io.github.chocodanette.galaxy.gravity.GravityWorld;
  */
 public final class PlanetCoordinates implements DebugScreenEntry {
     public static final Identifier ID = Identifier.fromNamespaceAndPath(GalaxyGravity.MODID, "planet_coordinates");
+    //? if >=26.4 {
+    /*public static final ResourceKey<DebugScreenEntry> KEY = ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, ID);
+
+    // Minecraft 26.4: F3 lines are entries of a client registry.
+    public static void register(RegisterEvent event) {
+        event.register(ClientRegistries.DEBUG_SCREEN_ENTRY, ID, PlanetCoordinates::new);
+    }
+
+    public static void addToProfile(AppendDebugScreenProfilesEvent event) {
+        event.includeInProfile(KEY, DebugScreenProfile.DEFAULT, DebugScreenEntryStatus.IN_OVERLAY);
+    *///?} else {
 
     public static void register(RegisterDebugEntriesEvent event) {
         event.register(ID, new PlanetCoordinates());
         event.includeInProfile(ID, DebugScreenProfile.DEFAULT, DebugScreenEntryStatus.IN_OVERLAY);
+    //?}
     }
 
     @Override
@@ -43,7 +69,11 @@ public final class PlanetCoordinates implements DebugScreenEntry {
         if (entity == null) {
             return;
         }
+        //? if >=26.4 {
+        /*displayer.addToGroup(DebugGroups.POSITION, List.of(line(ClientPlanets.world(), entity)));
+        *///?} else {
         displayer.addToGroup(DebugEntryPosition.GROUP, List.of(line(ClientPlanets.world(), entity)));
+        //?}
     }
 
     static String line(GravityWorld world, Entity entity) {

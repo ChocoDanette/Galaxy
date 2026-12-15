@@ -44,7 +44,11 @@ public final class GalaxyCommands {
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("galaxy")
+                //? if >=26.4 {
+                /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+                *///?} else {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                //?}
                 .then(Commands.literal("go").executes(GalaxyCommands::go))
                 .then(Commands.literal("info").executes(GalaxyCommands::info))
                 .then(Commands.literal("light")
@@ -70,9 +74,17 @@ public final class GalaxyCommands {
                         .then(Commands.literal("water").executes(ctx -> find(ctx, "water")))
                         .then(Commands.literal("giant").executes(ctx -> find(ctx, "giant")))
                         .then(Commands.literal("biome")
+                                //? if >=26.4 {
+                                /*.then(Commands.argument("biome", net.minecraft.commands.arguments.StringArgument.greedyString())
+                                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, ctx, builder) ->
+                                                net.minecraft.commands.suggestions.SuggestionContext.suggest(biomeNames(
+                                                        ctx.getSource() instanceof net.minecraft.commands.CommandSourceStack source
+                                                                ? source.getLevel() : server.overworld()), builder)))
+                                *///?} else {
                                 .then(Commands.argument("biome", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                 biomeNames(ctx.getSource().getLevel()), builder))
+                                //?}
                                         .executes(ctx -> find(ctx, BIOME + com.mojang.brigadier.arguments.StringArgumentType
                                                 .getString(ctx, "biome")))))));
     }
