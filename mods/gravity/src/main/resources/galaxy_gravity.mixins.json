@@ -79,9 +79,11 @@
   "client": [
     "client.SpaceSkyColorMixin",
     "client.BlockEntityTurnMixin",
+    "client.BlockRenderDispatcherAccess",
     "client.BodyParticlesMixin",
     "client.CameraMixin",
     "client.ClientLevelMixin",
+    "client.FluidExtensionsMixin",
     "client.FluidRendererMixin",
     "client.FreeParticleMixin",
     "client.FrustumMixin",
@@ -94,6 +96,8 @@
     "client.OpenedBlockMixin",
     "client.OpenedBlockScreenMixin",
     "client.ParticleMixin",
+    "client.TurnedAnimateMixin",
+    "client.TurnedParticleSpotMixin",
     "client.VideoSettingsMixin"
   ],
   "injectors": {

@@ -155,7 +155,7 @@ public final class TurnedBlockModels {
 
     private static final Map<BakedQuad, BakedQuad[]> QUADS = new ConcurrentHashMap<>();
 
-    private static List<BakedQuad> turnList(List<BakedQuad> quads, Direction down) {
+    static List<BakedQuad> turnList(List<BakedQuad> quads, Direction down) {
         if (quads.isEmpty()) {
             return quads;
         }
