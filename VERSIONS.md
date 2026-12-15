@@ -45,7 +45,13 @@ commented out. Keep these blocks small: when a lot differs, put the version-spec
 own small class and switch only the line that uses it.
 
 Files that differ completely can also go in `mods/<mod>/versions/<minecraft>/src/...`: files
-there are added for that version only.
+there are added for that version only. A resource file there (JSON data, an access transformer)
+replaces the shared file with the same path for that version: JSON has no comments, so this is
+how data that differs between versions is handled (26.2's biome and dimension type files, for
+example). Each mod's `META-INF/accesstransformer.cfg` works the same way: the shared one is
+used unless the version has its own.
+
+Supported now: 26.2 (NeoForge 26.2.0.95+) and 26.3.
 
 ### Switching versions (in an IDE)
 

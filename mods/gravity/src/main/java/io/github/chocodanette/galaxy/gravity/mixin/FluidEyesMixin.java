@@ -21,7 +21,11 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 public abstract class FluidEyesMixin {
     @org.spongepowered.asm.mixin.Unique
     private static final String UPDATE =
+            //? if >=26.3 {
             "update(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;)Z";
+            //?} else {
+            /*"update(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;)V";
+            *///?}
 
     @WrapOperation(method = UPDATE, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getBlockX()I"))
     private int galaxy$eyeBlockX(Entity entity, Operation<Integer> original) {

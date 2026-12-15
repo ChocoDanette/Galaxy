@@ -8,7 +8,8 @@
     "EnderEyeItemMixin",
     "NetherPortalBlockMixin",
     "PortalForcerMixin",
-    "ProtoChunkPostProcessMixin"
+    "ProtoChunkPostProcessMixin",
+    "RandomStateSeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
