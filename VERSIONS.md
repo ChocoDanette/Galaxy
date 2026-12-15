@@ -70,6 +70,10 @@ the `vcsVersion` (task `Reset active project`) before committing.
 
 ## Releases
 
+**One version number for every branch** (Lucas, Dec 15): `main` and the `1.21.1` branch always
+use the same `mod_version`, and are bumped together. `CHANGELOG.md` is the same file on every
+branch.
+
 Every mod version has **one** GitHub release, tagged `v<version>`, holding the jar of every
 Minecraft version. `Actions > Release > Run workflow` on `main` adds the 26.x jars, the Release
 workflow of the `1.21.1` branch adds the 1.21.1 jar. Whichever runs first creates the release.
