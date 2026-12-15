@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -93,11 +94,63 @@ public final class TurnedBlockModels {
                             | (((byte) (normal[2] * 127.0F) & 0xFF) << 16) | (packed & 0xFF000000);
                 }
             }
-            t = new BakedQuad(vertices, quad.getTintIndex(), PlanetBlockUp.turn(down, quad.getDirection()), quad.getSprite(),
+            Direction face = PlanetBlockUp.turn(down, quad.getDirection());
+            vertices = inFaceOrder(vertices, face);
+            t = new BakedQuad(vertices, quad.getTintIndex(), face, quad.getSprite(),
                     quad.isShade(), quad.hasAmbientOcclusion());
             turned[down.ordinal()] = t;
         }
         return t;
+    }
+
+    /**
+     * Smooth lighting gives a quad's 4 corners their shading by vertex number: vertex 0 must sit
+     * on the corner that vanilla's face layout ({@link FaceInfo}) names first for that side.
+     * Turning moves the corners, so the vertices are shifted round (same winding) until they
+     * match again; otherwise a cell is shaded with its neighbors' corners (dark patches).
+     */
+    private static int[] inFaceOrder(int[] vertices, Direction face) {
+        float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        float[][] p = new float[4][3];
+        for (int i = 0; i < 4; i++) {
+            int at = i * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
+            for (int a = 0; a < 3; a++) {
+                p[i][a] = Float.intBitsToFloat(vertices[at + a]);
+                min[a] = Math.min(min[a], p[i][a]);
+                max[a] = Math.max(max[a], p[i][a]);
+            }
+        }
+        FaceInfo info = FaceInfo.fromFacing(face);
+        int best = 0;
+        int bestScore = -1;
+        for (int shift = 0; shift < 4; shift++) {
+            int score = 0;
+            for (int i = 0; i < 4; i++) {
+                FaceInfo.VertexInfo corner = info.getVertexInfo(i);
+                float[] v = p[(i + shift) & 3];
+                score += near(v[0], corner.xFace == FaceInfo.Constants.MAX_X ? max[0] : min[0]) ? 1 : 0;
+                score += near(v[1], corner.yFace == FaceInfo.Constants.MAX_Y ? max[1] : min[1]) ? 1 : 0;
+                score += near(v[2], corner.zFace == FaceInfo.Constants.MAX_Z ? max[2] : min[2]) ? 1 : 0;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = shift;
+            }
+        }
+        if (best == 0) {
+            return vertices;
+        }
+        int stride = IQuadTransformer.STRIDE;
+        int[] out = new int[vertices.length];
+        for (int i = 0; i < 4; i++) {
+            System.arraycopy(vertices, ((i + best) & 3) * stride, out, i * stride, stride);
+        }
+        return out;
+    }
+
+    private static boolean near(float a, float b) {
+        return Math.abs(a - b) < 1.0E-4F;
     }
 
     private static final Map<BakedQuad, BakedQuad[]> QUADS = new ConcurrentHashMap<>();
