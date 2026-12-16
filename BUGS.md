@@ -47,6 +47,8 @@ First tested together with Gravity Isles 0.7.7 on NeoForge 26.3.0.115:
 
 | Bug | Fixed in |
 | --- | --- |
+| Mobs (and other players) sometimes walked backward or sideways on a planet's side or underside | 0.11.3 |
+| Animals stuck inside the ground on a planet's underside or side | 0.11.3 |
 | Torch flames (and other block particles) out of place on a planet's side | 0.11.2 |
 | With another renderer (Sodium...), blocks and water on a planet's side faced world up | 0.11.2 |
 | Small hop when walking off a block on a planet's side or underside | 0.11.1 (1.21.1: 0.10.2) |
