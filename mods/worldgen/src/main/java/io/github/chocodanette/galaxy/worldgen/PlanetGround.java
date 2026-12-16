@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 //? if <26.4 {
@@ -95,6 +96,8 @@ public final class PlanetGround {
     private final NormalNoise bandOffsetNoise;
     *///?}
     private final BlockState[] bands;
+    private final PositionalRandomFactory surfaceDepthRandom;
+    private final ThreadLocal<SurfaceCache> surfaceCache = ThreadLocal.withInitial(SurfaceCache::new);
     private final int seaLevel;
     /** The virtual y of a planet's plain ground and of its center. */
     final int top;
@@ -134,6 +137,7 @@ public final class PlanetGround {
         this.surfaceSecondaryNoise = random.getOrCreateNoise(net.minecraft.world.level.levelgen.Noises.SURFACE_SECONDARY);
         this.bandOffsetNoise = random.getOrCreateNoise(net.minecraft.world.level.levelgen.Noises.CLAY_BANDS_OFFSET);
         this.bands = makeBands(random.getOrCreateRandomFactory(id("clay_bands")).at(0, 0, 0));
+        this.surfaceDepthRandom = random.getOrCreateRandomFactory(id("surface_depth"));
         int minY = settings.noiseSettings().minY();
         int height = settings.noiseSettings().height();
         //? if >=26.4 {
@@ -249,7 +253,28 @@ public final class PlanetGround {
         private int surfaceDepth;
         private double secondary = Double.NaN;
         private Holder<Biome> biome;
+        // Where this block's (a, b) values sit in the surface cache (see SurfaceCache).
+        private int cacheSlot;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    }
+
+    /**
+     * The surface depth and secondary noise only depend on a block's (a, b), and the blocks of
+     * a chunk share a few thousand of them (each face's columns, and the same rows again one
+     * layer deeper), so they are kept per thread instead of worked out for every block.
+     */
+    private static final class SurfaceCache {
+        private static final int SIZE = 1 << 14;
+        final long[] keys = new long[SIZE];
+        final boolean[] filled = new boolean[SIZE];
+        final int[] surfaceDepth = new int[SIZE];
+        final double[] secondary = new double[SIZE];
+
+        int slot(int a, int b) {
+            // a runs along a chunk (16 values) and b along a chunk or up a face (y), so this keeps
+            // every (a, b) of a chunk apart.
+            return (a & 15) << 10 | (b & 1023);
+        }
     }
 
     public Column column() {
@@ -295,13 +320,23 @@ public final class PlanetGround {
             c.below = 1;
         }
         c.water = planet.hasWater() ? virtualWater(planet, ground) : Integer.MIN_VALUE;
-        //? if >=26.3 {
-        c.surfaceDepth = (int) (surfaceNoise.get(c.a, 0.0, c.b) * 2.75 + 3.0
-        //?} else {
-        /*c.surfaceDepth = (int) (surfaceNoise.getValue(c.a, 0.0, c.b) * 2.75 + 3.0
-        *///?}
-                + random.getOrCreateRandomFactory(id("surface_depth")).at(c.a, 0, c.b).nextDouble() * 0.25);
-        c.secondary = Double.NaN;
+        SurfaceCache cache = surfaceCache.get();
+        long key = ((long) c.a << 32) ^ (c.b & 0xFFFFFFFFL);
+        int slot = cache.slot(c.a, c.b);
+        if (cache.keys[slot] != key || !cache.filled[slot]) {
+            cache.keys[slot] = key;
+            cache.filled[slot] = true;
+            //? if >=26.3 {
+            cache.surfaceDepth[slot] = (int) (surfaceNoise.get(c.a, 0.0, c.b) * 2.75 + 3.0
+            //?} else {
+            /*cache.surfaceDepth[slot] = (int) (surfaceNoise.getValue(c.a, 0.0, c.b) * 2.75 + 3.0
+            *///?}
+                    + surfaceDepthRandom.at(c.a, 0, c.b).nextDouble() * 0.25);
+            cache.secondary[slot] = Double.NaN;
+        }
+        c.cacheSlot = slot;
+        c.surfaceDepth = cache.surfaceDepth[slot];
+        c.secondary = cache.secondary[slot];
         BlockState state = apply(rule, c);
         if (state != null && (state.isAir() || !state.getFluidState().isEmpty())) {
             // Holes and puddles (frozen oceans, swamps) don't fit a planet's ground: use what
@@ -464,6 +499,7 @@ public final class PlanetGround {
             //?} else {
             /*c.secondary = surfaceSecondaryNoise.getValue(c.a, 0.0, c.b);
             *///?}
+            surfaceCache.get().secondary[c.cacheSlot] = c.secondary;
         }
         return c.secondary;
     }
