@@ -5,6 +5,22 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.11.3
+
+### Fixed
+- **Mobs (and other players) sometimes walked backward or sideways** on a planet's side or
+  underside. Each mob's "which way is up" turn is worked out separately by the server and by
+  each player's game, and a mob that crossed two edges (top, then a side, then the underside),
+  went round a corner, or turned over in a different way on each could end up turned 180 or
+  90 degrees differently on the two. The server picks where the mob walks in its turn and your
+  game draws it in its own, so it was drawn facing the wrong way. Now every turn settles to one
+  standard turn per side once it finishes, the same everywhere, and the mob keeps its facing.
+- **Animals stuck inside the ground** on a planet's underside or side. Animals made with a new
+  chunk joined the world one tick before that chunk's planets got their gravity (and a
+  player's game can see a mob before it hears of its planet). They then stood upright, and to
+  stand on the underside they had to turn over through another side, where their body had no
+  room, so they stayed upright inside the ground. A mob that appeared before its planet was
+  known is now stood on its side as soon as the planet is.
 ## 0.11.2
 
 ### Fixed

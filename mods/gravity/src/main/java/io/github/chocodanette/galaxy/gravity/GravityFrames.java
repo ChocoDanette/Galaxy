@@ -82,11 +82,11 @@ public final class GravityFrames {
         Vec3 down = pull.get().down();
         Direction axis = Direction.getNearest(-down.x, -down.y, -down.z);
         GravityFrame frame = entity.getData(FRAME);
+        frame.setPlaced(true);
         if (frame.isFree() || boxAxis(frame) == axis) {
             return;
         }
-        frame.snapTo(new org.joml.Quaternionf().rotationTo(0.0F, 1.0F, 0.0F,
-                axis.getStepX(), axis.getStepY(), axis.getStepZ()));
+        frame.snapTo(GravityFrame.standardTurn(axis));
         frame.setStepUp(axis);
         frame.setHoldCenter(pull.get().field().center());
         standUpNewBox(entity, axis);
@@ -203,6 +203,15 @@ public final class GravityFrames {
             entity.resetFallDistance();
             return;
         }
+        if (!frame.isPlaced() && !(entity instanceof net.minecraft.world.entity.player.Player)) {
+            // A mob can appear before its planet's gravity is known: animals made with a new
+            // chunk join the world before that chunk's planets are added (next tick), and a
+            // player's game can see a mob before the server sends it the planet. It then stands
+            // upright, and on a planet's underside or side it would have to turn over through
+            // another side, where its body has no room: it stayed stuck upright inside the
+            // ground. Stand it on its side now that the planet is known, as if it had just appeared.
+            standOnPlanet(entity);
+        }
         updateLaunch(entity, world, frame);
         Vec3 up = upFor(entity, world, frame);
         Direction axisBefore = boxAxis(frame);
@@ -244,7 +253,9 @@ public final class GravityFrames {
             }
         }
         frame.tickViewTilt();
-        float yawChange = frame.settleTwist();
+        // (Not while a view turn is still waiting for the end of the tick: it was worked out
+        // from the twisted frame. The next tick settles it.)
+        float yawChange = frame.pendingLookFrom() == null ? frame.settleTwist() : 0.0F;
         if (yawChange != 0.0F && io.github.chocodanette.galaxy.core.compat.Compat.isLocalInstanceAuthoritative(entity)) {
             turnYaw(entity, yawChange);
         }
