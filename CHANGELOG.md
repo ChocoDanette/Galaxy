@@ -5,6 +5,23 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
+## 0.11.4
+
+### Faster
+- **New worlds load faster.** Creating a singleplayer world took about 45% longer than
+  vanilla, almost all of it building planet chunks. Planets now come out exactly the same,
+  block for block, with much less work:
+  - the noise that shapes hills and caves reuses its values between neighbouring blocks
+    instead of working them out again for every block;
+  - the biome's ground rules work out each column's values once instead of once per block;
+  - grass, starblooms and glow lichen first roll their (rare) chance, and only then check
+    the ground around them;
+  - blocks go straight into the chunk, and its height map is worked out once at the end.
+
+  Measured on the same new world (Minecraft 26.3, 4-core machine; Minecraft 1.21.1 gets the same changes): the chunks around spawn
+  that you wait for went from about 7.5 to 4.7 seconds, and getting into a new singleplayer
+  world from about 15.8 to 11.9 seconds (vanilla: 11).
+
 ## 0.11.3
 
 ### Fixed
