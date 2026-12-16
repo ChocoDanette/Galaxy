@@ -19,13 +19,16 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 import io.github.chocodanette.galaxy.gravity.PlanetBlockUp;
+import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModel;
 import io.github.chocodanette.galaxy.gravity.client.TurnedBlockModels;
 
-/** Blocks that face their planet are drawn turned (see {@link TurnedBlockModels}). */
+/**
+ * Blocks that face their planet are drawn turned (see {@link TurnedBlockModel}), and vanilla's
+ * hidden-face check next to them.
+ */
 @Mixin(ModelBlockRenderer.class)
 public abstract class ModelBlockRendererMixin {
     @Shadow
@@ -33,26 +36,32 @@ public abstract class ModelBlockRendererMixin {
             VertexConsumer consumer, boolean checkSides, RandomSource random, long seed, int packedOverlay, ModelData modelData,
             RenderType renderType);
 
-    // 1.21.1: a block is one BakedModel; draw a turned copy of it instead.
+    /**
+     * The turn is in the block's model data ({@link TurnedBlockModel}), which renderers get from
+     * the model at the block's position. Vanilla code that draws a block with data it didn't ask
+     * the model for (a falling block, a block moved by a piston, breaking cracks) gets it here.
+     */
     @Inject(method = "tesselateBlock(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V",
             at = @At("HEAD"), cancellable = true)
     private void galaxy$turnedModel(BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos, PoseStack poseStack,
             VertexConsumer consumer, boolean checkSides, RandomSource random, long seed, int packedOverlay, ModelData modelData,
             RenderType renderType, CallbackInfo ci) {
-        Direction down = TurnedBlockModels.downFor(pos, state);
-        BakedModel turned = down == Direction.DOWN ? model : TurnedBlockModels.turn(model, down);
-        if (turned != model) {
-            ci.cancel();
-            tesselateBlock(level, turned, state, pos, poseStack, consumer, checkSides, random, seed, packedOverlay, modelData, renderType);
+        if (modelData.has(TurnedBlockModel.DOWN) || modelData.has(TurnedBlockModel.TURNED_OUTSIDE)) {
+            return;
         }
-    }
-
-    /** A turned plant's random nudge (flowers, grass) is turned with it, like its outline is. */
-    @WrapOperation(method = "tesselateBlock(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V",
-            at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;"))
-    private Vec3 galaxy$turnedOffset(BlockState state, BlockGetter level, BlockPos pos, Operation<Vec3> original) {
-        return TurnedBlockModels.turnOffset(state, pos, original.call(state, level, pos));
+        Direction down = TurnedBlockModels.downFor(pos, state);
+        if (down == Direction.DOWN) {
+            return;
+        }
+        ci.cancel();
+        if (model instanceof TurnedBlockModel) {
+            tesselateBlock(level, model, state, pos, poseStack, consumer, checkSides, random, seed, packedOverlay,
+                    TurnedBlockModel.turned(modelData, down), renderType);
+        } else {
+            // A model that isn't wrapped (another mod's own): draw a turned copy of it instead.
+            tesselateBlock(level, TurnedBlockModels.turn(model, down), state, pos, poseStack, consumer, checkSides, random, seed,
+                    packedOverlay, modelData.derive().with(TurnedBlockModel.TURNED_OUTSIDE, Boolean.TRUE).build(), renderType);
+        }
     }
 
     /**

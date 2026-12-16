@@ -27,13 +27,28 @@ When you report a bug, say:
   still start at world-up heights on a planet's side (arrows and thrown items are fixed).
 - Modded blocks that look at a neighbor with `relative(Direction.DOWN)` instead of `below()`
   still look along world down on a planet's side.
+- With a mod that replaces world drawing (Sodium...), hidden faces next to a turned block
+  can show a small gap or extra face: each renderer has its own hidden-face check.
 - A new nether portal is built on the top of the highest planet in its column, which can be a
   different planet from the one you'd expect.
+
+## Other mods
+
+First tested together with Gravity Isles 0.7.7 on NeoForge 26.3.0.115:
+
+| Mod | Result |
+| --- | --- |
+| Sodium 0.9.4 | From 0.11.2 turned blocks and liquids are drawn where every renderer sees them. Hidden faces next to turned blocks can show small gaps (see Known limits) |
+| Lithium 0.26.2 | Works: gravity, mobs, items and water behave the same |
+| Farmer's Delight (NeoForged) 1.3.4 | Loads fine; crops on planet sides not checked in game yet |
+| JEI 31.0.0.11 | Fails to load on NeoForge 26.3.0.115 and .119 by itself (a JEI vs NeoForge clash, not Gravity Isles); try a newer JEI |
 
 ## Fixed
 
 | Bug | Fixed in |
 | --- | --- |
+| Torch flames (and other block particles) out of place on a planet's side | 0.11.2 |
+| With another renderer (Sodium...), blocks and water on a planet's side faced world up | 0.11.2 |
 | Small hop when walking off a block on a planet's side or underside | 0.11.1 (1.21.1: 0.10.2) |
 | Dark patches on grass on a planet's sides (1.21.1 only, smooth lighting) | 0.11.1 |
 | Dry holes with water walls in planet lakes | 0.9.4 |
