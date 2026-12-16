@@ -397,11 +397,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * lichen. Lichen can hang on any side, so it fits planets where "down" changes.
      */
     public Direction lichenAt(int x, int y, int z) {
-        if (!caves || materialAt(x, y, z) != null || materialAt(x, y, z, false, null) == null) {
+        if (!caves) {
             return null;
         }
+        // The cheap dice roll first: most spots never get lichen, so they skip the ground checks.
         double roll = Hashing.unit(seed ^ 0x510E527FADE682D1L, x, y, z);
-        if (roll >= LICHEN_CHANCE) {
+        if (roll >= LICHEN_CHANCE || materialAt(x, y, z) != null || materialAt(x, y, z, false, null) == null) {
             return null;
         }
         Direction[] sides = Direction.values();
@@ -515,7 +516,12 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
      * away from it, on every side of the planet (and on the inside of hollow ones).
      */
     public PlantSpot plantAt(int x, int y, int z) {
-        if (!kind().hasInnerPlants() || !coversSky(x, y, z)) {
+        if (!kind().hasInnerPlants()) {
+            return null;
+        }
+        // The cheap dice roll first: most spots grow nothing, so they skip the ground checks.
+        double roll = Hashing.unit(seed ^ 0x6A09E667F3BCC909L, x, y, z);
+        if (roll >= PLANT_CHANCE || !coversSky(x, y, z)) {
             return null;
         }
         Direction up = upAt(x, y, z);
@@ -524,10 +530,6 @@ public record Planet(long seed, Vec3 center, double radius, GravityField.Shape s
             return null;
         }
         if (materialAt(x, y, z) != null || liquidAt(x, y, z)) {
-            return null;
-        }
-        double roll = Hashing.unit(seed ^ 0x6A09E667F3BCC909L, x, y, z);
-        if (roll >= PLANT_CHANCE) {
             return null;
         }
         return new PlantSpot(roll < PLANT_CHANCE * BLOOM_SHARE, up);

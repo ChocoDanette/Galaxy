@@ -195,12 +195,11 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                     for (int y = y0; y <= y1; y++) {
                         Material material = planet.materialAt(x, y, z, info);
                         if (material != null) {
-                            chunk.setBlockState(cursor.set(x, y, z),
-                                    blockOf(rules, column, planet, planetBiome, x, y, z, material, info), false);
+                            put(chunk, x, y, z, blockOf(rules, column, planet, planetBiome, x, y, z, material, info));
                             continue;
                         }
                         if (planet.liquidAt(x, y, z)) {
-                            chunk.setBlockState(cursor.set(x, y, z), planet.liquidBlock().defaultBlockState(), false);
+                            put(chunk, x, y, z, planet.liquidBlock().defaultBlockState());
                             continue;
                         }
                         Planet.PlantSpot plant = planet.plantAt(x, y, z);
@@ -215,14 +214,14 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                             if (under != null && blockOf(rules, column, planet, planetBiome, bx, by, bz, under, info)
                                     .is(BlockTags.DIRT)) {
                                 Block block = plant.bloom() ? Blocks.CORNFLOWER : Blocks.SHORT_GRASS;
-                                chunk.setBlockState(cursor.set(x, y, z), block.defaultBlockState(), false);
+                                put(chunk, x, y, z, block.defaultBlockState());
                             }
                             continue;
                         }
                         Direction lichen = planet.lichenAt(x, y, z);
                         if (lichen != null) {
-                            chunk.setBlockState(cursor.set(x, y, z), Blocks.GLOW_LICHEN.defaultBlockState()
-                                    .setValue(MultifaceBlock.getFaceProperty(lichen), true), false);
+                            put(chunk, x, y, z, Blocks.GLOW_LICHEN.defaultBlockState()
+                                    .setValue(MultifaceBlock.getFaceProperty(lichen), true));
                         }
                     }
                 }
@@ -241,10 +240,24 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
                 if (!here.isAir() && !here.canBeReplaced() && !(trunk && here.is(BlockTags.LEAVES))) {
                     continue;
                 }
-                chunk.setBlockState(cursor, treeState(tree), false);
+                put(chunk, tree.x(), tree.y(), tree.z(), treeState(tree));
             }
         }
+        // The blocks went straight into the chunk's sections (like vanilla's own terrain), so the
+        // two generation heightmaps are worked out once here instead of after every block.
+        // (A chunk that got no block keeps no heightmap, as before.)
+        if (java.util.Arrays.stream(chunk.getSections()).anyMatch(section -> !section.hasOnlyAir())) {
+            Heightmap.primeHeightmaps(chunk, java.util.EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+        }
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /**
+     * Puts a block into the chunk being built, straight into its section: nothing else touches
+     * the chunk at this step, and its heightmaps are worked out at the end of buildTerrain.
+     */
+    private static void put(ChunkAccess chunk, int x, int y, int z, BlockState state) {
+        chunk.getSection(chunk.getSectionIndex(y)).setBlockState(x & 15, y & 15, z & 15, state, false);
     }
 
     /** The block for one layer of a planet: its biome's ground, or one of our own few blocks. */
