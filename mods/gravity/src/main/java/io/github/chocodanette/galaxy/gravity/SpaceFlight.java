@@ -7,10 +7,12 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Free flight in space (creative and spectator flying in a space dimension, like the galaxy).
- * While flying there, no planet pulls you and your frame follows your view, so you can turn
- * any way you like, loops included. When you stop flying, planet gravity takes over again
- * and turns you back toward the nearest planet. The same free view applies while drifting
+ * Creative and spectator flight. No planet ever pulls a flying player. Inside a planet's range
+ * (and in its caves) your down is the same as when walking there: it follows the planet, and
+ * stays put underground, so flying around a planet or through a cave works like walking.
+ * Out in open space, outside every range, flight is free: your frame follows your view, so
+ * you can turn any way you like, loops included. Flying into a range turns you back toward
+ * that planet. The same free view applies while drifting
  * between planets, outside every planet's range (see {@link #isDrifting}).
  *
  * The flying player's own game decides the frame and tells the server, which passes it on to
@@ -20,9 +22,19 @@ public final class SpaceFlight {
     private SpaceFlight() {
     }
 
-    /** True when this player is free-flying: flying (creative or spectator) in space. */
+    /**
+     * True when this player is free-flying: flying (creative or spectator) in open space,
+     * outside every planet's range. Inside a range (and in caves) flight keeps the same down
+     * as walking there, so moving around a planet works like walking on it.
+     */
     public static boolean isFreeFlying(Entity entity) {
-        return entity instanceof Player player && player.getAbilities().flying && Space.isSpace(player.level());
+        return entity instanceof Player player && player.getAbilities().flying
+                && GravityFrames.inOpenSpace(player, GravityFrames.worldFor(player));
+    }
+
+    /** True when this player is flying (creative or spectator): no planet pulls them. */
+    public static boolean isFlying(Entity entity) {
+        return entity instanceof Player player && player.getAbilities().flying;
     }
 
     /**

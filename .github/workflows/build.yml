@@ -1,9 +1,13 @@
 name: Build
 
+# Builds and tests Gravity Isles for every Minecraft version listed in settings.gradle
+# (26.x line, Stonecutter). Minecraft 1.21.1 and 1.20.1 are built on their own branches.
+
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 jobs:
   build:
@@ -21,16 +25,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build and test every mod
+      - name: Build and test every mod for every Minecraft version
         run: ./gradlew build
 
-      - name: Gather the Gravity Isles jar (it holds every mod)
+      - name: Gather the Gravity Isles jars (one per Minecraft version, each holds every mod)
         run: |
           mkdir -p dist
-          cp mods/isles/build/libs/*.jar dist/
+          cp mods/isles/versions/*/build/libs/gravity_isles-*.jar dist/
+          ls dist
 
       - name: Upload mod jars
         uses: actions/upload-artifact@v4
         with:
           name: mod-jars
           path: dist/*.jar
+          # Test builds only: released jars live on the Releases page forever.
+          retention-days: 14

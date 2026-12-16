@@ -136,8 +136,8 @@ public abstract class EntityMixin implements io.github.chocodanette.galaxy.gravi
         Direction axis = GravityFrames.boxAxis(frame);
         AABB box = self.getBoundingBox().deflate(1.0E-3);
         Vec3 eye = self.getEyePosition();
-        eye = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY),
-                Mth.clamp(eye.z, box.minZ, box.maxZ));
+        eye = new Vec3(Math.clamp(eye.x, box.minX, box.maxX), Math.clamp(eye.y, box.minY, box.maxY),
+                Math.clamp(eye.z, box.minZ, box.maxZ));
         double w = dimensions.width() * 0.8;
         double thin = 1.0E-6;
         AABB eyeBox = AABB.ofSize(eye, axis.getAxis() == Direction.Axis.X ? thin : w,

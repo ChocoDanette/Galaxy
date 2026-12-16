@@ -24,6 +24,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 /** Tilts the camera with the player's gravity frame, smoothly between ticks. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
+    //? if >=26.2 {
     @Shadow
     @Final
     private static Vector3fc FORWARDS;
@@ -33,6 +34,18 @@ public abstract class CameraMixin {
     @Shadow
     @Final
     private static Vector3fc LEFT;
+    //?} else {
+    /*// Minecraft 26.1 declares these as Vector3f.
+    @Shadow
+    @Final
+    private static org.joml.Vector3f FORWARDS;
+    @Shadow
+    @Final
+    private static org.joml.Vector3f UP;
+    @Shadow
+    @Final
+    private static org.joml.Vector3f LEFT;
+    *///?}
 
     @Shadow
     @Final
@@ -105,8 +118,8 @@ public abstract class CameraMixin {
         double margin = Math.min(0.1, Math.min(box.getXsize(), Math.min(box.getYsize(), box.getZsize())) * 0.25);
         box = box.deflate(margin);
         return new Vec3(
-                Mth.clamp(eyes.x, box.minX, box.maxX),
-                Mth.clamp(eyes.y, box.minY, box.maxY),
-                Mth.clamp(eyes.z, box.minZ, box.maxZ));
+                Math.clamp(eyes.x, box.minX, box.maxX),
+                Math.clamp(eyes.y, box.minY, box.maxY),
+                Math.clamp(eyes.z, box.minZ, box.maxZ));
     }
 }

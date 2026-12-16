@@ -50,19 +50,19 @@ public enum Realm implements StringRepresentable {
     }
 
     /** The kinds of planets found in this realm. */
-    public List<PlanetTheme> themes() {
-        return Arrays.stream(PlanetTheme.values()).filter(theme -> theme.realm() == this).toList();
+    public List<PlanetKind> kinds() {
+        return Arrays.stream(PlanetKind.values()).filter(kind -> kind.realm() == this).toList();
     }
 
     /**
      * The kind of the planet at the middle of this realm: where players start in the
      * overworld and where they arrive in the End. Never a sea, so nobody lands in one.
      */
-    public PlanetTheme homeTheme() {
+    public PlanetKind homeKind() {
         return switch (this) {
-            case OVERWORLD -> PlanetTheme.VERDANT;
-            case NETHER -> PlanetTheme.CRIMSON;
-            case END -> PlanetTheme.VOID;
+            case OVERWORLD -> PlanetKind.LAND;
+            case NETHER -> PlanetKind.NETHER;
+            case END -> PlanetKind.END;
         };
     }
 }

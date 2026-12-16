@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+//? if >=26.3 {
 import net.minecraft.tags.BlockTags;
+//?}
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +43,11 @@ public final class PlanetTilling {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
+        //? if >=26.3 {
         boolean farmable = state.is(BlockTags.TURNS_INTO_FARMLAND);
+        //?} else {
+        /*boolean farmable = state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.DIRT);
+        *///?}
         if (!farmable && !state.is(Blocks.COARSE_DIRT)) {
             return;
         }
@@ -58,7 +64,11 @@ public final class PlanetTilling {
         BlockState result = farmable ? Blocks.FARMLAND.defaultBlockState() : Blocks.DIRT.defaultBlockState();
         Player player = event.getEntity();
         if (!level.isClientSide()) {
+            //? if >=26.3 {
             level.playSound(null, pos, SoundEvents.HOE_TILL.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            //?} else {
+            /*level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            *///?}
             level.setBlock(pos, result, Block.UPDATE_ALL_IMMEDIATE);
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, result));
             stack.hurtAndBreak(1, player, event.getHand());

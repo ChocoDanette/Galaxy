@@ -31,6 +31,19 @@ public abstract class LocalPlayerMixin {
     }
 
     /** Flying up (jump) and down (sneak) go along your own up, not world up. */
+    //? if >=26.4 {
+    /*// Minecraft 26.4: the flying push is addDeltaMovement(0, y, 0).
+    @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;addDeltaMovement(DDD)V"))
+    private void galaxy$flyAlongLocalUp(LocalPlayer self, double xd, double yd, double zd, Operation<Void> original) {
+        GravityFrame frame = GravityFrames.tilted(self);
+        if (frame == null) {
+            original.call(self, xd, yd, zd);
+            return;
+        }
+        Vec3 push = frame.up().scale(yd);
+        original.call(self, xd + push.x, push.y, zd + push.z);
+    *///?} else {
     @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"))
     private void galaxy$flyAlongLocalUp(LocalPlayer self, Vec3 movement, Operation<Void> original) {
@@ -41,5 +54,6 @@ public abstract class LocalPlayerMixin {
         }
         double vertical = movement.y - self.getDeltaMovement().y;
         original.call(self, self.getDeltaMovement().add(frame.up().scale(vertical)));
+    //?}
     }
 }

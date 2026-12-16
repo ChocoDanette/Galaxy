@@ -68,9 +68,28 @@ public abstract class PathNavigationMixin implements PlanetNavigator {
     @Shadow
     protected abstract void doStuckDetection(Vec3 mobPos);
 
+    //? if >=26.4 {
+    /*// Minecraft 26.4 inlined vanilla's resetStuckTimeout(); same fields reset here.
+    @Shadow
+    protected net.minecraft.core.Vec3i timeoutCachedNode;
+    @Shadow
+    protected long timeoutTimer;
+    @Shadow
+    protected double timeoutLimit;
+    @Shadow
+    private boolean isStuck;
+
+    @org.spongepowered.asm.mixin.Unique
+    private void galaxy$resetStuckTimeout() {
+        timeoutCachedNode = net.minecraft.core.Vec3i.ZERO;
+        timeoutTimer = 0L;
+        timeoutLimit = 0.0;
+        isStuck = false;
+    *///?} else {
     @Shadow
     private void resetStuckTimeout() {
         throw new AssertionError();
+    //?}
     }
 
     /** The face this navigation's mob walks on, or null for vanilla behavior. */
@@ -103,7 +122,11 @@ public abstract class PathNavigationMixin implements PlanetNavigator {
         targetPos = result.target();
         reachRange = reach;
         galaxy$pathUp = up;
+        //? if >=26.4 {
+        /*galaxy$resetStuckTimeout();
+        *///?} else {
         resetStuckTimeout();
+        //?}
         return found;
     }
 

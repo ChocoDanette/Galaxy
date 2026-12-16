@@ -35,7 +35,11 @@ public abstract class ItemEntityRendererMixin {
             // Turned around the middle of the item's box, so it lies on the ground the box rests on.
             Vector3f up = down.getOpposite().step();
             poseStack.translate(0.0F, ITEM_HALF, 0.0F);
+            //? if >=26.3 {
             poseStack.rotate(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), up));
+            //?} else {
+            /*poseStack.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), up));
+            *///?}
             poseStack.translate(0.0F, -ITEM_HALF, 0.0F);
         }
     }

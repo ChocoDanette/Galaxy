@@ -78,8 +78,12 @@ public final class TurnedAttach {
         return turn == null ? null : turn.down();
     }
 
-    /** A turned block whose own code is running right now on this thread (see {@link #relative}). */
-    private record Turn(net.minecraft.world.level.LevelReader level, Direction down) {
+    /**
+     * A turned block whose own code is running right now on this thread (see {@link #relative}).
+     * {@code everywhere}: every {@code above()}/{@code below()} asked on this thread follows it,
+     * not just those in the vanilla blocks we know (see {@link #enterBlockEntity}).
+     */
+    private record Turn(net.minecraft.world.level.LevelReader level, Direction down, boolean everywhere) {
     }
 
     private static final ThreadLocal<Turn> RUNNING = new ThreadLocal<>();
@@ -93,9 +97,34 @@ public final class TurnedAttach {
         if (down == Direction.DOWN) {
             RUNNING.remove();
         } else {
-            RUNNING.set(new Turn(level, down));
+            RUNNING.set(new Turn(level, down, false));
         }
         return before;
+    }
+
+    /**
+     * Marks that a turned block's block entity ticks now (a furnace, or a modded cooking pot
+     * checking for heat under it). Code we don't know runs here, so every "above" and "below"
+     * asked on this thread follows the block's own up until {@link #leave}. Another block's
+     * code reached from here (a neighbor reacting to a change) pauses it.
+     */
+    public static @Nullable Object enterBlockEntity(net.minecraft.world.level.LevelReader level, Direction down) {
+        Turn before = RUNNING.get();
+        if (down == Direction.DOWN) {
+            RUNNING.remove();
+        } else {
+            RUNNING.set(new Turn(level, down, true));
+        }
+        return before;
+    }
+
+    /** {@code pos.above(steps)} or {@code pos.below(steps)} while a block entity's tick is marked, else null. */
+    public static @Nullable BlockPos everywhereStep(BlockPos pos, Direction upright, int steps) {
+        Turn turn = RUNNING.get();
+        if (turn == null || !turn.everywhere()) {
+            return null;
+        }
+        return pos.relative(PlanetBlockUp.turn(turn.down(), upright), steps);
     }
 
     /** Pauses the mark (code that already runs in an upright view, or another block's code). */

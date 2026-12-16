@@ -53,7 +53,7 @@ public abstract class MobMixin {
     }
 
     private static float galaxy$approach(float from, float to, float max) {
-        float diff = Mth.clamp(Mth.wrapDegrees(to - from), -max, max);
+        float diff = Math.clamp(Mth.wrapDegrees(to - from), -max, max);
         return from + diff;
     }
 }

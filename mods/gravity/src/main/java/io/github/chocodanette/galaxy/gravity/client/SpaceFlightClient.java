@@ -21,7 +21,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 import io.github.chocodanette.galaxy.gravity.SpaceFlight;
 
 /**
- * Your own free flight in space. Each tick, looking up or down turns your whole body (the
+ * Your own free flight in open space, outside every planet's range. Each tick, looking up or down turns your whole body (the
  * frame) that way instead of tilting your head, so your character always lines up with where
  * you look, and you can keep turning past straight up into a loop. W flies where you look,
  * jump and sneak go along your own up and down.

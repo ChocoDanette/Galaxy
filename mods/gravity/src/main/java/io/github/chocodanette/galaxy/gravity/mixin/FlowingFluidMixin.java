@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+//? if >=26.3 {
 import net.minecraft.tags.BlockTags;
+//?}
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -55,6 +57,12 @@ public abstract class FlowingFluidMixin {
     protected abstract int getSlopeFindDistance(LevelReader level);
 
     @Shadow
+    //? if >=26.4 {
+    /*public abstract FluidState getFlowing(int amount);
+
+    @Shadow
+    public abstract FluidState getSource();
+    *///?} else {
     public abstract Fluid getFlowing();
 
     @Shadow
@@ -62,6 +70,7 @@ public abstract class FlowingFluidMixin {
 
     @Shadow
     public abstract FluidState getSource(boolean falling);
+    //?}
 
     @Shadow
     protected abstract void spreadTo(LevelAccessor level, BlockPos pos, BlockState state, Direction direction,
@@ -89,12 +98,20 @@ public abstract class FlowingFluidMixin {
     }
 
     @Shadow
+    //? if >=26.4 {
+    /*private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState newFluid) {
+    *///?} else {
     private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {
+    //?}
         throw new AssertionError();
     }
 
     @Shadow
+    //? if >=26.4 {
+    /*private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState newFluid) {
+    *///?} else {
     private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid newFluid) {
+    //?}
         throw new AssertionError();
     }
 
@@ -105,7 +122,11 @@ public abstract class FlowingFluidMixin {
 
     @Unique
     private boolean galaxy$same(FluidState state) {
+        //? if >=26.4 {
+        /*return state.is(galaxy$self());
+        *///?} else {
         return state.getType().isSame(galaxy$self());
+        //?}
     }
 
     // ---------------------------------------------------------------- ticking (server)
@@ -147,10 +168,16 @@ public abstract class FlowingFluidMixin {
         FluidState belowFluid = belowState.getFluidState();
         if (canMaybePassThrough(level, pos, state, down, belowPos, belowState, belowFluid)) {
             FluidState newBelow = galaxy$newLiquid(level, world, belowPos, belowState);
+            //? if >=26.4 {
+            /*if (!newBelow.isEmpty()
+                    && belowFluid.canBeReplacedWith(level, belowPos, newBelow, Direction.DOWN)
+                    && canHoldSpecificFluid(level, belowPos, belowState, newBelow)) {
+            *///?} else {
             Fluid newBelowType = newBelow.getType();
             if (!newBelow.isEmpty()
                     && belowFluid.canBeReplacedWith(level, belowPos, newBelowType, Direction.DOWN)
                     && canHoldSpecificFluid(level, belowPos, belowState, newBelowType)) {
+            //?}
                 spreadTo(level, belowPos, belowState, Direction.DOWN, newBelow);
                 if (galaxy$sourceNeighbors(level, pos, down) >= 3) {
                     galaxy$spreadToSides(level, world, pos, fluidState, state, down);
@@ -167,7 +194,11 @@ public abstract class FlowingFluidMixin {
     private void galaxy$spreadToSides(ServerLevel level, GravityWorld world, BlockPos pos, FluidState fluidState,
             BlockState state, Direction down) {
         int neighbor = fluidState.getAmount() - getDropOff(level);
+        //? if >=26.4 {
+        /*if (fluidState.isFalling()) {
+        *///?} else {
         if (fluidState.getValue(FlowingFluid.FALLING)) {
+        //?}
             neighbor = 7;
         }
         if (neighbor <= 0) {
@@ -198,7 +229,11 @@ public abstract class FlowingFluidMixin {
                 continue;
             }
             FluidState newFluid = galaxy$newLiquid(level, world, testPos, testState);
+            //? if >=26.4 {
+            /*if (newFluid.isEmpty() || !canHoldSpecificFluid(level, testPos, testState, newFluid)) {
+            *///?} else {
             if (newFluid.isEmpty() || !canHoldSpecificFluid(level, testPos, testState, newFluid.getType())) {
+            //?}
                 continue;
             }
             int distance = galaxy$isHole(level, testPos, testState, down)
@@ -208,7 +243,11 @@ public abstract class FlowingFluidMixin {
                 result.clear();
             }
             if (distance <= lowest) {
+                //? if >=26.4 {
+                /*if (testFluid.canBeReplacedWith(level, testPos, newFluid,
+                *///?} else {
                 if (testFluid.canBeReplacedWith(level, testPos, newFluid.getType(),
+                //?}
                         PlanetFluids.uprightName(direction, down))) {
                     result.put(direction, newFluid);
                 }
@@ -231,7 +270,11 @@ public abstract class FlowingFluidMixin {
             FluidState testFluid = testState.getFluidState();
             if (PlanetFluids.climbs(world, pos, testPos)
                     || !canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)
+                    //? if >=26.4 {
+                    /*|| !canHoldSpecificFluid(level, testPos, testState, getFlowing(8))) {
+                    *///?} else {
                     || !canHoldSpecificFluid(level, testPos, testState, getFlowing())) {
+                    //?}
                 continue;
             }
             if (galaxy$isHole(level, testPos, testState, down)) {
@@ -254,7 +297,11 @@ public abstract class FlowingFluidMixin {
         if (!canPassThroughWall(down, level, pos, state, belowPos, belowState)) {
             return false;
         }
+        //? if >=26.4 {
+        /*return galaxy$same(belowState.getFluidState()) || canHoldFluid(level, belowPos, belowState, getFlowing(8));
+        *///?} else {
         return galaxy$same(belowState.getFluidState()) || canHoldFluid(level, belowPos, belowState, getFlowing());
+        //?}
     }
 
     @Unique
@@ -313,7 +360,11 @@ public abstract class FlowingFluidMixin {
                 // Higher than the neighbor on a round planet: it wouldn't spread up here.
                 continue;
             }
+            //? if >=26.4 {
+            /*if (neighborFluid.isSource() && EventHooks.canCreateFluidSource((FlowingFluid) (Object) this, level, neighborPos, neighborState)) {
+            *///?} else {
             if (neighborFluid.isSource() && EventHooks.canCreateFluidSource(level, neighborPos, neighborState)) {
+            //?}
                 sources++;
             }
             highest = Math.max(highest, neighborFluid.getAmount());
@@ -321,6 +372,17 @@ public abstract class FlowingFluidMixin {
         if (sources >= 2) {
             BlockState belowState = level.getBlockState(cursor.setWithOffset(pos, down));
             if (belowState.isSolid() || isSourceBlockOfThisType(belowState.getFluidState())) {
+                //? if >=26.4 {
+                /*return getSource();
+            }
+        }
+        if (falling) {
+            return getFlowing(8);
+        }
+        // 26.4: a flowing level 8 now means "falling", so a pour keeps at most 7.
+        int amount = Math.max(highest - getDropOff(level), Math.min(poured, 7));
+        return amount <= 0 ? Fluids.EMPTY.defaultFluidState() : getFlowing(amount);
+                *///?} else {
                 return getSource(false);
             }
         }
@@ -329,6 +391,7 @@ public abstract class FlowingFluidMixin {
         }
         int amount = Math.max(highest - getDropOff(level), Math.min(poured, 8));
         return amount <= 0 ? Fluids.EMPTY.defaultFluidState() : getFlowing(amount, false);
+                //?}
     }
 
     // ---------------------------------------------------------------- flow and height (both sides)
@@ -358,7 +421,11 @@ public abstract class FlowingFluidMixin {
             float height = neighbor.getOwnHeight();
             float distance = 0.0F;
             if (height == 0.0F) {
+                //? if >=26.3 {
                 if (!level.getBlockState(cursor).is(BlockTags.BLOCKS_FLUID_FLOW)) {
+                //?} else {
+                /*if (!level.getBlockState(cursor).blocksMotion()) {
+                *///?}
                     FluidState under = level.getFluidState(cursor.relative(down));
                     if (under.isEmpty() || galaxy$same(under)) {
                         height = under.getOwnHeight();
@@ -375,7 +442,11 @@ public abstract class FlowingFluidMixin {
                         direction.getStepZ() * distance);
             }
         }
+        //? if >=26.4 {
+        /*if (fluidState.isFalling()) {
+        *///?} else {
         if (fluidState.getValue(FlowingFluid.FALLING)) {
+        //?}
             for (Direction direction : PlanetFluids.sides(down)) {
                 BlockPos side = pos.relative(direction);
                 if (galaxy$solidFace(level, side, direction) || galaxy$solidFace(level, side.relative(up), direction)) {

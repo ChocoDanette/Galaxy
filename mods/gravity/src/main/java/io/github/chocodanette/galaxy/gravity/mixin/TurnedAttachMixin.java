@@ -75,6 +75,22 @@ public abstract class TurnedAttachMixin {
         }
     }
 
+    /**
+     * A neighbor reacting to a change runs its own code, unmarked as before, even when the
+     * change came from a turned block's block entity (see {@link TurnedAttach#enterBlockEntity}).
+     */
+    @WrapMethod(method = "handleNeighborChanged")
+    private void galaxy$ownNeighborChange(net.minecraft.world.level.Level level, BlockPos pos,
+            net.minecraft.world.level.block.Block block, net.minecraft.world.level.redstone.@org.jspecify.annotations.Nullable Orientation orientation,
+            boolean movedByPiston, Operation<Void> original) {
+        Object running = TurnedAttach.pause();
+        try {
+            original.call(level, pos, block, orientation, movedByPiston);
+        } finally {
+            TurnedAttach.leave(running);
+        }
+    }
+
     /** A turned block's ticks (growing, spreading) run with "above" meaning its own up (see {@link TurnedAttach#relative}). */
     @WrapMethod(method = "randomTick")
     private void galaxy$turnedRandomTick(ServerLevel level, BlockPos pos, RandomSource random, Operation<Void> original) {

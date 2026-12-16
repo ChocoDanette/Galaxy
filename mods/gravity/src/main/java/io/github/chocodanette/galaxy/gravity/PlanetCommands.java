@@ -41,6 +41,16 @@ public final class PlanetCommands {
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("galaxy")
+                //? if >=26.4 {
+                /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+                .then(Commands.literal("planet")
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("center", Vec3Argument.vec3())
+                                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(1, 512))
+                                                .then(Commands.argument("range", net.minecraft.commands.arguments.DoubleArgument.doubleArg(1, 2048))
+                                                        .executes(ctx -> add(ctx, 1.0))
+                                                        .then(Commands.argument("strength", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0, 10))
+                *///?} else {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("planet")
                         .then(Commands.literal("add")
@@ -49,10 +59,20 @@ public final class PlanetCommands {
                                                 .then(Commands.argument("range", DoubleArgumentType.doubleArg(1, 2048))
                                                         .executes(ctx -> add(ctx, 1.0))
                                                         .then(Commands.argument("strength", DoubleArgumentType.doubleArg(0, 10))
+                //?}
                                                                 .executes(ctx -> add(ctx, DoubleArgumentType.getDouble(ctx, "strength"))))))))
                         .then(Commands.literal("cube")
                                 .then(Commands.argument("from", BlockPosArgument.blockPos())
                                         .then(Commands.argument("to", BlockPosArgument.blockPos())
+                                                //? if >=26.4 {
+                                                /*.then(Commands.argument("range", net.minecraft.commands.arguments.DoubleArgument.doubleArg(1, 2048))
+                                                        .executes(ctx -> addCube(ctx, 1.0))
+                                                        .then(Commands.argument("strength", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0, 10))
+                                                                .executes(ctx -> addCube(ctx, DoubleArgumentType.getDouble(ctx, "strength"))))))))
+                        .then(Commands.literal("list").executes(PlanetCommands::list))
+                        .then(Commands.literal("remove")
+                                .then(Commands.argument("number", net.minecraft.commands.arguments.IntegerArgument.integer(1))
+                                                *///?} else {
                                                 .then(Commands.argument("range", DoubleArgumentType.doubleArg(1, 2048))
                                                         .executes(ctx -> addCube(ctx, 1.0))
                                                         .then(Commands.argument("strength", DoubleArgumentType.doubleArg(0, 10))
@@ -60,6 +80,7 @@ public final class PlanetCommands {
                         .then(Commands.literal("list").executes(PlanetCommands::list))
                         .then(Commands.literal("remove")
                                 .then(Commands.argument("number", IntegerArgumentType.integer(1))
+                                                //?}
                                         .executes(PlanetCommands::remove)))
                         .then(Commands.literal("clear").executes(PlanetCommands::clear))
                         .then(Commands.literal("centers")

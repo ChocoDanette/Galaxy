@@ -5,16 +5,183 @@ From 0.7.1 the mod is called **Gravity Isles** and comes as one jar,
 Generation). Install that one jar on both the server and the client. Before 0.7.1 the parts
 came as three separate jars of the same version.
 
-## 0.7.8
+## 0.11.1
+
+### Added
+- **Minecraft 1.21.1**: Gravity Isles now also comes for Minecraft 1.21.1 (NeoForge 21.1.268 or
+  newer), as `gravity_isles-0.11.1-mc1.21.1.jar`, with the same features as the 26.x jars.
+  (1.21.1 only)
+- Differences you may notice on 1.21.1: the space sky is drawn by the mod instead of by the
+  dimension's settings, and in the overworld galaxy a bed shows our "can't sleep in space"
+  message while still setting your respawn point. It works the same as on 26.x. (1.21.1 only)
 
 ### Fixed
-- Mobs (and other players) sometimes walked backward or sideways on a planet's side or
-  bottom. Each mob's "which way is up" turn is worked out separately by the server and by
-  each player's game, and a mob that crossed two edges (top, then a side, then the bottom)
-  or went round a corner could end up turned 180 or 90 degrees differently on the two. The
-  server picks where the mob walks in its turn, your game draws it in its own, so it was
-  drawn facing the wrong way. Now every turn settles to one standard turn per side once it
-  finishes, the same everywhere, and the mob's facing is kept.
+- **No more hop when walking off a block** on a planet's side or underside. There, stepping
+  off a block can move you up in the world, and the server took that for a jump and sent you
+  a jump of its own. It now judges jumps along your own up.
+- **Dark patches on grass on a planet's sides** (1.21.1 only): with smooth lighting, some cells
+  next to a step were shaded with the wrong corners, so they looked like dark squares. Turned
+  faces now get their corner shading in the right order. (1.21.1 only)
+
+## 0.11.0
+
+### Added
+- **Minecraft 26.2**: Gravity Isles now also comes for Minecraft 26.2 (NeoForge 26.2.0.95 or
+  newer), as `gravity_isles-0.11.0-mc26.2.jar`, with the same features as the 26.3 jar. Use
+  the jar that matches your Minecraft version, on both the server and the client.
+- **Minecraft 26.1**: also for Minecraft 26.1.2 (NeoForge 26.1.2.130 or newer), as
+  `gravity_isles-0.11.0-mc26.1.2.jar`, with the same features as the 26.3 jar. (26.1 and 26.1.1
+  are not supported: NeoForge has almost no builds for them.)
+- **Minecraft 26.4**: also for Minecraft 26.4 (NeoForge 26.4.0.31-beta or newer), as
+  `gravity_isles-0.11.0-mc26.4.jar`, with the same features as the 26.3 jar. NeoForge for 26.4
+  is still a beta, so this jar is a beta too.
+
+## 0.10.1
+
+### Changed
+- **Creative flight follows the planet's down**: inside a planet's range, and in its caves,
+  flying uses the same down as walking there (it follows the planet and stays put
+  underground), and your view stays still like when walking. No planet pulls you while
+  flying. Free flight, where your body follows your view and you can loop, is now only out in
+  open space, outside every range.
+
+## 0.10.0
+
+### Changed
+- **Lava lakes come from the biomes now**: planets run their biome's lakes step, so vanilla's
+  lava lakes (and any lakes other mods add to a biome) appear, mostly underground inside the
+  bigger planets, as in vanilla. Small planets rarely have room for one.
+
+### Removed
+- **Our own ponds and lava lakes** on top of land planets. Water comes from the biomes' lakes
+  and seas, lava from the biomes' lava lakes. Planets already generated keep theirs.
+- `/galaxy find lava` only finds lava sea planets (Nether) now.
+
+## 0.9.4
+
+### Fixed
+- **Dry holes in lakes** ("ponds" with water walls): a planet's small pond was sometimes
+  placed on ground that already lay under the planet's own lakes, and the space kept open
+  above the pond cut a dry shaft through the lake water. Ponds now only go on dry ground.
+  Planets already generated keep their holes; new ones don't get them.
+
+## 0.9.3
+
+### Fixed
+- **Crash when bamboo (or another nudged plant) was first drawn** (StackOverflowError on a
+  worker thread, from 0.9.1): working out whether the plant turns made its outline, which
+  asked for its nudge, which worked out whether it turns again, forever.
+
+## 0.9.2
+
+### Added
+- **Planet coordinates on the F3 screen**: a "Planet: X Y Z" line under the usual
+  coordinates, measured from the center of the planet whose gravity range you're in
+  (0 0 0 is the bedrock block at its center, or the middle of a donut). In open space, or
+  inside more than one planet's range at once, it shows "Planet: x x x".
+
+### Fixed
+- **A block's screen now works in the block's own frame** too, not just its tick: the flame
+  on a Farmer's Delight cooking pot's screen lights up on every side of a planet. The screen
+  of the block you right-clicked asks "above" and "below" along that block's own up.
+
+## 0.9.1
+
+Bug fixes from playing 0.9.0. Works on 0.9.0 worlds (no new world needed).
+
+### Fixed
+- **Bamboo and tall flowers on a planet's side** came apart: each block got its own random
+  sideways nudge. Plants now pick their nudge in their own upright frame, so a stalk (or both
+  halves of a tall flower) lines up again. Outlines match.
+- **Breaking cracks** on a turned block (stairs, slabs, plants on a planet's side) pointed the
+  wrong way: vanilla drew them on the upright model. They are turned like the block now.
+- **Arrows and thrown items started beside the shooter** on a planet's side (a skeleton's
+  arrows came out a body length away from it, and so did your own arrows, snowballs and
+  pearls). They now start at the shooter's real eyes.
+- **Critical hit stars** (and other bursts that follow a mob) appeared beside the mob on a
+  planet's side; they now puff out around its real hitbox.
+- **Blocks with a block entity look along planet down**: while a turned block's block entity
+  ticks, "the block below/above" follows the block's own up. A Farmer's Delight cooking pot on
+  a stove now heats up on every side of a planet, and other modded blocks that check under
+  themselves work the same way.
+
+## 0.9.0
+
+Planets can only be real biomes now: every biome of the dimension, vanilla's or another
+mod's, with that biome's own blocks, plants, ores and mobs. Our own planet types (verdant,
+dune, frost, ember, crystal...) are gone; the planet shapes stay.
+
+### Added
+- **Every biome of a dimension can be a planet**: all biomes tagged `minecraft:is_overworld`
+  (or `c:is_overworld`) in the overworld, `is_nether` in the Nether, `is_end` in the End. Biome
+  mods (Biomes O' Plenty and others) get planets of their biomes without any patch. Ocean and
+  river biomes become island sea planets, deep oceans deep water planets, the rest land.
+  Underground and rare biomes (lush caves, deep dark, mushroom fields) are rarer.
+- **Planet blocks come from the biome**, with the same rules vanilla uses to cover its
+  terrain: grass over dirt in forests, sand over sandstone in deserts, terracotta stripes and
+  red sand in badlands, snow on snowy peaks, sand or gravel on sea floors, nylium in
+  crimson and warped forests, soul sand and soul soil in soul sand valleys, and deepslate deep
+  inside. Biome mods that add their own rules get their blocks.
+- **Ores come from the biome**, at vanilla depths: a planet's outside is like vanilla's
+  surface and its middle like the bottom of the world, so coal and copper are near the
+  outside, diamonds and redstone near the core. The granite, diorite, andesite, tuff and dirt
+  blobs and amethyst geodes come too, and so do ores other mods add to a biome. Nether planets
+  get quartz, nether gold and ancient debris from their biome.
+- **Mobs come from the biome** (with what other mods add to it): cows and sheep on plains,
+  wolves in taigas, parrots and ocelots in jungles, piglins in crimson forests...
+- Snow and ice on cold planets (the biome's top layer step).
+- `/galaxy find biome <name>` takes modded biomes as `mod:biome`.
+
+### Changed
+- Sectors favor a few biomes each (shown in `/galaxy info` and F3) instead of planet types.
+- Obsidian hearts: mostly in rocky biomes (mountains, hills, badlands), sometimes elsewhere.
+  Lava lakes on dry biomes (desert, savanna, badlands), ponds on the others. Blaze shrines on
+  Nether planets, Void shrines on End planets. Lava sea planets are Nether biomes under lava.
+- Chorus plants come from the End highlands biome (the End's arrival planet is one), on all
+  sides.
+- Our own grass, cornflowers and trees only grow inside hollow planets now.
+- Sand and gravel over a cave turn to sandstone and stone, like vanilla, so nothing falls in.
+- **Start a new world for 0.9.0**: planets are laid out differently, so old worlds would get
+  cut planets where new chunks meet old ones.
+
+### Removed
+- Our own planet types and ore table (the ores now come from the biome).
+
+## 0.8.0
+
+Planets are vanilla biomes now, so they get vanilla's plants, and the plants other mods add.
+
+### Added
+- Every planet is a vanilla biome that fits its blocks: grassy planets are plains, forest,
+  birch forest, flower forest, meadow, sunflower plains, **dark forest**, **jungle** (also
+  sparse and bamboo jungle), **savanna**, **taiga**, old growth pine taiga, **cherry grove**,
+  **swamp** or **pale garden**; dune planets are desert, canyon planets badlands, frost planets
+  snowy plains, snowy taiga or grove, fungal planets mushroom fields, ocean planets warm,
+  lukewarm or plain ocean or **river**, and so on. Nether planets are crimson forest, warped
+  forest, soul sand valley or basalt deltas, End planets end midlands. The spawn planet is
+  plains. F3 shows the biome, and grass and leaves take its colors.
+- Each biome's plants grow on **all six sides** of its planets, as vanilla grows them on
+  flat ground: flowers (poppies, dandelions, daisies, tulips...), grass and ferns, sugar cane,
+  pumpkins, melons, sweet berries, cactus, dead bushes, bamboo, cocoa, vines, pink petals,
+  seagrass and kelp, coral, and the biome's own trees (jungle trees, dark oaks, cherry trees,
+  acacias, huge mushrooms...). Plants that other mods add to vanilla biomes come too, for
+  example Farmer's Delight's wild crops (checked with Farmer's Delight NeoForged 1.3.4).
+- `/galaxy find biome <biome>` teleports you to the nearest planet of that biome (for
+  example `/galaxy find biome jungle`). `/galaxy info` shows the nearest planet's biome.
+
+### Changed
+- On grassy, fungal, ocean, crimson and warped planets the biome's plants and trees replace
+  our own grass, cornflowers and trees outside (the inside of hollow planets keeps ours).
+  Frost and mossy planets keep our own trees and plants, since their biome's don't grow on
+  snow or open moss.
+- Space keeps its black sky and dark fog around planets whose biome has a blue sky. Music,
+  particles and water color come from the biome.
+- No vanilla structures (villages, strongholds...) are placed, as before.
+
+### Notes
+- Only newly generated chunks get biomes and plants. Planets you already explored stay as
+  they are; explore new ones (or start a new world) to see the change.
+- Mob spawns still follow our own lists per kind of planet, not the biome.
 
 ## 0.7.6
 
