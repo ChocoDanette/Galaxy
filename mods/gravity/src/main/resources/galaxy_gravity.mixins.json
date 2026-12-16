@@ -84,6 +84,7 @@
     "client.BreakingOverlayMixin",
     "client.CameraMixin",
     "client.ClientLevelMixin",
+    "client.FluidModelsMixin",
     "client.FluidRendererMixin",
     "client.EndFlashLightMixin",
     "client.FreeParticleMixin",
@@ -98,6 +99,7 @@
     "client.ModelBlockRendererMixin",
     "client.ParticleMixin",
     "client.SkyRendererMixin",
+    "client.TurnedAnimateMixin",
     "client.VideoSettingsMixin"
   ],
   "injectors": {

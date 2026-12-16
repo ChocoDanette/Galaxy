@@ -16,6 +16,7 @@ import io.github.chocodanette.galaxy.gravity.GravityFrames;
 public final class GalaxyGravityClient {
     public GalaxyGravityClient(ModContainer container, net.neoforged.bus.api.IEventBus modBus) {
         modBus.addListener(PlanetCoordinates::register);
+        modBus.addListener(TurnedBlockModel::wrapAll);
         //? if >=26.4 {
         /*modBus.addListener(PlanetCoordinates::addToProfile);
         *///?}

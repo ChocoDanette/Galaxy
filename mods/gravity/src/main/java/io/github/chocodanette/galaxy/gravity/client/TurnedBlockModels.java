@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
@@ -81,11 +82,58 @@ public final class TurnedBlockModels {
     }
 
     static BakedQuad turnQuad(BakedQuad quad, Direction down) {
-        return new BakedQuad(turnPoint(quad.position0(), down), turnPoint(quad.position1(), down),
-                turnPoint(quad.position2(), down), turnPoint(quad.position3(), down),
-                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
-                PlanetBlockUp.turn(down, quad.direction()), quad.materialInfo(),
-                BakedNormals.UNSPECIFIED, quad.bakedColors());
+        Direction face = PlanetBlockUp.turn(down, quad.direction());
+        Vector3f[] p = new Vector3f[4];
+        for (int i = 0; i < 4; i++) {
+            p[i] = turnPoint(quad.position(i), down);
+        }
+        int s = faceOrderShift(p, face);
+        net.neoforged.neoforge.client.model.quad.BakedColors colors = quad.bakedColors();
+        if (s != 0 && colors instanceof net.neoforged.neoforge.client.model.quad.BakedColors.PerVertex) {
+            colors = net.neoforged.neoforge.client.model.quad.BakedColors.of(colors.color(s & 3),
+                    colors.color((1 + s) & 3), colors.color((2 + s) & 3), colors.color((3 + s) & 3));
+        }
+        return new BakedQuad(p[s & 3], p[(1 + s) & 3], p[(2 + s) & 3], p[(3 + s) & 3],
+                quad.packedUV(s & 3), quad.packedUV((1 + s) & 3), quad.packedUV((2 + s) & 3), quad.packedUV((3 + s) & 3),
+                face, quad.materialInfo(), BakedNormals.UNSPECIFIED, colors);
+    }
+
+    /**
+     * Smooth lighting in some renderers gives a full face's 4 corners their shading by vertex
+     * number: vertex 0 must sit on the corner that vanilla's face layout ({@link FaceInfo}) names
+     * first for that side. Turning moves the corners, so the vertices are shifted round (same
+     * winding) until they match again; otherwise a cell is shaded with its neighbors' corners
+     * (dark squares on grass next to a step). Returns how far to shift.
+     */
+    private static int faceOrderShift(Vector3f[] p, Direction face) {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        for (Vector3f v : p) {
+            min.min(v);
+            max.max(v);
+        }
+        FaceInfo info = FaceInfo.fromFacing(face);
+        int best = 0;
+        int bestScore = -1;
+        for (int shift = 0; shift < 4; shift++) {
+            int score = 0;
+            for (int i = 0; i < 4; i++) {
+                FaceInfo.VertexInfo corner = info.getVertexInfo(i);
+                Vector3f v = p[(i + shift) & 3];
+                score += near(v.x(), corner.xFace().select(min, max)) ? 1 : 0;
+                score += near(v.y(), corner.yFace().select(min, max)) ? 1 : 0;
+                score += near(v.z(), corner.zFace().select(min, max)) ? 1 : 0;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = shift;
+            }
+        }
+        return best;
+    }
+
+    private static boolean near(float a, float b) {
+        return Math.abs(a - b) < 1.0E-4F;
     }
 
     private static Vector3f turnPoint(org.joml.Vector3fc p, Direction down) {

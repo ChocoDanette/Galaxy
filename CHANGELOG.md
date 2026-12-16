@@ -21,6 +21,35 @@ came as three separate jars of the same version.
   stand on the underside they had to turn over through another side, where their body had no
   room, so they stayed upright inside the ground. A mob that appeared before its planet was
   known is now stood on its side as soon as the planet is.
+## 0.11.2
+
+### Fixed
+- **Blocks and liquids on a planet's side with another renderer.** With a mod that replaces
+  how the world is drawn (Sodium, for example), blocks on a planet's side or underside
+  (stairs, torches, doors, plants...) stood world-up, and water and lava there had their
+  surface facing world up. The turn used to happen inside vanilla's own drawing code, which
+  such mods skip. It now lives where every renderer looks:
+  - blocks: the turn is part of each block model, handed out to whatever asks for the model
+    at a position;
+  - plants: the small random nudge of flowers, grass and bamboo is turned by the block itself;
+  - water and lava (and modded liquids): drawn turned through NeoForge's custom liquid
+    drawing hook, which every renderer calls.
+  Nothing in Gravity Isles names another mod, and nothing changes without one.
+- **Torch flames on a planet's side or underside** floated next to the torch instead of
+  sitting on its tip. A block makes its own particles as if it stood upright, but a block
+  facing its planet is drawn turned around its center. Now every particle a turned block
+  makes by itself is placed turned the same way: torches of all kinds, candles, campfire
+  smoke, furnace flames, brewing stands, levers, redstone dust, spore blossoms, fire and
+  more, vanilla and modded.
+- **Dark squares on grass next to a step** on a planet's side with Sodium (26.x): with smooth
+  lighting, turned faces were shaded with their neighbors' corners. Turned faces now keep
+  their corners in vanilla's order, as the 1.21.1 jar already did since 0.11.1.
+
+### Known limit
+- The check that skips hidden faces between neighboring blocks is done separately by each
+  renderer, and there is no shared hook for it. With vanilla drawing, turned blocks are
+  handled; with a replacement renderer, a small gap or an extra face can show where a turned
+  block touches another block.
 
 ## 0.11.1
 
