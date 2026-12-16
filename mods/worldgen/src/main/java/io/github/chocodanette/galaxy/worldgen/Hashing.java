@@ -41,20 +41,61 @@ final class Hashing {
         double fx = fade(x - x0);
         double fy = fade(y - y0);
         double fz = fade(z - z0);
-        double c000 = unit(seed, x0, y0, z0);
-        double c100 = unit(seed, x0 + 1, y0, z0);
-        double c010 = unit(seed, x0, y0 + 1, z0);
-        double c110 = unit(seed, x0 + 1, y0 + 1, z0);
-        double c001 = unit(seed, x0, y0, z0 + 1);
-        double c101 = unit(seed, x0 + 1, y0, z0 + 1);
-        double c011 = unit(seed, x0, y0 + 1, z0 + 1);
-        double c111 = unit(seed, x0 + 1, y0 + 1, z0 + 1);
-        double x00 = lerp(fx, c000, c100);
-        double x10 = lerp(fx, c010, c110);
-        double x01 = lerp(fx, c001, c101);
-        double x11 = lerp(fx, c011, c111);
+        // Neighbouring blocks mostly fall in the same lattice cell, so the eight corner values
+        // are kept from the last call with this seed (per thread): same result, far less hashing.
+        double[] c = CORNERS.get().corners(seed, x0, y0, z0);
+        double x00 = lerp(fx, c[0], c[1]);
+        double x10 = lerp(fx, c[2], c[3]);
+        double x01 = lerp(fx, c[4], c[5]);
+        double x11 = lerp(fx, c[6], c[7]);
         double value = lerp(fz, lerp(fy, x00, x10), lerp(fy, x01, x11));
         return value * 2.0 - 1.0;
+    }
+
+    private static final ThreadLocal<CornerCache> CORNERS = ThreadLocal.withInitial(CornerCache::new);
+
+    /**
+     * The corner values of the last few lattice cells {@link #smoothNoise} used on one thread,
+     * one cell per seed (generation mixes a handful of noises: hills, caves, seabeds...).
+     */
+    private static final class CornerCache {
+        private static final int SIZE = 8;
+        private final long[] seeds = new long[SIZE];
+        private final int[] cells = new int[SIZE * 3];
+        private final boolean[] used = new boolean[SIZE];
+        private final double[][] values = new double[SIZE][8];
+        private int next;
+
+        double[] corners(long seed, int x0, int y0, int z0) {
+            int slot = -1;
+            for (int i = 0; i < SIZE; i++) {
+                if (used[i] && seeds[i] == seed) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0) {
+                slot = next;
+                next = (next + 1) % SIZE;
+                used[slot] = true;
+                seeds[slot] = seed;
+            } else if (cells[slot * 3] == x0 && cells[slot * 3 + 1] == y0 && cells[slot * 3 + 2] == z0) {
+                return values[slot];
+            }
+            cells[slot * 3] = x0;
+            cells[slot * 3 + 1] = y0;
+            cells[slot * 3 + 2] = z0;
+            double[] c = values[slot];
+            c[0] = unit(seed, x0, y0, z0);
+            c[1] = unit(seed, x0 + 1, y0, z0);
+            c[2] = unit(seed, x0, y0 + 1, z0);
+            c[3] = unit(seed, x0 + 1, y0 + 1, z0);
+            c[4] = unit(seed, x0, y0, z0 + 1);
+            c[5] = unit(seed, x0 + 1, y0, z0 + 1);
+            c[6] = unit(seed, x0, y0 + 1, z0 + 1);
+            c[7] = unit(seed, x0 + 1, y0 + 1, z0 + 1);
+            return c;
+        }
     }
 
     private static double fade(double t) {
