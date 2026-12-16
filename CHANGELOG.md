@@ -25,6 +25,9 @@ came as three separate jars of the same version.
   makes by itself is placed turned the same way: torches of all kinds, candles, campfire
   smoke, furnace flames, brewing stands, levers, redstone dust, spore blossoms, fire and
   more, vanilla and modded.
+- **Dark squares on grass next to a step** on a planet's side with Sodium (26.x): with smooth
+  lighting, turned faces were shaded with their neighbors' corners. Turned faces now keep
+  their corners in vanilla's order, as the 1.21.1 jar already did since 0.11.1.
 
 ### Known limit
 - The check that skips hidden faces between neighboring blocks is done separately by each
