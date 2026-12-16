@@ -181,6 +181,21 @@ public final class GravityFrame {
         this.crawling = crawling;
     }
 
+    /**
+     * True once the entity has been stood on a planet's side when it appeared (see
+     * GravityFrames#standOnPlanet), or once it was found to need no standing up. Mobs whose
+     * planet wasn't known yet when they appeared are stood up as soon as it is.
+     */
+    private boolean placed;
+
+    public boolean isPlaced() {
+        return placed;
+    }
+
+    public void setPlaced(boolean placed) {
+        this.placed = placed;
+    }
+
     /** Goes back to where the frame was before this tick's turn (no room to turn). */
     public void undoTurn() {
         rotation.set(previous);

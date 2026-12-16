@@ -72,6 +72,7 @@ public final class GravityFrames {
         Vec3 down = pull.get().down();
         Direction axis = Direction.getApproximateNearest(-down.x, -down.y, -down.z);
         GravityFrame frame = entity.getData(FRAME);
+        frame.setPlaced(true);
         if (frame.isFree() || boxAxis(frame) == axis) {
             return;
         }
@@ -188,6 +189,15 @@ public final class GravityFrames {
             // Free flight in space owns the frame (see SpaceFlight).
             entity.resetFallDistance();
             return;
+        }
+        if (!frame.isPlaced() && !(entity instanceof net.minecraft.world.entity.player.Player)) {
+            // A mob can appear before its planet's gravity is known: animals made with a new
+            // chunk join the world before that chunk's planets are added (next tick), and a
+            // player's game can see a mob before the server sends it the planet. It then stands
+            // upright, and on a planet's underside or side it would have to turn over through
+            // another side, where its body has no room: it stayed stuck upright inside the
+            // ground. Stand it on its side now that the planet is known, as if it had just appeared.
+            standOnPlanet(entity);
         }
         updateLaunch(entity, world, frame);
         Vec3 up = upFor(entity, world, frame);

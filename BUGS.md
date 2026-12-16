@@ -34,6 +34,8 @@ When you report a bug, say:
 
 | Bug | Fixed in |
 | --- | --- |
+| Mobs (and other players) sometimes walked backward or sideways on a planet's side or underside | 0.11.3 |
+| Animals stuck inside the ground on a planet's underside or side | 0.11.3 |
 | Small hop when walking off a block on a planet's side or underside | 0.11.1 (1.21.1: 0.10.2) |
 | Dark patches on grass on a planet's sides (1.21.1 only, smooth lighting) | 0.11.1 |
 | Dry holes with water walls in planet lakes | 0.9.4 |
